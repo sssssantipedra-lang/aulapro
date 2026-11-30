@@ -9,9 +9,12 @@
  *   arrastran a la vez; `touch-action: none` en todo el juego. Con el teclado: el rojo, A y D para mover y S para
  *   fijar; el azul, ← y → y ↓ (con Mayúsculas, a saltos grandes).
  * - Que nadie copie: al fijarlo, el marcador se esconde hasta revelar («¡Listo!»).
- * - En Primaria, un escenario con cielo, un puente que es la recta y una mascota por equipo; en ESO, el mismo juego
- *   más sobrio. Los dibujos importantes son «huecos de imagen» (`useHueco`): si el dueño deja el suyo en
- *   `public/juegos/recta/`, se usa; si no, el de código (docs/JUEGOS.md, tabla de huecos).
+ * - Antes de jugar, cada equipo elige su personaje (`ElegirPersonajes`, común a los juegos). En la recta, el personaje
+ *   corre hasta el marcador mientras se arrastra (mirando hacia donde va) y se para al llegar; al revelar, celebra con
+ *   su acción si gana y se pone triste si pierde.
+ * - En Primaria, un escenario con cielo y un puente que es la recta; en ESO, el mismo juego más sobrio. Los dibujos
+ *   importantes son «huecos de imagen» (`useHueco`): si el dueño deja el suyo en `public/juegos/recta/`, se usa; si
+ *   no, el de código (docs/JUEGOS.md, tabla de huecos).
  * - Con «reducir movimiento», sin saltos ni caídas: el número aparece en su sitio.
  * Nada sale del dispositivo.
  */
@@ -24,26 +27,27 @@ import { TRAMOS, esEso, esTramo, tramoDeClase, type ClaseDelJuego, type Tramo } 
 import {
   DIANA, MEZCLA, RONDAS, TIEMPOS, VARIANTES, distanciaEnTexto, escribir, etiquetaDeMarca, fraccionDe, longitud, marcasDe,
   nuevaPartidaRecta, reducirRecta, tiempoDeTramo, valorEn, valorEnTexto, varianteParaTramo,
-  type AccionRecta, type IndiceEquipo, type Muestra, type PartidaRecta, type RondasRecta, type TiempoRecta,
+  type AccionRecta, type IndiceEquipo, type Muestra, type PartidaRecta, type Recta, type RondasRecta, type TiempoRecta,
 } from '../../lib/juegos/recta';
 import { guardarSilencioJuegos, leerSilencioJuegos, sonarEfecto, type Efecto } from '../../lib/juegos/efectos';
 import { Boton } from './Boton';
 import { EditorNombre } from './EditorNombre';
-import { useConfeti, useHueco, useJuegoAbierto, usePantallaCompleta, useSegundoToque } from './usoJuego';
+import { ElegirPersonajes } from './ElegirPersonajes';
+import { Personaje } from './Personaje';
+import { personajePorId, precargarPersonaje } from '../../lib/juegos/personajes';
+import { useConfeti, useEleccionPersonajes, useHueco, useJuegoAbierto, usePantallaCompleta, useSegundoToque } from './usoJuego';
 
 /** Los huecos de imagen de este juego (docs/JUEGOS.md). */
 const HUECO = (n: string) => `juegos/recta/${n}.webp`;
 /** Las versiones de código usan los dibujos del catálogo de la app (`public/ilustraciones/`). */
 const ILUS = (n: string) => `ilustraciones/${n}.webp`;
-const MASCOTA_CODIGO: [string, string] = [ILUS('ani-zorro'), ILUS('ani-pinguino')];
 
 const CLAVE_AJUSTES = 'aulapro_recta';
 /** Lo que se tarda en poder pasar de ronda tras revelar: se ve caer el número y la regla. */
 const ESPERA_REVELAR = 1600;
 const ESPERA_FIN = 1500;
 
-type Fase = 'inicio' | 'ajustes' | 'cuenta' | 'juego';
-type Pose = 'quieta' | 'corriendo' | 'saltando' | 'celebrando' | 'triste';
+type Fase = 'inicio' | 'personajes' | 'ajustes' | 'cuenta' | 'juego';
 interface Ajustes { tramo: Tramo; variante: string; rondas: RondasRecta; tiempo: TiempoRecta }
 
 function leerAjustes(): Partial<Ajustes> {
@@ -69,14 +73,65 @@ function reducir(p: PartidaRecta | null, a: Accion): PartidaRecta | null {
 
 /* ── Dibujos ── */
 
-/** La mascota de un equipo en una pose: el dibujo del dueño de esa pose, el suyo quieto con la pose de código, o el del catálogo. */
-function Mascota({ equipo, pose }: { equipo: IndiceEquipo; pose: Pose }) {
-  const color = equipo === 0 ? 'roja' : 'azul';
-  const propia = useHueco(HUECO(`mascota-${color}-${pose}`));
-  const quieta = useHueco(HUECO(`mascota-${color}-quieta`));
-  const src = propia ?? quieta ?? MASCOTA_CODIGO[equipo];
-  // Con el dibujo de la pose, sin movimiento de código encima (salvo el salto, que es de sitio)
-  return <img className={`rn-mascota pose-${pose}${propia ? ' propia' : ''}`} src={src} alt="" draggable={false} />;
+/**
+ * Dónde espera el personaje antes de tocar la recta (y mientras su marcador está escondido): en el 0 si la recta lo
+ * tiene dentro (las de ESO con negativos, del -20 al 20) y, si no, en su extremo izquierdo (el 0 de Primaria o el
+ * primer número de una recta que empieza más arriba). En fracción de la recta.
+ */
+const salidaDe = (r: Recta) => (r.min < 0 && r.max > 0 ? fraccionDe(r, 0) : 0);
+/** Lo que tarda el personaje en un paso corto y lo que añade por recta entera recorrida. */
+const CARRERA_MIN = 260;
+const CARRERA_POR_RECTA = 900;
+/**
+ * Sin el dedo encima, un movimiento más corto que esto no le hace darse la vuelta: al soltar, el marcador salta a la
+ * marca más cercana (como mucho media marca, un 5 % en la recta del 0 al 10), y ese saltito hacia atrás no es un
+ * cambio de rumbo. Con el dedo encima, mira siempre hacia donde va.
+ */
+const GIRO_SIN_DEDO = 0.06;
+
+/**
+ * El personaje de un equipo en su recta. Va hasta `f` (la fracción de la recta) corriendo: la transición de CSS lo
+ * lleva y, mientras dura, corre mirando hacia donde va; al llegar, la pose que toque, y si ha vuelto a la salida, se
+ * gira hacia la recta. Al arrastrar, cada movimiento alarga la carrera, así que sigue al dedo un poco por detrás. Se
+ * coloca por donde pisa (`ancla` del manifiesto), no por el centro de su dibujo, y nunca se sale de su escena: en los
+ * extremos se queda dentro y la aguja marca el sitio exacto. Con «reducir movimiento», salta a su sitio quieto.
+ */
+function Corredor({ id, f, salida, pose, siguiendo, reducir }: {
+  id: string; f: number; salida: number; pose: 'quieto' | 'celebra' | 'triste'; siguiendo: boolean; reducir: boolean;
+}) {
+  const [antes, setAntes] = useState(f);
+  const [carrera, setCarrera] = useState<{ ms: number; n: number } | null>(null);
+  const [mira, setMira] = useState<'derecha' | 'izquierda'>('derecha');
+  if (f !== antes) {
+    setAntes(f);
+    const d = f - antes;
+    if (!reducir && Math.abs(d) > 0.001) {
+      setCarrera(c => ({ ms: Math.round(CARRERA_MIN + CARRERA_POR_RECTA * Math.min(1, Math.abs(d))), n: (c?.n ?? 0) + 1 }));
+      if (siguiendo || Math.abs(d) > GIRO_SIN_DEDO) setMira(d > 0 ? 'derecha' : 'izquierda');
+    }
+  }
+  useEffect(() => {
+    if (!carrera) return;
+    const t = window.setTimeout(() => setCarrera(null), carrera.ms);
+    return () => window.clearTimeout(t);
+  }, [carrera]);
+  // Parado en la salida, mirando a la recta (también con «reducir movimiento», que no corre)
+  const hacia = !carrera && Math.abs(f - salida) < 1e-6 ? 'derecha' : mira;
+  // La acción para celebrar, ya pedida: al ganar no hay un instante en blanco
+  useEffect(() => { precargarPersonaje(id, true); }, [id]);
+  const p = personajePorId(id);
+  const ancla = p ? (hacia === 'izquierda' ? 1 - p.ancla : p.ancla) : 0.5;
+  return (
+    <span
+      className={`rn-corredor${carrera ? ' corre' : ''}`}
+      style={{
+        '--f': String(f), '--anc': String(ancla), '--ar': String(p ? p.ancho / p.alto : 1),
+        transitionDuration: carrera && !reducir ? `${carrera.ms}ms` : '0ms',
+      } as CSSProperties}
+    >
+      <Personaje id={id} pose={carrera ? 'carrera' : pose} alto="var(--rn-pj)" mirando={hacia} reducir={reducir} />
+    </span>
+  );
 }
 
 /** El fondo de un panel: el dibujo del dueño para su tramo y su forma, o el escenario de código. */
@@ -158,6 +213,7 @@ function MarcosDeDiez({ n, equipo }: { n: number; equipo: IndiceEquipo }) {
 interface PropsPanel {
   equipo: IndiceEquipo;
   partida: PartidaRecta;
+  personaje: string;
   nombre: string;
   otro: string;
   girada: boolean;
@@ -224,10 +280,11 @@ function PanelEquipo(p: PropsPanel) {
   const solo = gano && ronda?.ganadores.length === 1;
   const dist = ronda?.distancias[i] ?? null;
   const diana = dist !== null && dist <= DIANA;
-  const pose: Pose = revelada
-    ? (eq.pos === null ? 'triste' : gano ? 'celebrando' : 'triste')
-    : arrastrando ? 'corriendo' : eq.pos === null ? 'quieta' : 'saltando';
   const verMarcador = eq.pos !== null && (revelada || !eq.fijado);
+  // El personaje: en el marcador mientras se ve; si no (sin tocar o escondido al fijarlo), en la salida
+  const salida = salidaDe(r);
+  const fPersonaje = verMarcador && fMarcador !== null ? fMarcador : salida;
+  const pose = !revelada ? 'quieto' : gano ? 'celebra' : 'triste';
   // Marcas con número: todas si caben; si no, una de cada dos
   const anchoMarca = 100 / Math.max(1, marcas.length - 1);
   const conNumero = (k: number, mayor: boolean) => mayor && (marcas.length <= 21 || k % 2 === 0 || r.min < 0);
@@ -246,7 +303,7 @@ function PanelEquipo(p: PropsPanel) {
     >
       <div className="rn-cab">
         <span className="rn-nombre">{p.nombre}</span>
-        <span className="rn-puntos" aria-label={t('{n} puntos', { n: eq.puntos })}>
+        <span className="rn-puntos" aria-label={eq.puntos === 1 ? t('1 punto') : t('{n} puntos', { n: eq.puntos })}>
           <Estrella className="rn-puntos-e" />{eq.puntos}
         </span>
       </div>
@@ -284,14 +341,10 @@ function PanelEquipo(p: PropsPanel) {
 
             {verMarcador && fMarcador !== null && (
               <span className={`rn-marcador e${i}${arrastrando ? ' arrastra' : ''}`} style={{ left: `${fMarcador * 100}%` }}>
-                {!eso && <Mascota equipo={i} pose={pose} />}
-                {eso && <span className="rn-pin" />}
                 <span className="rn-aguja" />
               </span>
             )}
-            {eq.pos === null && fase === 'apuntando' && !p.oculta && (
-              <span className="rn-salida" aria-hidden="true">{eso ? <span className="rn-pin fantasma" /> : <Mascota equipo={i} pose="quieta" />}</span>
-            )}
+            <Corredor id={p.personaje} f={fPersonaje} salida={salida} pose={pose} siguiendo={arrastrando} reducir={p.reducirMov} />
 
             {revelada && (
               <>
@@ -373,7 +426,9 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
     };
   });
   const [nombres, setNombres] = useState<[string | null, string | null]>([null, null]);
+  const [personajes, elegirPersonaje] = useEleccionPersonajes();
   const nombreDe = (i: IndiceEquipo) => nombres[i] ?? t(i === 0 ? 'Equipo rojo' : 'Equipo azul');
+  const puntosDe = (nombre: string, n: number) => (n === 1 ? t('{nombre}: 1 punto', { nombre }) : t('{nombre}: {n} puntos', { nombre, n }));
   const [editando, setEditando] = useState<IndiceEquipo | null>(null);
 
   const [fase, setFase] = useState<Fase>('inicio');
@@ -389,6 +444,18 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
   const { completa, puede: puedeCompleta, alternar: alternarCompleta } = usePantallaCompleta(rootRef);
   const lienzoRef = useRef<HTMLCanvasElement>(null);
   const confeti = useConfeti(lienzoRef);
+
+  /* ── Al cambiar de fase, el botón pulsado desaparece y el foco caía en la página: pasa a lo primero de la nueva ── */
+  useEffect(() => {
+    const raiz = rootRef.current;
+    if (!raiz || typeof requestAnimationFrame !== 'function') return;
+    const id = requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (a && a !== document.body && raiz.contains(a)) return;
+      raiz.querySelector<HTMLElement>('[data-foco]')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [fase]);
 
   /* ── La cuenta atrás: 3, 2, 1, ¡ya! ── */
   useEffect(() => {
@@ -511,7 +578,8 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
 
   const barra = (
     <div className="cu-barra" role="toolbar" aria-label={t('Controles del juego')}>
-      {fase !== 'inicio' && (
+      {/* Al elegir personajes ya está «Volver», que lleva al mismo sitio */}
+      {fase !== 'inicio' && fase !== 'personajes' && (
         <Boton alSoltar className={`cu-ico${aviso === 'inicio' ? ' armada' : ''}`} aria-label={t('Volver al inicio del juego')} title={t('Volver al inicio del juego')} onPulsar={k => pedir('inicio', k)}><Home size={22} /></Boton>
       )}
       <Boton alSoltar className="cu-ico" aria-label={t(silencio ? 'Poner el sonido' : 'Quitar el sonido')} title={t(silencio ? 'Poner el sonido' : 'Quitar el sonido')} aria-pressed={!silencio} onPulsar={alternarSilencio}>
@@ -533,7 +601,7 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
 
   const marcadorCentral = partida && (
     <div className="rn-centro">
-      <span className="rn-marcador-g e0" aria-label={t('{nombre}: {n} puntos', { nombre: nombreDe(0), n: partida.equipos[0].puntos })}>
+      <span className="rn-marcador-g e0" aria-label={puntosDe(nombreDe(0), partida.equipos[0].puntos)}>
         <Estrella className="rn-puntos-e" />{partida.equipos[0].puntos}
       </span>
       <span className="rn-ronda">
@@ -546,7 +614,7 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
           })}
         </span>
       </span>
-      <span className="rn-marcador-g e1" aria-label={t('{nombre}: {n} puntos', { nombre: nombreDe(1), n: partida.equipos[1].puntos })}>
+      <span className="rn-marcador-g e1" aria-label={puntosDe(nombreDe(1), partida.equipos[1].puntos)}>
         <Estrella className="rn-puntos-e" />{partida.equipos[1].puntos}
       </span>
       {!ganador && barra}
@@ -564,7 +632,7 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
       onContextMenu={e => e.preventDefault()}
     >
       <canvas ref={lienzoRef} className="cu-confeti" aria-hidden="true" />
-      {fase !== 'juego' && fase !== 'cuenta' && <div className="cu-barra-fija">{barra}</div>}
+      {fase !== 'juego' && fase !== 'cuenta' && fase !== 'personajes' && <div className="cu-barra-fija">{barra}</div>}
 
       {fase === 'inicio' && (
         <div className="cu-inicio rn-inicio">
@@ -574,9 +642,9 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
             ? <img className="rn-portada" src={portada} alt="" draggable={false} />
             : (
               <div className="rn-portada-codigo" aria-hidden="true">
-                <img src={MASCOTA_CODIGO[0]} alt="" draggable={false} />
+                <Personaje id={personajes[0]} pose="carrera" alto="var(--rn-portada-pj)" reducir={reducirMov} />
                 <span className="rn-mini-recta">{[0, 1, 2, 3, 4, 5].map(k => <span key={k}><b>{k}</b></span>)}</span>
-                <img src={MASCOTA_CODIGO[1]} alt="" draggable={false} />
+                <Personaje id={personajes[1]} pose="carrera" alto="var(--rn-portada-pj)" mirando="izquierda" reducir={reducirMov} />
               </div>
             )}
           <div className="rn-equipos">
@@ -587,8 +655,15 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
             ))}
           </div>
           <p className="rn-como">{t('Sale un número. Cada equipo lleva su marcador hasta donde cree que está y pulsa «¡Aquí!». Gana el punto quien queda más cerca.')}</p>
-          <Boton alSoltar className="cu-jugar" onPulsar={() => setFase('ajustes')}>{t('¡A jugar!')}</Boton>
+          <Boton alSoltar data-foco className="cu-jugar" onPulsar={() => setFase('personajes')}>{t('¡A jugar!')}</Boton>
         </div>
+      )}
+
+      {fase === 'personajes' && (
+        <ElegirPersonajes
+          eleccion={personajes} onElegir={elegirPersonaje} nombres={[nombreDe(0), nombreDe(1)]} vista={vista} barra={barra}
+          reducir={reducirMov} onListo={() => setFase('ajustes')} onVolver={() => setFase('inicio')}
+        />
       )}
 
       {fase === 'ajustes' && (
@@ -602,7 +677,7 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
               <div className="cu-opciones" role="radiogroup" aria-label={t('Nivel')}>
                 {TRAMOS.map(x => (
                   <Boton
-                    alSoltar key={x.id} role="radio" aria-checked={ajustes.tramo === x.id} className={`cu-opcion${ajustes.tramo === x.id ? ' sel' : ''}`}
+                    alSoltar key={x.id} role="radio" aria-checked={ajustes.tramo === x.id} data-foco={ajustes.tramo === x.id || undefined} className={`cu-opcion${ajustes.tramo === x.id ? ' sel' : ''}`}
                     onPulsar={() => setAjustes(a => ({ ...a, tramo: x.id, variante: varianteParaTramo(x.id, a.variante), tiempo: a.tramo === x.id ? a.tiempo : tiempoDeTramo(x.id) }))}
                   >
                     {t(x.nombre)}
@@ -638,17 +713,17 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
             </div>
           </div>
           <div className="cu-ajustes-pie">
-            <Boton alSoltar className="cu-secundario" onPulsar={() => setFase('inicio')}><ArrowLeft size={20} aria-hidden="true" />{t('Cambiar equipos')}</Boton>
+            <Boton alSoltar className="cu-secundario" onPulsar={() => setFase('personajes')}><ArrowLeft size={20} aria-hidden="true" />{t('Cambiar los personajes')}</Boton>
             <Boton alSoltar className="cu-jugar" onPulsar={empezar}><Play size={22} aria-hidden="true" />{t('Empezar')}</Boton>
           </div>
         </div>
       )}
 
       {(fase === 'juego' || fase === 'cuenta') && partida && (
-        <div className="rn-juego" data-vista={vista}>
+        <div className={`rn-juego${ganador ? ' terminado' : ''}`} data-vista={vista}>
           {([1, 0] as const).map(i => (
             <PanelEquipo
-              key={i} equipo={i} partida={partida} nombre={nombreDe(i)} otro={nombreDe(i === 0 ? 1 : 0)}
+              key={i} equipo={i} partida={partida} personaje={personajes[i]} nombre={nombreDe(i)} otro={nombreDe(i === 0 ? 1 : 0)}
               girada={vista === 'cara' && i === 1} forma={forma} oculta={fase === 'cuenta'} reducirMov={reducirMov}
               siguienteListo={siguienteListo} segundos={ajustes.tiempo}
               onMover={onMover} onSoltar={onSoltar} onFijar={onFijar} onSiguiente={onSiguiente}
@@ -674,14 +749,20 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
               )}
               <div className={`cu-fin-caja ${claseGanador}${finListo ? '' : ' espera'}`}>
                 <Trofeo />
-                {!esEso(partida.tramo) && (
-                  <span className="rn-fin-mascotas">
-                    {(ganador.length === 2 ? [0, 1] as const : [ganador[0]]).map(i => <Mascota key={i} equipo={i} pose="celebrando" />)}
-                  </span>
-                )}
+                <span className="rn-fin-mascotas">
+                  {/* Quien gana, celebrando; quien pierde, más pequeño y triste */}
+                  {([0, 1] as const).map(i => {
+                    const gana = ganador.includes(i);
+                    return (
+                      <span key={i} className={`rn-fin-pj${gana ? ' gana' : ''}`}>
+                        <Personaje id={personajes[i]} pose={gana ? 'celebra' : 'triste'} alto={gana ? 'var(--rn-fin-pj)' : 'calc(var(--rn-fin-pj) * .7)'} mirando={i === 1 ? 'izquierda' : 'derecha'} reducir={reducirMov} />
+                      </span>
+                    );
+                  })}
+                </span>
                 <h2 className="cu-fin-t">{textoGanador}</h2>
                 <p className="cu-fin-datos">
-                  {([0, 1] as const).map(i => <span key={i}>{t('{nombre}: {n} puntos', { nombre: nombreDe(i), n: partida.equipos[i].puntos })}</span>)}
+                  {([0, 1] as const).map(i => <span key={i}>{puntosDe(nombreDe(i), partida.equipos[i].puntos)}</span>)}
                 </p>
                 <div className="cu-fin-botones">
                   <Boton alSoltar disabled={!finListo} className="cu-jugar" onPulsar={empezar}><RotateCcw size={22} aria-hidden="true" />{t('Jugar otra vez')}</Boton>

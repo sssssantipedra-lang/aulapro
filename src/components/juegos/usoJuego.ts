@@ -12,8 +12,9 @@
  * La raíz de cada juego lleva la clase `juego-abierto`: con ella la versión nueva de la app no se instala
  * (`docenteOcupado` en `platform/web.ts`).
  */
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import confetti from 'canvas-confetti';
+import { elegirPersonaje, guardarEleccion, leerEleccion, type EleccionPersonajes } from '../../lib/juegos/eleccion';
 
 export interface Tamano { w: number; h: number }
 
@@ -171,4 +172,17 @@ export function useHueco(ruta: string | null): string | null {
     return () => { vivo = false; };
   }, [ruta]);
   return ruta && huecos.get(ruta) ? ruta : null;
+}
+
+/*
+ * ── Los personajes de los equipos (30-11-2026) ──
+ * La elección de cada equipo, recordada en el dispositivo y común a todos los juegos (`lib/juegos/eleccion.ts`). Se
+ * cambia con una actualización que parte de lo último elegido: si los dos equipos tocan el mismo personaje a la vez,
+ * se lo queda el primero y el segundo toque no hace nada.
+ */
+export function useEleccionPersonajes(): [EleccionPersonajes, (equipo: 0 | 1, id: string) => void] {
+  const [eleccion, setEleccion] = useState<EleccionPersonajes>(leerEleccion);
+  useEffect(() => { guardarEleccion(eleccion); }, [eleccion]);
+  const elegir = useCallback((equipo: 0 | 1, id: string) => setEleccion(e => elegirPersonaje(e, equipo, id)), []);
+  return [eleccion, elegir];
 }

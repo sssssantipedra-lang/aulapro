@@ -4,11 +4,13 @@
  * abrir. Está dentro de Recursos («Juegos para la clase») y en una ventana desde el botón del mando de la pizarra
  * (`VentanaJuegos`). El catálogo es `lib/juegos/catalogo.ts`.
  */
-import { useState, type CSSProperties } from 'react';
+import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { BookOpen, Calculator, FlaskConical, Gamepad2, Languages, MessageCircle, MonitorPlay, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { AREAS, tarjetasDeGaleria, type AreaJuego, type Juego } from '../../lib/juegos/catalogo';
 import { TRAMOS } from '../../lib/juegos/tramos';
+import { eleccionDeTexto, leerEleccionGuardada, suscribirEleccion } from '../../lib/juegos/eleccion';
+import { Personaje } from './Personaje';
 import { useHueco } from './usoJuego';
 
 const ICONO: Record<AreaJuego, typeof Calculator> = {
@@ -28,6 +30,9 @@ function leerFiltro(): AreaJuego | 'todas' {
 /** La portada de cada juego en su tarjeta: el dibujo del dueño (`portada.webp`) o uno de código. */
 function PortadaJuego({ juego }: { juego: Juego }) {
   const propia = useHueco(`juegos/${juego.id}/portada.webp`);
+  // Los que eligieron los equipos la última vez: la galería sigue montada debajo del juego, así que se actualiza al elegir
+  const guardada = useSyncExternalStore(suscribirEleccion, leerEleccionGuardada, () => null);
+  const personajes = useMemo(() => eleccionDeTexto(guardada), [guardada]);
   if (propia) return <img className="jg-portada-img" src={propia} alt="" draggable={false} />;
   if (juego.id === 'cuerda') return <img className="jg-portada-img cuerda" src="juegos/cuerda/neutral.webp" alt="" draggable={false} />;
   if (juego.id === 'recta') {
@@ -35,8 +40,9 @@ function PortadaJuego({ juego }: { juego: Juego }) {
       <span className="jg-recta" aria-hidden="true">
         <img className="jg-recta-sol" src="ilustraciones/nat-sol.webp" alt="" draggable={false} />
         <span className="jg-recta-linea">{[0, 1, 2, 3, 4, 5].map(k => <span key={k}><b>{k}</b></span>)}</span>
-        <img className="jg-recta-m m0" src="ilustraciones/ani-zorro.webp" alt="" draggable={false} />
-        <img className="jg-recta-m m1" src="ilustraciones/ani-pinguino.webp" alt="" draggable={false} />
+        {/* Los personajes que eligieron los equipos la última vez, corriendo el uno hacia el otro */}
+        <span className="jg-recta-m m0"><Personaje id={personajes[0]} pose="carrera" alto="100%" /></span>
+        <span className="jg-recta-m m1"><Personaje id={personajes[1]} pose="carrera" alto="100%" mirando="izquierda" /></span>
         <img className="jg-recta-e" src="ilustraciones/esp-estrella.webp" alt="" draggable={false} />
       </span>
     );

@@ -93,7 +93,7 @@ function appWeb(): Plugin {
       const todo = todos.filter(f => !['sw.js', 'version.json', 'publico.json'].includes(f) && !f.endsWith('.map') && !bajoDemanda(f))
         .map(f => (f === 'index.html' ? './' : f)).sort()
       // Lo imprescindible se instala antes de activar; los dibujos, los pictogramas y el lector de PDF, después (ver web/app/sw.js)
-      const esExtra = (f: string) => f.startsWith('ilustraciones/') || f.startsWith('pictos/') || /pdf\.worker/.test(f)
+      const esExtra = (f: string) => f.startsWith('ilustraciones/') || f.startsWith('pictos/') || f.startsWith('juegos/personajes/') || /pdf\.worker/.test(f)
       // El código que pide sesión va aparte: sin suscripción no se guarda en el dispositivo (ver web/app/sw.js)
       const conSesion = (f: string) => /^assets\/.+\.m?js$/.test(f) && !publicos.includes(f)
       const lista = todo.filter(f => !esExtra(f) && !conSesion(f))

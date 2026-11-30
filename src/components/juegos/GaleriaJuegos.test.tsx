@@ -4,10 +4,11 @@
  * que aún no tienen sus dos juegos; y el catálogo, del que sale todo.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within, act } from '@testing-library/react';
 import { GaleriaJuegos, VentanaJuegos } from './GaleriaJuegos';
 import { I18nProvider } from '../../i18n';
 import { AREAS, JUEGOS, POR_AREA, tarjetasDeGaleria } from '../../lib/juegos/catalogo';
+import { guardarEleccion } from '../../lib/juegos/eleccion';
 
 afterEach(() => { cleanup(); localStorage.clear(); });
 
@@ -56,5 +57,15 @@ describe('la galería', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onCerrar).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('la portada de «La recta numérica»', () => {
+  it('enseña los personajes elegidos y se pone al día al elegir otros sin desmontarse (el juego se abre encima)', () => {
+    const { container } = render(<I18nProvider><GaleriaJuegos onJugar={() => {}} /></I18nProvider>);
+    const pjs = () => [...container.querySelectorAll('.jg-recta-m .pj')].map(x => x.getAttribute('data-personaje'));
+    expect(pjs()).toEqual(['zorro', 'criatura']);
+    act(() => { guardarEleccion(['dragon', 'lobo']); });
+    expect(pjs()).toEqual(['dragon', 'lobo']);
   });
 });

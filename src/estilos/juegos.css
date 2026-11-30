@@ -49,9 +49,9 @@
 .jg-recta-linea { position:absolute; left:8%; right:8%; bottom:24%; height:10px; border-radius:5px; background:#92400e; display:flex; justify-content:space-between; }
 .jg-recta-linea > span { position:relative; display:flex; justify-content:center; width:3px; height:18px; margin-top:-4px; background:#78350f; }
 .jg-recta-linea > span b { position:absolute; top:calc(100% + 2px); padding:0 4px; border-radius:5px; background:#fff; font-size:12px; font-weight:900; color:#1e293b; line-height:1.2; }
-.jg-recta-m { position:absolute; bottom:29%; width:24%; }
-.jg-recta-m.m0 { left:20%; }
-.jg-recta-m.m1 { left:52%; }
+.jg-recta-m { position:absolute; bottom:calc(24% + 6px); height:46%; display:flex; align-items:flex-end; }
+.jg-recta-m.m0 { left:14%; }
+.jg-recta-m.m1 { right:14%; }
 .jg-recta-e { position:absolute; top:8%; left:40%; width:13%; filter:drop-shadow(0 0 10px rgba(253,224,71,.9)); }
 
 /* La galería en una ventana, desde la pizarra */
@@ -68,8 +68,9 @@
 .rn-titulo { text-shadow:0 4px 0 #0c4a6e, 0 8px 24px rgba(0,0,0,.5); }
 .rn-portada { max-width:min(640px, 90vw); max-height:34vh; border-radius:22px; object-fit:cover; box-shadow:0 14px 36px rgba(0,0,0,.4); }
 .rn-portada-codigo { position:relative; display:flex; align-items:flex-end; justify-content:center; gap:clamp(10px, 4vmin, 60px); width:min(640px, 92vw); padding:clamp(10px, 3vmin, 30px) 0 clamp(18px, 4vmin, 40px); border-radius:24px; background:linear-gradient(#7dd3fc, #e0f2fe 64%, #86efac 64%, #4ade80); box-shadow:0 14px 36px rgba(0,0,0,.4); }
-.rn-portada-codigo img { height:clamp(70px, 20vh, 220px); filter:drop-shadow(0 8px 10px rgba(0,0,0,.25)); }
-.rn-mini-recta { flex:1; align-self:flex-end; margin-bottom:clamp(26px, 5vmin, 54px); height:clamp(10px, 1.6vmin, 16px); display:flex; justify-content:space-between; border-radius:6px; background:repeating-linear-gradient(90deg, #b45309 0 14px, #92400e 14px 16px); box-shadow:0 3px 0 #78350f; }
+.rn-portada-codigo { --rn-portada-pj:min(clamp(70px, 20vh, 220px), 21vw); }
+.rn-portada-codigo .pj { margin-bottom:clamp(26px, 5vmin, 54px); filter:drop-shadow(0 8px 10px rgba(0,0,0,.25)); }
+.rn-mini-recta { flex:1 1 0; min-width:min(30%, 220px); align-self:flex-end; margin-bottom:clamp(26px, 5vmin, 54px); height:clamp(10px, 1.6vmin, 16px); display:flex; justify-content:space-between; border-radius:6px; background:repeating-linear-gradient(90deg, #b45309 0 14px, #92400e 14px 16px); box-shadow:0 3px 0 #78350f; }
 .rn-mini-recta span { position:relative; display:flex; justify-content:center; width:4px; height:clamp(20px, 3vmin, 30px); margin-top:-4px; background:#78350f; border-radius:2px; }
 .rn-mini-recta b { position:absolute; top:calc(100% + 4px); padding:0 5px; border-radius:6px; background:#fff; color:#0f172a; font-size:clamp(13px, 2.2vmin, 24px); line-height:1.2; }
 .rn-equipos { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(10px, 3vmin, 40px); }
@@ -125,7 +126,7 @@
 .rn-celda { border-radius:3px; background:#e2e8f0; }
 .rn-celda.llena { background:radial-gradient(circle, #fde047 45%, #e2e8f0 48%); }
 
-.rn-escena { position:relative; flex:1; min-height:clamp(120px, 24vmin, 520px); border-radius:clamp(12px, 1.6vmin, 20px); overflow:hidden; touch-action:none; }
+.rn-escena { --rn-pj:clamp(58px, 15vmin, 190px); container-type:inline-size; position:relative; flex:1; min-height:clamp(120px, 24vmin, 520px); border-radius:clamp(12px, 1.6vmin, 20px); overflow:hidden; touch-action:none; }
 .rn-escena.activa { cursor:grab; }
 .rn-fondo, .rn-fondo-img { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .rn-fondo-img { object-fit:cover; object-position:50% 100%; }
@@ -158,29 +159,29 @@
 .cuerda.recta[data-eso] .rn-marca.mayor { background:#e2e8f0; height:clamp(16px, 2.4vmin, 28px); top:-8px; }
 .cuerda.recta[data-eso] .rn-etiqueta { background:transparent; color:#cbd5e1; box-shadow:none; top:calc(100% + 2px); }
 
-/* El marcador de cada equipo: la mascota de pie sobre su punto, con una aguja que lo señala */
-.rn-marcador { position:absolute; bottom:-2px; z-index:3; width:max-content; display:flex; flex-direction:column; align-items:center; transform:translateX(-50%); pointer-events:none; }
-.rn-mascota { display:block; height:clamp(46px, 13vmin, 170px); width:auto; filter:drop-shadow(0 6px 6px rgba(0,0,0,.28)); transform-origin:50% 100%; }
+/* El marcador de cada equipo: una aguja clavada en su punto; su personaje corre hasta él y se queda encima */
+.rn-marcador { position:absolute; bottom:-2px; z-index:4; width:max-content; display:flex; flex-direction:column; align-items:center; transform:translateX(-50%); pointer-events:none; }
+/*
+ * El personaje se coloca por donde pisa (--anc, del manifiesto), no por el centro de su dibujo, y no se sale nunca de
+ * su escena: en los extremos se queda dentro (la aguja marca el sitio exacto). La cuenta, en unidades de la escena
+ * (cqw): --m es el margen de la recta y --pw su largo; --w, el ancho del personaje.
+ */
+.rn-corredor { position:absolute; bottom:clamp(8px, 1.3vmin, 16px); z-index:3; display:flex; left:calc(var(--f) * 100%); transform:translateX(calc(var(--anc) * -100%)); transition-property:left; transition-timing-function:linear; pointer-events:none; }
+@supports (width:1cqw) {
+  .rn-corredor { --m:max(8cqw, 26px); --pw:calc(100cqw - 2 * var(--m)); --w:calc(var(--rn-pj) * var(--ar)); transform:none;
+    left:clamp(calc(6px - var(--m)), calc(var(--f) * var(--pw) - var(--anc) * var(--w)), calc(var(--pw) + var(--m) - var(--w) - 6px)); }
+}
+.rn-corredor .pj { filter:drop-shadow(0 6px 5px rgba(0,0,0,.3)); }
+.cuerda.recta[data-eso] .rn-escena { --rn-pj:clamp(60px, 12.5vmin, 160px); }
+/* Triste sobre el fondo oscuro de ESO: sin oscurecerlo, que se perdía */
+.cuerda.recta[data-eso] .rn-corredor .pj-cuerpo.triste { filter:saturate(.5); }
+.cuerda.recta[data-eso] .rn-corredor { bottom:2px; }
+.cuerda.recta[data-eso] .rn-corredor .pj { filter:drop-shadow(0 0 1.5px rgba(226,232,240,.85)) drop-shadow(0 0 10px rgba(148,163,184,.45)); }
 .rn-aguja { width:4px; height:clamp(10px, 1.6vmin, 20px); background:var(--rn-c); border-radius:2px; box-shadow:0 0 0 2px #fff; }
 .rn-aguja::after { content:""; display:block; width:12px; height:12px; margin:calc(100% - 4px) 0 0 -4px; border-radius:50%; background:var(--rn-c); border:2px solid #fff; }
-.rn-marcador.arrastra .rn-mascota { height:clamp(52px, 15vmin, 190px); }
-.rn-pin { width:clamp(26px, 4.6vmin, 54px); aspect-ratio:1; border-radius:50% 50% 50% 0; transform:rotate(-45deg); background:var(--rn-c); border:3px solid #fff; box-shadow:0 4px 10px rgba(0,0,0,.4); }
-.rn-pin.fantasma { opacity:.5; }
-.rn-salida { position:absolute; width:max-content; left:-6%; bottom:clamp(26px, 5vmin, 60px); opacity:.6; transform:scale(.75); transform-origin:0 100%; pointer-events:none; }
 .rn-ayuda { position:absolute; top:8px; left:50%; transform:translateX(-50%); max-width:calc(100% - 16px); padding:4px 12px; border-radius:999px; background:rgba(15,23,42,.72); color:#fff; font-size:clamp(13px, 2vmin, 24px); font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
 .rn-listo { position:absolute; top:50%; left:50%; z-index:4; transform:translate(-50%, -50%) rotate(-6deg); padding:8px 22px; border-radius:16px; background:var(--rn-c); color:#fff; font-size:clamp(22px, 5vmin, 64px); font-weight:900; border:4px solid #fff; box-shadow:0 10px 24px rgba(0,0,0,.35); animation:rn-sello .35s ease-out both; pointer-events:none; }
 @keyframes rn-sello { 0% { transform:translate(-50%, -50%) rotate(-6deg) scale(1.6); opacity:0; } 100% { transform:translate(-50%, -50%) rotate(-6deg) scale(1); opacity:1; } }
-
-/* Las poses de la mascota de código */
-.rn-mascota.pose-corriendo { animation:rn-correr .28s ease-in-out infinite alternate; }
-.rn-mascota.pose-saltando { animation:rn-botar 1.1s ease-in-out infinite; }
-.rn-mascota.pose-celebrando { animation:rn-celebrar .55s ease-in-out 4 both; }
-.rn-mascota.pose-triste { filter:grayscale(.6) drop-shadow(0 6px 6px rgba(0,0,0,.28)); transform:rotate(-8deg) translateY(4%); }
-.rn-mascota.propia.pose-corriendo { animation-name:rn-botar; animation-duration:.4s; }
-.rn-mascota.propia.pose-triste { filter:drop-shadow(0 6px 6px rgba(0,0,0,.28)); transform:none; }
-@keyframes rn-correr { from { transform:translateY(0) rotate(-6deg); } to { transform:translateY(-10%) rotate(6deg); } }
-@keyframes rn-botar { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-8%); } }
-@keyframes rn-celebrar { 0%, 100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(-35%) rotate(10deg); } }
 
 /* Al revelar: la estrella cae, la bandera se queda con el número y la regla mide la distancia */
 .rn-punto { position:absolute; bottom:-2px; z-index:5; width:max-content; display:flex; flex-direction:column; align-items:center; transform:translateX(-50%); pointer-events:none; }
@@ -229,7 +230,7 @@
   .rn-pregunta { display:none; }
   .rn-pie { min-height:46px; }
   .rn-aqui { min-height:46px; font-size:20px; }
-  .rn-mascota { height:44px; }
+  .rn-escena, .cuerda.recta[data-eso] .rn-escena { --rn-pj:52px; }
 }
 @media (max-width: 520px) {
   .rn-etiqueta { font-size:11px; padding:0 3px; }
@@ -239,18 +240,23 @@
 /* Los dibujos del ganador */
 .rn-trofeo { font-size:clamp(40px, 10vmin, 120px); line-height:1; }
 .rn-trofeo-img { height:clamp(60px, 14vmin, 170px); width:auto; }
-.rn-fin-mascotas { display:flex; gap:12px; margin-top:clamp(10px, 2vmin, 24px); }
-.rn-fin-mascotas .rn-mascota { height:clamp(60px, 16vh, 200px); }
+.rn-fin-mascotas { --rn-fin-pj:clamp(80px, 20vh, 230px); display:flex; align-items:flex-end; justify-content:center; gap:clamp(12px, 3vmin, 40px); margin-top:clamp(10px, 2vmin, 24px); padding-bottom:6px; border-bottom:4px solid color-mix(in srgb, var(--cu-c, #a16207) 35%, transparent); }
+.rn-fin-pj { display:flex; }
+.rn-fin-pj .pj { filter:drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
 .cu-fin-caja.ambos, .cu-fin-espejo.ambos { --cu-c:#a16207; }
-.rn-juego[data-vista="cara"] .cu-fin-caja .rn-trofeo, .rn-juego[data-vista="cara"] .cu-fin-caja .rn-trofeo-img, .rn-juego[data-vista="cara"] .rn-fin-mascotas { display:none; }
-@media (max-height: 560px) { .rn-fin-mascotas { display:none; } }
+.rn-juego[data-vista="cara"] .cu-fin-caja .rn-trofeo, .rn-juego[data-vista="cara"] .cu-fin-caja .rn-trofeo-img { display:none; }
+/* Cara a cara y en pantallas bajas, sin el trofeo pero con los personajes, más pequeños */
+.rn-juego[data-vista="cara"] .rn-fin-mascotas { --rn-fin-pj:clamp(64px, 12vh, 150px); margin-top:0; }
+@media (max-height: 560px) { .rn-fin-mascotas { --rn-fin-pj:64px; margin-top:0; } .rn-fin .rn-trofeo, .rn-fin .rn-trofeo-img { display:none; } }
+/* En el final, el marcador de la partida queda debajo de la capa y de los controles: fuera, que se tapaban */
+.rn-juego.terminado .rn-centro { visibility:hidden; }
 
 /* «Reducir movimiento»: sin carreras, saltos ni caídas; el número aparece en su sitio */
-.cuerda.recta.quieta .rn-mascota, .cuerda.recta.quieta .rn-listo, .cuerda.recta.quieta .rn-punto-valor, .cuerda.recta.quieta .rn-bandera,
+.cuerda.recta.quieta .rn-listo, .cuerda.recta.quieta .rn-punto-valor, .cuerda.recta.quieta .rn-bandera,
 .cuerda.recta.quieta .rn-bandera-img, .cuerda.recta.quieta .rn-linea-oro, .cuerda.recta.quieta .rn-regla, .cuerda.recta.quieta .rn-diana { animation:none; }
 .cuerda.recta.quieta .rn-cae { display:none; }
 @media (prefers-reduced-motion: reduce) {
-  .rn-mascota, .rn-listo, .rn-punto-valor, .rn-bandera, .rn-bandera-img, .rn-linea-oro, .rn-regla, .rn-diana { animation:none; }
+  .rn-listo, .rn-punto-valor, .rn-bandera, .rn-bandera-img, .rn-linea-oro, .rn-regla, .rn-diana { animation:none; }
   .rn-cae { display:none; }
 }
 
@@ -270,4 +276,94 @@
   .rn-juego[data-vista="cara"] .rn-marcador-g { min-width:0; font-size:20px; padding:4px 10px; }
   .rn-juego[data-vista="cara"] .rn-ronda-t { display:none; }
   .rn-juego[data-vista="cara"] .rn-centro .cu-ico.completa { display:none; }
+}
+
+/*
+ * ── Los personajes (30-11-2026, components/juegos/Personaje.tsx) ──
+ * Una ventana del tamaño de un fotograma con la tira dentro, que se desplaza a saltos (steps). El borde de abajo es
+ * la línea de los pies (`translate` sube o baja el dibujo lo que haga falta). Las capas: `pj-giro` voltea, `pj-cuerpo`
+ * se encoge triste o da saltitos, `pj-ventana` recorta.
+ */
+.pj { position:relative; display:inline-block; flex:none; height:min(var(--pj-h), calc(var(--pj-max-w, 100000px) * var(--pj-hw))); aspect-ratio:var(--pj-ar); translate:0 calc(var(--pj-pies) * 100%); pointer-events:none; }
+.pj-giro, .pj-cuerpo, .pj-ventana { position:absolute; inset:0; }
+.pj-giro.izq { transform:scaleX(-1); }
+.pj-cuerpo { transform-origin:50% calc((1 - var(--pj-pies)) * 100%); transition:transform .45s ease-out, filter .45s ease-out; }
+.pj-cuerpo.triste { transform:rotate(9deg) scale(.9, .84); filter:saturate(.45) brightness(.85); }
+.pj-cuerpo.salta { animation:pj-salto .42s ease-in-out infinite alternate; }
+.pj-ventana { overflow:hidden; }
+.pj-ventana > .pj-tira { position:absolute; left:0; top:0; display:block; height:100%; max-width:none; transform:translateX(0); }
+@keyframes pj-tira { to { transform:translateX(var(--pj-fin)); } }
+@keyframes pj-tira-otra { to { transform:translateX(var(--pj-fin)); } }
+@keyframes pj-salto { from { transform:translateY(0); } to { transform:translateY(-16%); } }
+@media (prefers-reduced-motion: reduce) { .pj-ventana > .pj-tira, .pj-cuerpo.salta { animation:none !important; } .pj-cuerpo { transition:none; } }
+
+/*
+ * ── Elegir personaje (components/juegos/ElegirPersonajes.tsx) ──
+ * Dos mitades (en horizontal, una al lado de otra; en vertical, cara a cara, con la de arriba girada) y una franja
+ * en medio con «Volver», «¡Listos!» y los controles. Cada mitad: el elegido en grande y la rejilla, que se desplaza
+ * con el dedo dentro de su mitad.
+ */
+.ep { flex:1; min-height:0; display:grid; gap:clamp(6px, 1.2vmin, 16px); padding:clamp(6px, 1.2vmin, 16px); }
+.ep[data-vista="columnas"] { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); grid-template-areas:"centro centro" "e0 e1"; }
+.ep[data-vista="cara"] { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas:"e1" "centro" "e0"; }
+.ep-mitad { --ep-grande:clamp(64px, 16vmin, 200px); min-width:0; min-height:0; display:flex; flex-direction:column; gap:clamp(4px, 1vmin, 12px); padding:clamp(6px, 1.2vmin, 16px); border-radius:clamp(16px, 2.2vmin, 28px); border:clamp(3px, .5vmin, 6px) solid var(--ep-c);
+  background:radial-gradient(circle at 50% 0, color-mix(in srgb, var(--ep-c) 30%, transparent), transparent 60%), rgba(255,255,255,.05); }
+.ep-mitad.e0 { grid-area:e0; }
+.ep-mitad.e1 { grid-area:e1; }
+.ep-mitad.girada { transform:rotate(180deg); }
+.ep-cab { display:flex; align-items:center; gap:clamp(10px, 2vmin, 28px); padding:0 clamp(4px, 1vmin, 12px); }
+.ep-elegido { position:relative; flex:none; display:flex; align-items:flex-end; justify-content:center; min-width:calc(var(--ep-grande) * 1.3); height:calc(var(--ep-grande) + 10px); padding-bottom:8px; }
+.ep-elegido::after { content:""; position:absolute; inset:-6% -4% 0; z-index:-1; border-radius:50% 50% 40% 40%; background:radial-gradient(ellipse at 50% 62%, rgba(224,242,254,.5), rgba(224,242,254,0) 68%); }
+.ep-elegido { isolation:isolate; }
+.ep-elegido::before { content:""; position:absolute; left:8%; right:8%; bottom:2px; height:12px; border-radius:50%; background:radial-gradient(closest-side, rgba(0,0,0,.45), transparent); }
+.ep-elegido .pj { filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
+.ep-cab-t { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+.ep-equipo { max-width:100%; padding:2px 12px; border-radius:999px; background:var(--ep-c); color:#fff; font-size:clamp(13px, 2.2vmin, 28px); font-weight:900; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ep-pj-nombre { max-width:100%; font-size:clamp(22px, 5vmin, 64px); font-weight:900; line-height:1.05; color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.35); overflow-wrap:anywhere; }
+.ep-pista { font-size:clamp(12px, 1.8vmin, 22px); color:rgba(255,255,255,.7); }
+.ep-rejilla { flex:1; min-height:0; overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; display:grid; grid-template-columns:repeat(auto-fill, minmax(clamp(96px, 13vmin, 170px), 1fr)); grid-auto-rows:max-content; gap:clamp(6px, 1vmin, 12px); align-content:start; padding:4px 4px 8px; border-radius:clamp(10px, 1.4vmin, 18px); scrollbar-width:thin; }
+.ep-tarjeta { --ep-h:clamp(58px, 10.5vmin, 130px); position:relative; display:flex; flex-direction:column; align-items:stretch; min-width:0; padding:0; border-radius:16px; border:3px solid rgba(255,255,255,.2); overflow:hidden; color:#0f172a; text-align:center; touch-action:pan-y;
+  background:linear-gradient(#bae6fd, #e0f2fe 72%, #86efac 72%, #4ade80); box-shadow:0 4px 0 rgba(0,0,0,.25); transition:transform .12s, box-shadow .12s, border-color .12s; }
+/* Los anchos (el dragón, el grifo) bajan de alto para caber en su tarjeta; las tarjetas fuera de la vista no se pintan
+   (ni se animan): son 34 personajes corriendo a la vez */
+.ep-pj { display:flex; align-items:flex-end; justify-content:center; height:calc(var(--ep-h) + 16px); padding:6px 4px 8px; content-visibility:auto; contain-intrinsic-size:auto calc(var(--ep-h) + 16px); }
+@supports (width:1cqw) {
+  .ep-pj { container-type:inline-size; }
+  .ep-pj .pj { --pj-max-w:calc(100cqw - 4px); }
+}
+.ep-nom { display:block; padding:4px 4px 5px; background:#fff; font-size:clamp(12px, 1.8vmin, 20px); font-weight:800; line-height:1.15; overflow-wrap:anywhere; }
+.ep-tarjeta:hover:not(.cogido) { transform:translateY(-2px); }
+.ep .ep-tarjeta:focus-visible { outline-offset:-5px; }
+.ep-tarjeta.sel { border-color:var(--ep-c); box-shadow:0 0 0 3px #fff, 0 0 22px 4px var(--ep-c); }
+.ep-tarjeta.sel .ep-nom { background:var(--ep-c); color:#fff; }
+.ep-marca { position:absolute; top:6px; right:6px; display:flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--ep-c); color:#fff; border:2px solid #fff; }
+.ep-tarjeta.cogido { cursor:not-allowed; border-color:var(--ep-otro); }
+.ep-tarjeta.cogido .ep-pj { opacity:.35; filter:grayscale(.8); }
+.ep-tarjeta.cogido .ep-nom { opacity:.6; }
+.ep-de-otro { position:absolute; top:6px; left:6px; right:6px; padding:1px 6px; border-radius:999px; background:var(--ep-otro); color:#fff; font-size:clamp(10px, 1.3vmin, 15px); font-weight:900; line-height:1.15; text-transform:uppercase; overflow-wrap:anywhere; }
+.ep-centro { grid-area:centro; position:relative; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:clamp(8px, 2vmin, 28px); }
+.ep-centro .cu-barra { margin-left:auto; }
+.ep[data-vista="columnas"] .ep-centro { padding-left:0; }
+.ep[data-vista="columnas"] .ep-centro { flex-wrap:nowrap; }
+.ep-titulo { margin:0; min-width:0; flex:1 1 0; text-align:center; font-size:clamp(18px, 3.6vmin, 46px); font-weight:900; text-shadow:0 3px 0 rgba(0,0,0,.35); }
+.ep-volver { flex:none; }
+.ep-listos { flex:none; }
+.ep[data-vista="cara"] .ep-titulo { display:none; }
+.ep[data-vista="cara"] .ep-centro { justify-content:space-between; flex-wrap:nowrap; }
+.ep[data-vista="cara"] .ep-centro .cu-barra { margin-left:0; flex-wrap:nowrap; }
+.ep[data-vista="cara"] .ep-listos { min-height:48px; padding-top:6px; padding-bottom:6px; font-size:clamp(18px, 3.4vmin, 36px); }
+.ep[data-vista="cara"] .ep-mitad { --ep-grande:clamp(54px, 10vmin, 150px); }
+@media (max-width: 560px) {
+  .ep-volver span { display:none; }
+  .ep-volver { padding:10px 14px; }
+  .ep[data-vista="cara"] .ep-centro .cu-ico.completa { display:none; }
+  .ep[data-vista="cara"] .ep-centro .cu-ico { width:44px; height:44px; }
+  .ep-pista { display:none; }
+  .ep-rejilla { grid-template-columns:repeat(auto-fill, minmax(98px, 1fr)); }
+  .ep-tarjeta { --ep-h:54px; }
+}
+@media (max-height: 560px) {
+  .ep-mitad { --ep-grande:56px; }
+  .ep-pista { display:none; }
+  .ep-tarjeta { --ep-h:50px; }
 }

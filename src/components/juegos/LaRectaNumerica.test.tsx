@@ -41,6 +41,7 @@ function hastaLaPartida(tramo: string, variante: string, tiempo = '20 s') {
   vi.spyOn(Math, 'random').mockReturnValue(0.4);
   const m = montar();
   pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
+  pulsar(screen.getByRole('button', { name: '¡Listos!' }));
   pulsar(within(screen.getByRole('radiogroup', { name: 'Nivel' })).getByRole('radio', { name: tramo }));
   pulsar(within(screen.getByRole('radiogroup', { name: 'Qué números salen' })).getByRole('radio', { name: new RegExp(`${variante}$`) }));
   pulsar(within(screen.getByRole('radiogroup', { name: 'Rondas' })).getByRole('radio', { name: '5' }));
@@ -56,6 +57,7 @@ describe('La recta numérica', () => {
     const { onClose } = montar({ clase: { name: '3.º B', etapa: 'eso', curso: 3 } });
     expect(screen.getByRole('dialog', { name: 'La recta numérica' })).toBeTruthy();
     pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
+    pulsar(screen.getByRole('button', { name: '¡Listos!' }));
     expect(screen.getByRole('radio', { name: '3.º y 4.º de ESO' }).getAttribute('aria-checked')).toBe('true');
     const nums = within(screen.getByRole('radiogroup', { name: 'Qué números salen' })).getAllByRole('radio').map(r => r.textContent);
     expect(nums.map(x => x?.replace(/^.*?(Fracciones|Raíces|Expresiones|Mezcla)/, '$1'))).toEqual(['Fracciones y decimales', 'Raíces', 'Expresiones y porcentajes', 'Mezcla']);
@@ -99,11 +101,19 @@ describe('La recta numérica', () => {
     expect(panel('Equipo rojo').querySelector('.rn-punto')).toBeTruthy();
     expect(within(panel('Equipo rojo')).getByText('Punto para Equipo rojo')).toBeTruthy();
     expect(within(panel('Equipo azul')).getByText('Punto para Equipo rojo')).toBeTruthy();
-    expect(screen.getByLabelText('Equipo rojo: 1 puntos')).toBeTruthy();
+    expect(screen.getByLabelText('Equipo rojo: 1 punto')).toBeTruthy();
     const siguiente = within(panel('Equipo rojo')).getByRole('button', { name: 'Siguiente' }) as HTMLButtonElement;
     expect(siguiente.disabled).toBe(true);
+    // Los personajes elegidos (de partida, el zorro y la criatura) corren a su marcador y, al llegar, el que gana
+    // celebra y el otro se pone triste
+    const pj = (n: 'Equipo rojo' | 'Equipo azul') => panel(n).querySelector('.rn-corredor .pj') as HTMLElement;
+    expect(pj('Equipo rojo').dataset.personaje).toBe('zorro');
+    expect(pj('Equipo azul').dataset.personaje).toBe('criatura');
+    expect(pj('Equipo rojo').dataset.pose).toBe('carrera');
     act(() => { vi.advanceTimersByTime(1700); });
     expect(siguiente.disabled).toBe(false);
+    expect(pj('Equipo rojo').dataset.pose).toBe('celebra');
+    expect(pj('Equipo azul').dataset.pose).toBe('triste');
     pulsar(siguiente);
     expect(screen.getByText('Ronda 2 de 5')).toBeTruthy();
   });
