@@ -1,0 +1,1292 @@
+# Juegos para la clase: los ocho juegos nuevos y las mejoras de matemáticas
+
+Documento de diseño (30-11-2026), hecho a partir de la petición del dueño («que hagas los juegos divertidos de jugar, interactivos y con sentido pedagógico»). Lo que ya está construido se cuenta en `docs/JUEGOS.md`; aquí queda el diseño de lo que falta y las decisiones de partida. Parte de las propuestas por área, de `docs/JUEGOS.md`, de «Tirar de la cuerda» en `docs/PIZARRA.md` y del código de `src/lib/juegos/` y `src/components/juegos/`.
+
+Lo que pide el dueño: «súper interactivo, muy visual, al menos en Primaria, que sea una especie de juego» y «que hagas los juegos divertidos de jugar. Interactivos y con sentido pedagógico». Por eso la vara de medir de este documento es una sola: **lo que se aprende tiene que ser la mecánica**. Si se puede quitar el contenido y el juego sigue funcionando igual (acierto, avanzas), no vale.
+
+Índice:
+
+1. El mapa de mecánicas y lo que he cambiado de las propuestas
+2. Reglas comunes a los diez juegos
+3. Lengua castellana: «Saltasílabas»
+4. Lengua castellana: «El tren de las frases»
+5. Valenciano: «Caça l'error»
+6. Valenciano: «Encaixa!»
+7. Inglés: «Monstruos glotones» (rehecho)
+8. Inglés: «El avión de las frases» (nuevo, sustituye al tren de inglés)
+9. Ciencias: «¡Al cajón!» (sale de «La cinta clasificadora»)
+10. Ciencias: «Efecto dominó» (sale de «Cruza el río»)
+11. Matemáticas: crítica de los dos juegos hechos y mejoras priorizadas
+12. Orden de construcción y piezas comunes que hay que sacar antes
+13. Lo que tiene que decidir el dueño
+14. Anexo: errores de contenido corregidos en las propuestas
+
+---
+
+## 1. El mapa de mecánicas y lo que he cambiado de las propuestas
+
+### 1.1. Lo que repetían las propuestas
+
+Puestas una al lado de otra, las ocho propuestas tenían cuatro choques:
+
+| Choque | Juegos | Por qué es un problema |
+|---|---|---|
+| **El mismo juego en dos áreas** | «El tren de las frases» de castellano y «The Sentence Train» de inglés | Mismo nombre, misma clave `tren`, misma mecánica (enganchar vagones, comprobar, partir el tren por el error). El alumnado lo jugaría dos veces con otro banco. |
+| **La misma cinta tres veces** | «Monstruos glotones» (inglés), «La cinta clasificadora» (ciencias) y, en parte, «Encaixa!» (valenciano) | Monstruos y la cinta eran el mismo juego: algo avanza por una cinta, se toca la caja (o el monstruo) y la cosa vuela a ella, con racha, turbo final, dorada, parada tras fallo y la fallada que vuelve. Solo cambiaba el dibujo. |
+| **El mismo escenario dos veces** | «Saltasílabas» (cruzar el río de piedra en piedra) y «Cruza el río» (cruzar el río de piedra en piedra) | Mismo dibujo, mismo personaje saltando y cayendo al agua. Aunque la mecánica sea otra, el alumnado los vería como el mismo juego. |
+| **Dos «construye y lanza» con rotura en cadena** | «El tren de las frases» y «Cruza el río» | Los dos: colocar piezas en huecos, pulsar, comprobación animada pieza a pieza y parada en el primer error. Se aceptan los dos (abajo, por qué), pero con escenarios que no se parezcan. |
+
+### 1.2. Lo que he cambiado
+
+1. **Inglés pierde el tren y gana «El avión de las frases».** El tren se queda en castellano, donde su comprobación por rasgos (género, número, persona, tiempo) es exactamente lo que se enseña de la concordancia. En inglés lo central es el orden de la frase, y eso pide otra mecánica: **pilotar** una avioneta por un cielo de globos y cogerlos **en el orden de la frase, sin poder deshacer**. Cada globo cogido se compromete al momento: hay que pensar la frase entera antes de despegar. Es el único juego de los diez en el que se mueve algo con el dedo por el espacio.
+2. **«Monstruos glotones» deja de ser una cinta.** Ahora es «busca todos los que cumplen»: llega un monstruo con un antojo («solo como cosas que empiezan por /b/»), hay una despensa de dibujos y el equipo pone en el plato **todo lo que le gusta y nada más**. Al servir, el monstruo se come lo bueno, escupe lo malo y señala lo que faltaba. Es otra operación mental (comprobar cada cosa contra una regla y decidir cuándo se ha encontrado todo) y la respuesta enseña las tres cosas a la vez: lo bien puesto, lo mal puesto y lo olvidado.
+3. **La cinta de ciencias pasa a «¡Al cajón!»:** la mecánica buena se conserva (clasificar un flujo con el cambio de criterio a media partida, que es lo más valioso de todas las propuestas de ciencias), pero las tarjetas **caen en paracaídas** sobre las cajas en vez de llegar por una cinta. Así la única cinta de la galería es la de «Encaixa!», que es compartida entre los dos equipos y tiene otra lógica (competir por piezas escasas).
+4. **«Cruza el río» pasa a «Efecto dominó».** La misma idea pedagógica (ordenar los pasos de un proceso o una época), con una metáfora que **es** la causalidad: se colocan las fichas, el personaje empuja la primera y cada ficha tira la siguiente. Donde el orden está mal, la ficha no cae y la cadena se para ahí. Las fichas de detrás quedan en pie, sin delatarse. El río queda solo para Saltasílabas.
+5. **«Encaixa!» quita el modo «Síl·labes» de 1.º y 2.º**, que repetía Saltasílabas, y pone en su lugar «Dígrafs» (ll, ny, ix, tx), que es una dificultad propia del valenciano.
+6. **«Caça l'error» en 1.º y 2.º no apuesta**: con 6 años, decidir si algo está bien ya es bastante. La apuesta y el pozo empiezan en 3.º.
+
+### 1.3. El mapa final: diez juegos, diez mecánicas
+
+| Juego | Área | Verbo central | Ritmo | Dónde está la tensión | Remontada |
+|---|---|---|---|---|---|
+| Tirar de la cuerda | Mates | **Responder rápido** con un teclado | Carrera continua | La cuerda se mueve con cada acierto | Hoy no hay (ver apartado 11) |
+| La recta numérica | Mates | **Estimar y colocar** en un continuo; revelación a la vez | Rondas de 15 a 20 s | La revelación: ¿quién quedó más cerca? | Hoy no hay (ver apartado 11) |
+| Saltasílabas | Castellano | **Anticipar**: marcar la sílaba fuerte antes de que llegue el personaje | Carrera, cada equipo a su paso | El personaje no espera; Turbo arriesgado | Palabra gigante para la última orilla |
+| El tren de las frases | Castellano | **Construir eligiendo entre formas casi iguales**; comprobar al final | Rondas de 60 s | El puente parte el tren por el enganche que no concuerda | Tren expreso doble; mano con dos doradas |
+| Caça l'error | Valenciano | **Juzgar y apostar** la propia seguridad | Rondas de 20 a 30 s | Revelación simultánea; la mitad están bien | El pozo, que se lleva quien acierta apostando 3 |
+| Encaixa! | Valenciano | **Competir por piezas escasas** de una cinta compartida | Tiempo real, sin pausas | Cada pieza que coges no la tiene el otro | Encàrrec exprés que vale 2 |
+| Monstruos glotones | Inglés | **Encontrar todos los que cumplen** una regla | Un monstruo cada 20 a 30 s, cada equipo a su paso | La paciencia del monstruo; un intruso resta | Monstruo dorado; hora punta |
+| El avión de las frases | Inglés | **Pilotar y comprometerse** palabra a palabra, sin deshacer | Cada equipo a su paso | El combustible: cada globo mal cogido gasta | Viento a favor; vuelo final doble |
+| ¡Al cajón! | Ciencias | **Clasificar un flujo** que acelera, con **cambio de criterio** | Tres rondas de 60 s | La caída no espera; las mismas tarjetas cambian de caja | Desafío al rival; turbo final |
+| Efecto dominó | Ciencias | **Ordenar una cadena causal** y dispararla | Una cadena cada 75 a 100 s | El reloj de arena; la cadena se para donde falla | Ficha dorada; Gran cadena doble |
+
+Las dos parejas que quedan parecidas, y por qué se aceptan:
+- **El tren y el dominó** son los dos de «colocar y lanzar». En el tren se elige *qué forma* de cada palabra (las fichas trampa son casi iguales: «los perros come / comen»); en el dominó todas las fichas son correctas y lo que se decide es *el orden*. Escenario, ritmo y saber son distintos.
+- **Saltasílabas (Turbo) y Caça l'error (apuesta)** comparten la idea de apostar sobre la propia seguridad. En Saltasílabas es un botón opcional antes de cada palabra; en Caça l'error es el corazón del juego. Es una idea pedagógica buena (metacognición) que conviene que aparezca más de una vez.
+
+---
+
+## 2. Reglas comunes a los diez juegos
+
+Esto es lo que hace que la galería parezca una sola cosa. Cada especificación de abajo da por hecho este apartado y solo dice lo suyo.
+
+### 2.1. Piezas que se usan tal cual
+
+- `Boton` (las teclas de juego actúan en `pointerdown`; los demás botones, al soltar, con `alSoltar`), `EditorNombre`, `useJuegoAbierto`, `usePantallaCompleta`, `useConfeti`, `useSegundoToque`, `useHueco`, `useEleccionPersonajes`, `ElegirPersonajes`, `Personaje` (poses `quieto`, `carrera`, `accion`, `celebra`, `triste`), `efectos.ts`, `tramoDeClase` y `TRAMOS`.
+- Estilos: la base de `estilos/cuerda.css` (controles, ajustes, cuenta atrás, ganador) y lo común nuevo en `estilos/juegos.css`. Cada juego, su prefijo de clases (`ss-`, `tr-`, `ce-`, `en-`, `mo-`, `av-`, `ca-`, `do-`).
+- La raíz de cada juego lleva `juego-abierto` (la versión nueva no se instala en mitad de una partida), `role="dialog"`, `aria-modal="true"` y `touch-action: none`.
+- La partida es siempre un **reductor puro con semilla** en `lib/juegos/<id>.ts`, con pruebas, que recibe el tiempo en las acciones (`{ tipo: 'tick', ahora }`) cuando el juego es en tiempo real. Nada de `Date.now()` dentro del reductor.
+
+### 2.2. La secuencia de pantallas, igual en todos
+
+1. **Portada**: dibujo (hueco `portada.webp` o la versión de código), nombres de los equipos editables, «¡A jugar!» y el pie «Santi Pedra - AulaPro».
+2. **Elegir personaje**: `ElegirPersonajes`, la elección común a todos los juegos.
+3. **Ajustes**: siempre en este orden: **tramo** (de partida, el de la clase activa con `tramoDeClase`), **qué se trabaja** (el foco del tramo o «Mezcla»), **duración** (rondas o minutos), y después lo propio del juego. Cada opción lleva un ejemplo. Se recuerdan en el dispositivo en `aulapro_<id>`; un valor recordado que ya no existe en el tramo vuelve a «Mezcla» (como `tipoParaNivel`). Abajo, dos casillas comunes: **«Letra para dislexia»** (Lexend) y **«Leer en voz alta»** (solo si el navegador tiene una voz del idioma del contenido; abajo, 2.6).
+4. **Cuenta atrás** de 3, 2, 1, ¡ya!, sin el contenido a la vista.
+5. **Partida.**
+6. **Final**: trofeo, los dos personajes (el que gana `celebra`, el otro `triste` y más pequeño), confeti, el resultado y **«Repaso»** (abajo, 2.5). Botones «Jugar otra vez», «Revancha con las difíciles» y «Cambiar el nivel», que esperan 1,5 s (`ESPERA_FIN`) para que un toque de la partida no los pulse.
+
+### 2.3. Dos equipos en la misma pantalla
+
+- **Vistas**: en horizontal, dos mitades (rojo a la izquierda, azul a la derecha), o tres columnas si el juego tiene algo compartido en medio (Encaixa); en vertical, cara a cara, con el azul arriba y girado 180°. Lo decide `vistaPara`; el botón de cambiarla solo sale si la otra cabe (`vistasPosibles`).
+- **Cada mitad atiende solo a sus dedos**: `setPointerCapture` con su `pointerId` en cada cosa que se arrastra; un dedo de un equipo nunca mueve nada del otro (salvo la cinta compartida de Encaixa, a propósito). Varios dedos del mismo equipo pueden tocar cosas distintas a la vez.
+- **Los equipos se distinguen por color y por forma**: rojo con círculo (●) y azul con rombo (◆) en marcadores, anillos y avisos. Nunca solo por color.
+- **Que nadie copie**: los dos equipos reciben contenido distinto **del mismo molde** (`firma`, como `Partida.moldes` y `Partida.textos` de la cuerda): la n.º k de cada uno tiene la misma forma y nunca es la misma. Lo que ya se ha fijado se esconde hasta la revelación.
+- **Nadie frena al otro.** Ningún juego quita puntos al rival, le tapa la pantalla o le para. Solo hay dos interacciones con el otro equipo, y las dos son justas: competir por una pieza compartida (Encaixa) y el Desafío de «¡Al cajón!», que el rival puede ganar. Los personajes nunca actúan contra el otro equipo.
+- **Nunca un equipo esperando más de 15 s.** Si un juego va por rondas, cuando un equipo acaba al otro le queda un tope de tiempo visible; si no, cada equipo va a su paso.
+
+### 2.4. Teclado
+
+Todo se puede jugar sin ratón ni dedo. El mapa es el mismo en todos los juegos siempre que se pueda:
+
+| | Moverse | Elegir o colocar | Acción principal | Secundarias |
+|---|---|---|---|---|
+| Rojo | A y D (W y S si hay dos ejes) | S | W | Q y E |
+| Azul | ← y → (↑ y ↓ si hay dos ejes) | ↓ | ↑ | O y P |
+
+Intro pasa de ronda o de pantalla (lo usa el docente), Espacio pausa y Escape sale (en mitad de una partida, con `useSegundoToque`). En la mitad girada, izquierda y derecha siguen a lo que se ve. Las excepciones (apuestas con 1, 2 y 3; cajas con números) se dicen en cada juego.
+
+### 2.5. La respuesta que enseña
+
+Es lo que separa un juego con sentido de un concurso con dibujos. Reglas para los diez:
+
+1. **Tras un fallo se ve dónde y por qué**, en el sitio exacto (la piedra, el enganche, el globo, la ficha), con la forma buena y una regla de una línea (15 palabras como mucho, sin rayas largas). La regla la elige el código a partir de rasgos del banco; nunca se escribe una explicación por ítem si se puede derivar.
+2. **Tras un fallo, una espera corta** del equipo que falló (de 1,2 a 2,5 s según el juego): tocar al azar no compensa y da tiempo a leer.
+3. **También se aprende de los aciertos trampa**: si el ítem era de los que suelen fallarse (marcado en el banco), el acierto lleva una tarjeta pequeña («Examen no lleva tilde: llana acabada en n»).
+4. **«Repaso» al final**, común (`components/juegos/Repaso.tsx`): por equipo, hasta 5 ítems fallados, bien escritos, con su regla. El docente toca uno para ampliarlo y comentarlo con la clase (con voz si la hay).
+5. **«Revancha con las difíciles»**, común: la partida siguiente mete en cada equipo, una de cada tres veces, lo que falló (de los dos equipos, para que sea justo). Se guarda solo en la memoria de la sesión, nunca en el perfil: no es un dato del alumnado.
+
+### 2.6. Lectura en voz alta
+
+`lib/juegos/voz.ts` (nuevo): `speechSynthesis` con la voz del idioma del contenido (`es-ES`, `ca-ES` para valenciano, `en-GB`), elegida por el código y comprobada al abrir. Si no hay voz de ese idioma, la casilla no sale y el juego funciona igual: **nada depende de oír**. El altavoz junto a una palabra la repite. La voz del navegador en catalán suele ser de catalán central; en valenciano es solo una ayuda y el docente puede leer.
+
+### 2.7. Contenido
+
+- **Todo escrito a mano o generado por código desde datos escritos a mano**, dentro de la app, sin IA al jugar ni conexión. Bancos en `lib/juegos/bancos/<area>/`, con pruebas de forma (lo que el código puede comprobar) y una columna revisada a mano donde el código no llega.
+- **El idioma del contenido** es el del área: castellano, valenciano (AVL) o inglés, aunque la app esté en otra lengua. Las reglas de feedback de Lengua y Valenciano van en la lengua del área (es lo que se enseña); las de Inglés, en el idioma de la interfaz; las de Ciencias, en castellano (decisión del dueño, apartado 13). La interfaz (botones, ajustes, avisos), siempre en los tres idiomas, en `i18n/tanda/juegos<Area>.ts`.
+- **Sin nombres de personas** en ningún banco (regla 7): «mi hermana», «the woman», «el entrenador».
+- **Dibujos**: los del catálogo de la app (`public/ilustraciones/`, 319 motivos) a través de un **diccionario de dibujos trilingüe** común (apartado 12): por id, la palabra en castellano (con sílabas), en valenciano (con género e inicio) y en inglés (con marca de ambigua). Lo que no está en el catálogo, en `public/juegos/<id>/` o `public/juegos/ciencias/` como hueco; sin dibujo, la tarjeta se queda en texto.
+
+### 2.8. Aspecto y accesibilidad
+
+- **Primaria**: escenario dibujado, cálido, con el personaje grande. **ESO**: el mismo juego sobrio, fondo de cuadrícula oscuro, líneas finas, acento dorado al revelar, personajes más pequeños con halo (como la recta). Cada juego lleva su propio escenario, igual en claro y en oscuro.
+- Letra en `vmin` para leerse desde el fondo del aula; botones de juego de 44 px o más (los de 1.º y 2.º, más grandes, como dice cada juego).
+- **Reducir movimiento**: sin arcos, caídas ni deslizamientos; las cosas aparecen en su sitio con un fundido y las cintas pasan a bandejas que cambian a saltos.
+- **Lector de pantalla**: una región `aria-live="polite"` por equipo con su nombre («Rojo: acierto, camión, aguda acabada en n, con tilde»); cada cosa tocable es un botón con su texto; el contenido en valenciano con `lang="ca-ES-valencia"`, el inglés con `lang="en-GB"`.
+- **Huecos de imagen**: como en la recta (`useHueco`), sin texto ni números dentro de ningún dibujo. Cada juego tiene su tabla; el dueño los genera cuando quiera y el juego funciona sin ellos.
+- **Nada sale del dispositivo**: ni la privacidad ni las condiciones cambian.
+
+### 2.9. Modo «Toda la clase»
+
+Lo tienen los juegos en que encaja (todos menos «Encaixa!», cuya gracia es la pieza disputada, y que lo tiene en versión reducida). Siempre igual: un solo panel grande, la clase decide en voz alta, el docente o un portavoz toca, y se juega contra un récord guardado en el dispositivo por juego, tramo y foco (`aulapro_<id>_record`), sin nada del alumnado.
+
+---
+
+## 3. Lengua castellana: «Saltasílabas»
+
+**Nombre:** Saltasílabas (es) · Saltasíl·labes (ca) · Syllable Hop (en). Id `saltasilabas`, área `castellano`, los cinco tramos.
+
+**Mecánica central:** anticipar. El personaje cruza el río solo, a ritmo fijo, y el equipo tiene que marcar la piedra de la sílaba fuerte antes de que llegue a ella.
+
+**Gancho:** el personaje de cada equipo cruza ríos de piedra en piedra, una piedra por sílaba. Si el salto grande cae en la sílaba que suena fuerte, vuela hasta la orilla. Si no, se moja.
+
+**Por qué es divertido:** el personaje no espera (tensión), cada palabra tiene un Turbo que se decide en 1,5 s mirando la palabra (riesgo), la caída al agua es cómica y nunca humillante (sorpresa), la carrera de islotes enseña quién va delante y la última orilla es siempre una «palabra gigante» (remontada).
+
+**Por qué la mecánica es el saber:** encontrar la sílaba tónica es literalmente decidir dónde se salta. El tipo de palabra (aguda, llana, esdrújula) sale como consecuencia del salto y se usa enseguida en la decisión siguiente, la tilde, que depende de él. Así se clasifica para decidir, no para contestar.
+
+### Pantallas propias
+
+Ajustes (`aulapro_saltasilabas`), además de los comunes:
+
+| Tramo | Modos (el primero, de partida) |
+|---|---|
+| 1.º y 2.º de Primaria | «Contar sílabas» |
+| 3.º y 4.º | «Palabras» |
+| 5.º y 6.º | «Palabras», «Mezcla con 3.º y 4.º» |
+| 1.º y 2.º de ESO | «Mezcla» (palabras y frases), «Palabras», «Frases» |
+| 3.º y 4.º de ESO | «Mezcla», «Frases» |
+
+- Orillas para ganar: 6, 10 (de partida) o 14.
+- Tiempo máximo: 3, 5 (de partida) u 8 min, o sin límite.
+- Turbo: sí (de partida) o no; en 1.º y 2.º no existe. **Turbo fallado resta una orilla solo en ESO**; en Primaria, fallar con Turbo da 0 (se puede cambiar, apartado 13).
+- Solo en 1.º y 2.º: «MAYÚSCULAS / minúsculas».
+
+### La pantalla de juego
+
+- Cada equipo, su mitad: su río con el personaje en la orilla de salida y, debajo, sus botones.
+- **La carrera**: una franja central fina (en horizontal, arriba en medio; cara a cara, entre las dos mitades y sin girar) con N islotes y las dos miniaturas de los personajes. Cada orilla ganada hace saltar la miniatura al islote siguiente.
+- Controles del docente en el centro: pausa, «Saltar palabra» (sin puntos para ese equipo), sonido, vista y salir.
+
+### Cómo se juega cada palabra
+
+**«Contar sílabas» (1.º y 2.º de Primaria)**
+
+1. Sale la imagen grande con la palabra escrita debajo. Con voz, se dice una vez; el altavoz la repite. Sin voz, la dice el docente.
+2. El río está bajo la niebla.
+3. El equipo pulsa «¡Salta!» una vez por sílaba mientras la dice en voz alta dando palmadas. A cada toque, el personaje salta a la piedra siguiente, que aparece al pisarla con un golpe de tambor (como mucho, 6 piedras).
+4. Al terminar, pulsa «¡Orilla!»:
+   - **Con las piedras justas**, la orilla se acerca, las sílabas se escriben en las piedras (MA · RI · PO · SA) y el personaje celebra: **+1 orilla**.
+   - **Si faltan**, salta antes de tiempo y cae al agua; **si sobran**, la piedra de más se hunde.
+   - En los dos fallos, las piedras buenas se encienden una a una con su sílaba y su tambor, a 500 ms por sílaba, para que la clase vuelva a palmear con ellas. El equipo espera 2,5 s y sale la palabra siguiente.
+5. Sin límite de tiempo por palabra.
+
+**«Palabras» (de 3.º de Primaria a 2.º de ESO)**
+
+1. **Vista previa (1,5 s)**: la palabra sobre las piedras, una sílaba por piedra y **sin ninguna tilde** (el código las quita). El botón Turbo late; si se pulsa, la palabra vale doble y el personaje corre 1,5 veces más rápido.
+2. **Carrera**: el personaje cruza solo, con un tambor en cada pisada (la clase puede decir las sílabas en voz alta con el ritmo):
+
+   | Tramo | Tiempo por piedra | Con Turbo |
+   |---|---|---|
+   | 3.º y 4.º | 900 ms | 600 ms |
+   | 5.º y 6.º | 800 ms | 530 ms |
+   | 1.º y 2.º de ESO | 700 ms | 470 ms |
+
+   El equipo **toca la piedra del salto grande**. Puede cambiarla mientras el personaje no haya pisado la anterior; después queda fijada. La marcada lleva un anillo del color y la forma del equipo y una flecha de salto.
+3. **El salto**:
+   - **Marca buena**: salto grande en arco hasta la orilla; la sílaba se pone en negrita, más grande y subrayada (ca-**MIÓN**) y sobre la orilla sale el tipo: «¡Aguda! Última sílaba».
+   - **Sin marca o en otra piedra**: el salto grande sale en la piedra equivocada (o no sale) y el personaje cae al agua; sale sacudiéndose. Feedback, abajo.
+4. **La tilde**, solo si el salto fue bueno, con 5 s:
+   - Dos botones grandes: «Con tilde» (una plumita) y «Sin tilde».
+   - En 5.º y 6.º y en ESO, si se elige «Con tilde» y la sílaba tiene más de una vocal (can-CIÓN, HUÉS-ped, CUÍ-da-te), la sílaba se abre en sus vocales, cada una un botón de 44 px o más, y hay que tocar la que la lleva.
+   - Si se agotan los 5 s, es fallo.
+5. **Resultado**: acierto completo, la palabra se reescribe en dorado, bien escrita, y se gana la orilla (+1, o +2 con Turbo). Fallo: 0 (con Turbo en ESO, −1, nunca por debajo de 0).
+6. **La palabra gigante**: la que daría la última orilla es siempre gigante, con la misma regla para los dos equipos. Si se falla, la siguiente también lo es.
+
+   | Tramo | Palabra gigante |
+   |---|---|
+   | 1.º y 2.º | 4 sílabas |
+   | 3.º y 4.º | esdrújula de 4 sílabas o más |
+   | 5.º y 6.º y ESO | sobresdrújula o esdrújula con diptongo |
+
+**«Frases» (ESO)**
+
+1. **Vista previa** (3 s en 1.º y 2.º, 2,5 s en 3.º y 4.º): las piedras son las palabras de una frase de 5 a 10 palabras, sin tildes. Turbo igual que en «Palabras».
+2. **Carrera**: 650 ms por palabra (430 con Turbo). El equipo pone o quita una plumita en cada palabra que cree que lleva tilde (de 0 a 3 por frase), y puede cambiarla mientras el personaje no haya pisado la palabra anterior.
+3. **Al pasar**: en una marcada que la lleva, salta y la tilde cae dorada en su vocal; en una marcada que no la lleva, resbala y la plumita sale volando; en una sin marcar que la lleva, tropieza.
+4. Frase perfecta, +1 (+2 con Turbo). Cualquier error, fallo.
+
+**Al acabar el tiempo** gana quien tenga más orillas. Empate: una palabra gigante a muerte súbita, la misma forma para los dos; si los dos aciertan o fallan, otra, hasta tres; después, empate.
+
+### La respuesta que enseña
+
+Tras cada fallo, 2,5 s: la piedra buena se ilumina en grande, la palabra se escribe bien en dorado y sale la regla. Son unas 30 reglas con id, que elige `lib/juegos/silabas.ts` a partir de los rasgos calculados:
+
+- «Suena fuerte MIÓN, la última: es aguda. Aguda acabada en n: lleva tilde.»
+- «EXAMEN: llana acabada en n. Las llanas acabadas en n no llevan tilde.»
+- «MA-ÍZ: la i suena fuerte y va separada de la a (hiato). Lleva tilde aunque acabe en z.»
+- «CAN-CIÓN: en el diptongo io, la tilde va en la vocal abierta, la o.»
+- «Él (pronombre) lleva tilde; el (artículo), no.»
+- «"ti" nunca lleva tilde.»
+
+En «Contar sílabas» no hay texto: son las piedras encendidas con su tambor. Tras un acierto trampa, tarjeta pequeña («¡Bien! Examen no lleva tilde: llana acabada en n»). «Repaso» al final con las palabras con la tónica resaltada y su regla.
+
+### Personajes
+
+| Momento | Pose |
+|---|---|
+| En la orilla | `quieto` |
+| De piedra en piedra | `carrera` con un saltito en parábola por código (250 ms) |
+| Salto grande | arco alto de 600 ms con estela del color del equipo |
+| Al agua | `triste`, hundirse y salpicadura de código; 1 s después sale y se sacude |
+| En la orilla de llegada | `celebra` |
+| En la franja de la carrera | miniatura `quieto` que salta de islote en islote |
+
+### Controles
+
+- **Táctil**: piedras de 56 px o más; «¡Salta!» y «¡Orilla!» de 88 px en 1.º y 2.º; «Con tilde» y «Sin tilde», 64 px; vocales, 44 px.
+- **Teclado** (el mapa común): A/D y ←/→ mueven el cursor por lo que se puede tocar en ese momento (piedras, botones de tilde, vocales); S y ↓ marcan o eligen; W y ↑ son Turbo (o «¡Orilla!» en 1.º y 2.º, donde marcar es «¡Salta!»).
+
+### Que nadie copie
+
+Palabras distintas del mismo molde para cada equipo. Molde de una palabra: número de sílabas, posición de la tónica, si lleva tilde, si tiene diptongo, hiato o es trampa. Molde de una frase: número de palabras ±1, número de tildes y familia de la regla (diacrítica, interrogativo, -mente). Nunca la misma; las 40 últimas no vuelven. Cara a cara no se ve el río del otro; en horizontal, verlo no sirve.
+
+### Toda la clase
+
+Un solo río grande; la clase palmea y dice las sílabas, un portavoz marca. Récord de orillas seguidas.
+
+### Aspecto
+
+Primaria: río con agua animada por CSS, piedras grises redondeadas, nenúfares, orillas con hierba; sílabas grandes y oscuras sobre la piedra clara (contraste de 7:1 o más). ESO: fondo de cuadrícula oscuro, el río como dos líneas azules finas, piedras como rectángulos redondeados con borde, la tónica en dorado.
+
+### Contenido por tramo
+
+Saberes del bloque de reflexión sobre la lengua del RD 157/2022 y del RD 217/2022, y de los Decretos 106 y 107/2022 de la Comunitat Valenciana.
+
+**Cómo se escribe el banco.** Solo palabras y frases **bien escritas**. `lib/juegos/silabas.ts` (pura y probada, reutilizable por las fichas) calcula sílabas, tónica, tipo, tilde y en qué vocal, diptongo o hiato y la regla. Cada entrada lleva además una columna revisada a mano (sílabas y tipo) y una prueba compara las dos. La prueba prohíbe: dobles acentuaciones (período/periodo, vídeo/video), «tl», prefijos que parten la sílaba por morfología (sub-, des- delante de vocal), los monosílabos de 2010 (guion, truhan), «sólo» y los demostrativos con tilde.
+
+- **1.º y 2.º de Primaria: conciencia silábica.** Contar y separar sílabas de 1 a 4; en 2.º, también trabadas (pla, dri). Sin vocales juntas en 1.º; en 2.º, diptongos frecuentes (ue, ie) y nunca hiatos (en lo oral se cuentan distinto: le-ón, rí-o).
+
+  | Palabra | Sílabas | Dibujo |
+  |---|---|---|
+  | sol | 1 | `nat-sol` |
+  | pez | 1 | `ani-pez` |
+  | pan | 1 | `com-pan` |
+  | ga-to | 2 | `ani-gato` |
+  | ve-la | 2 | `obj-vela` |
+  | co-ne-jo | 3 | `ani-conejo` |
+  | to-ma-te | 3 | `com-tomate` |
+  | pá-ja-ro | 3 | `ani-pajaro` |
+  | ma-ri-po-sa | 4 | `ani-mariposa` |
+  | co-co-dri-lo | 4, trabada (2.º) | `ani-cocodrilo` |
+  | plá-ta-no | 3, trabada (2.º) | `com-platano` |
+  | hue-vo | 2, diptongo (2.º) | `com-huevo` |
+
+- **3.º y 4.º: sílaba tónica, aguda, llana y esdrújula, reglas generales.** camión (aguda en n, con tilde), reloj (aguda en j, sin), sofá (aguda en vocal, con), papel (aguda en l, sin), mesa (llana en vocal, sin), árbol (llana en l, con), lápiz (llana en z, con), examen (llana en n, sin: trampa), música, pájaro (esdrújulas).
+- **5.º y 6.º: diptongos, hiatos, tilde en hiato de vocal cerrada tónica, sobresdrújulas, en qué vocal va.** maíz, búho, baúl (hiatos con tilde), león (hiato de abiertas, regla general), canción (tilde en la ó del io), huésped, murciélago, cuídate (en ui, la tilde va en la segunda), ruido (llana, sin tilde), cómetelo y dígaselo (sobresdrújulas, gigantes). **No usar «dímelo» como sobresdrújula: es esdrújula (dí-me-lo).**
+- **1.º y 2.º de ESO: diacríticas en monosílabos e interrogativos directos.** «Él me dio el té a mí.» «Si quieres, dime que sí.» «Tú tienes tu libro.» «No sé si se lo dije.» «Quiero que me dé más tiempo.» «Esto es para ti y para mí.» «Fue él quien lo vio.» «¿Tú sabes qué hora es?» «Mi hermano vio a su amigo.» (ninguna: trampa).
+- **3.º y 4.º de ESO: interrogativos y exclamativos indirectos, aun y aún, compuestos y -mente, por qué y porque.** «No sé qué quieres decir.» «Aun así, aún no ha llegado.» (**así lleva tilde**: aguda en vocal) «Lo dijo cortésmente.» «Llegó en el decimoséptimo puesto.» «Pregúntale dónde vive.» «¡Qué bien lo has hecho!» «No entiendo por qué se enfadó.» «Dime cuándo vendrás.» «Rápidamente entendió el ejercicio.» «Lo hizo como pudo, porque quería.» (sin tildes: trampa).
+
+**Tamaño del banco** (mínimo, y objetivo entre paréntesis; con esto, tres partidas seguidas no repiten):
+
+| Tramo | Mínimo (objetivo) | Reparto |
+|---|---|---|
+| 1.º y 2.º | 80 palabras con dibujo inequívoco (100) | Del diccionario de dibujos: animales, comida, objetos, transportes |
+| 3.º y 4.º | 240 palabras (300) | Agudas 80 (40 con tilde, 40 sin), llanas 80 (40 y 40), esdrújulas 60, 20 trampas; 25 gigantes |
+| 5.º y 6.º | 240 (300) | 80 con diptongo o hiato, 30 sobresdrújulas, 30 gigantes |
+| 1.º y 2.º de ESO | 120 frases (150) | Cada monosílabo diacrítico 8 veces o más, con y sin tilde; 20 sin ninguna |
+| 3.º y 4.º de ESO | 120 frases y 60 compuestos y -mente (150 y 80) | |
+
+Unas 1.000 líneas, una por entrada.
+
+### Huecos de imagen (`public/juegos/saltasilabas/`)
+
+| Archivo | Qué es | Tamaño | Transparente |
+|---|---|---|---|
+| `portada.webp` | Portada | 1600 x 900 | No |
+| `fondo-p12-ancho.webp` … `fondo-p56-ancho.webp` | Cielo, río de lado a lado y orillas; el 40 % de abajo despejado | 1600 x 1000 | No |
+| `fondo-p12-alto.webp` … `fondo-p56-alto.webp` | Lo mismo para un panel alto | 1000 x 1200 | No |
+| `piedra.webp` | Piedra plana de lado | 256 x 128 | Sí |
+| `islote.webp` | Islote de la franja de carrera | 128 x 96 | Sí |
+| `plumita.webp` | Pluma de la tilde | 128 x 128 | Sí |
+| `trofeo.webp` | Trofeo | 512 x 512 | Sí |
+
+### Accesibilidad propia
+
+La tónica se marca con negrita, tamaño y subrayado, nunca solo con color. Reducir movimiento: el personaje aparece en cada piedra sin arco, sin salpicadura ni latido del Turbo. Cada piedra es un botón con su sílaba como nombre.
+
+### Riesgos
+
+1. Las velocidades del personaje hay que probarlas con alumnado real (se cambian en una tabla).
+2. En 1.º, el acierto depende de nombrar bien el dibujo: solo dibujos inequívocos y la palabra escrita debajo. El seseo y el yeísmo no afectan a contar sílabas ni a la tónica.
+3. Todo el banco lo revisa un maestro de Lengua: hay frases que sin tilde admiten otra lectura correcta, y la prueba solo detecta lo listado.
+
+**Piezas nuevas**: `lib/juegos/silabas.ts`, `lib/juegos/saltasilabas.ts`, `lib/juegos/bancos/castellano/palabras.ts` y `frases.ts`, `components/juegos/Saltasilabas.tsx`.
+
+---
+
+## 4. Lengua castellana: «El tren de las frases»
+
+**Nombre:** El tren de las frases (es) · El tren de les frases (ca) · The Sentence Train (en). Id `tren`, área `castellano`, los cinco tramos. (Inglés ya no tiene tren: ver apartado 8.)
+
+**Mecánica central:** construir eligiendo entre formas casi iguales. La mano trae vagones de verdad y vagones trampa que solo se distinguen por la concordancia; el puente comprueba al final.
+
+**Gancho:** cada equipo engancha vagones con palabras detrás de su locomotora y los lanza por el puente. Los enganches que no concuerdan se sueltan. La frase que llega a la estación se convierte en una escena dibujada, a menudo disparatada («Las vacas bailan en la playa»).
+
+**Por qué es divertido:** la escena final es la recompensa (y el humor la hace memorable), la frase es propia (creatividad dentro de la consigna), el vagón dorado tienta (vale 3, pero es difícil de concordar) y el puente da un momento de tensión compartida, los dos trenes a la vez.
+
+**Por qué la mecánica es el saber:** elegir entre «come» y «comen», «los» y «las», «cocinó» y «cocinará» con «Mañana», **es** la concordancia. El arco rojo une las dos palabras que no casan aunque no estén juntas («Los perros grandes **come**»), que es justo lo que cuesta ver.
+
+### Cambios respecto a la propuesta (se mantienen)
+
+1. Cuando un equipo pulsa «¡Vámonos!», al otro le quedan como mucho 15 s, con un reloj grande en su estación.
+2. El puente no tumba una frase correcta sin remedio: el analizador admite complemento circunstancial delante y sujeto pospuesto («En el parque saltan las ranas»). Si no reconoce el orden pero no hay ningún error de concordancia, el tren se para con «¿Pasa?» y el docente decide con ✓ o ✗. El docente tiene siempre «Dar por buena». Los errores de concordancia los detecta siempre el código.
+3. La mano siempre se puede resolver: el código fabrica primero una frase válida que cumple la consigna (la semilla), añade 1 o 2 vagones compatibles (sitio para la creatividad) y 2 o 3 trampas, que son las confusiones reales (el determinante de otro género o número, el verbo en el otro número o en otro tiempo, el modo equivocado tras un nexo).
+4. Se puntúa la frase: si el tren se parte, solo cuenta lo que cruza si es oración completa.
+5. Las escenas son ilustraciones del catálogo más una animación de código por verbo; los rasgos semánticos impiden combinaciones desagradables y no hay verbos violentos.
+6. Los colores por categoría son una ayuda opcional, apagada de partida (encendidos regalarían la categoría).
+
+### Pantallas propias
+
+Ajustes (`aulapro_tren`): rondas 3, 5 (de partida) o 7; tiempo para construir 45, 60 (de partida) o 90 s; «Frase más divertida» (el docente da 1 punto; de partida encendido en Primaria y apagado en ESO); «Ayuda: colores por categoría» (apagado).
+
+Final: el tren de cada equipo llega a la estación final con sus mejores frases en los vagones; «Repaso» con «Los enganches que se soltaron» (la forma buena al lado) y la «frase de la partida», la más larga que cruzó entera.
+
+### La pantalla de juego
+
+Cada mitad: **arriba, la consigna de la ronda** (la misma para los dos: «Que viajen muchos», «Ayer…», «Con un lugar», «Sin decir quién», «Con un complemento indirecto», «Dos oraciones unidas por una condición»); **en medio, la vía** con la locomotora y su personaje de maquinista (en dos filas en zigzag si no cabe); **abajo, la mano**; «¡Vámonos!» y el reloj. En el centro, el marcador de billetes, las bolas de ronda y los controles del docente (pausa, «Dar por buena», «Frase más divertida», sonido, salir).
+
+### Cómo se juega una ronda (unos 75 s)
+
+1. **Construir (60 s).** Tocar un vagón de la mano lo pone al final del tren; tocarlo en la vía lo devuelve; arrastrar dentro de la vía reordena. Cada vagón atiende a su propio dedo; un vagón no sale de la mitad de su equipo. Longitud máxima: 5 vagones en 1.º y 2.º, 7 en 3.º y 4.º, 8 en 5.º y 6.º, 5 sintagmas en 1.º y 2.º de ESO, 5 piezas (proposición, nexo, proposición, nexo, proposición) en 3.º y 4.º de ESO.
+2. **Salida**: al pulsar «¡Vámonos!» o al acabar el tiempo. Al otro le quedan 15 s como mucho.
+3. **El puente**: los dos trenes cruzan a la vez, unos 300 ms por vagón. Si un vagón no concuerda con aquel del que depende, se dibuja un arco rojo entre los dos y el tren se parte por el segundo: lo de delante cruza; lo de detrás cae al agua con un globo de explicación.
+4. **La estación (5 s)**: lo que cruza se lee (en voz alta si hay voz) y se compone la escena: la ilustración del sujeto (una vez en singular, dos o tres en plural), con la animación de su verbo, sobre el lugar, con el objeto si tiene imagen. Unas 10 animaciones de verbo en CSS: saltar, correr, volar, nadar, dormir (zzz), comer, bailar, cantar (notas), leer, pintar.
+
+### Puntuación (billetes)
+
+- 1 por vagón que cruza, si lo que cruza es oración completa; +2 si cruza entero y cumple la consigna; +1 «Frase más divertida» (una vez por ronda, a un equipo).
+- **Vagón dorado** (uno por mano): una palabra difícil de concordar («gigantescas», «pusieron», un pronombre, un nexo con subjuntivo). Vale 3 si cruza.
+- **Remontada**: la última ronda, «Tren expreso», vale el doble; si antes de ella un equipo va 6 o más por detrás, su mano trae dos dorados.
+- Empate: una ronda más de 45 s.
+- Partida tipo: 5 rondas, de 6 a 7 minutos.
+
+### La respuesta que enseña
+
+El globo lo genera el código desde los rasgos y siempre propone la forma buena (conjugación regular por función probada, irregulares en tabla):
+- «"las" es femenino plural y "perro", masculino singular: "el perro" o "las perras".»
+- «"los perros" es plural: el verbo va en plural, "comen".»
+- «Con "Ayer", el verbo va en pasado: "buscaron".»
+- «"para que" pide subjuntivo: "lo entiendas".»
+- «Con "felicitó", "a los ganadores" es complemento directo, no indirecto.»
+
+**Al cruzar, el tren se rotula**: en 5.º y 6.º, sujeto y predicado con su nombre; en 1.º y 2.º de ESO, cada sintagma con su función (CD, CI, CC de lugar, Atributo, C. predicativo); en 3.º y 4.º de ESO, la relación entre proposiciones («concesiva»). La frase que se analiza es la que ha construido el alumnado.
+
+### Personajes
+
+`quieto` en la cabina mientras se construye; `carrera` sobre el techo al salir; `triste` mirando atrás si el tren se parte; `celebra` en la estación si cruza entero.
+
+### Controles
+
+- **Táctil**: tocar sin mover (al soltar) engancha o desengancha; arrastrar reordena. Vagones de 48 px de alto o más; «¡Vámonos!» de 64 px.
+- **Teclado** (mapa común): A/D y ←/→ mueven el cursor por la mano y la vía; S y ↓ enganchan o sueltan; Q/E y O/P mueven el vagón elegido en la vía; W y ↑, «¡Vámonos!».
+
+### Que nadie copie
+
+Manos distintas con el mismo reparto (categorías, trampas, longitud de la semilla), con `firma`. La consigna es común.
+
+### Toda la clase
+
+Una vía, la clase dicta la frase y vota las dudas; el docente engancha. Récord de billetes en 5 rondas.
+
+### Aspecto
+
+Primaria: campo, vía de madera, puente sobre un río y vagones como plataformas con una tarjeta de palabra; en 1.º y 2.º la tarjeta lleva el dibujo (dos dibujos si es plural); los determinantes son vagones pequeños. ESO: estilo de plano de metro, vagones como rectángulos que al cruzar toman el color de su función con la etiqueta escrita. Para que el puente no recuerde al río de Saltasílabas, el puente cruza **un barranco** (sin agua en ESO): lo de detrás cae al barranco.
+
+### Contenido por tramo
+
+**Formato**: cada palabra o sintagma con sus rasgos escritos a mano (categoría, género, número, persona, tiempo, modo; en ESO, tipo de sintagma y preposición; etiquetas semánticas: animado, comida, objeto, lugar). Cada verbo con lo que admite (sujeto animado o no, CD y de qué tipo, CI, copulativo) y su animación. Comprobación en `lib/juegos/tren.ts`, que solo mira esos rasgos; conjugación regular en `lib/juegos/conjugar.ts`.
+
+- **1.º y 2.º**: concordancia determinante y nombre, sujeto y verbo, orden básico. «La rana salta.» «Los perros comen pan.» «El gato duerme en la cama.» «Las vacas bailan en la playa.» «El pato nada en el río.» «Las abejas vuelan en el parque.» Trampas: «los gato», «el ranas», «los perros come».
+- **3.º y 4.º**: adjetivo (variable e invariable), demostrativos y posesivos, tiempo con «Ayer», «Hoy», «Mañana». «Ayer los piratas buscaron un tesoro brillante.» «Mañana mi abuela cocinará una tarta.» «Esas jirafas altas comen hojas.» «El dragón verde vuela sobre el castillo.» «Hoy los delfines saltan en el mar.» Trampas: «brillantes», «cocinó» con «Mañana», «esos jirafas».
+- **5.º y 6.º**: sujeto y predicado, pronombres, sujeto omitido, adverbios, preposiciones. «Nosotros cantamos muy bien en el coro.» «Escribes cartas a tu abuelo.» (consigna «Sin decir quién») «El astronauta flota lentamente en la nave.» «Vosotros corréis demasiado.» «Mañana visitaremos el museo con la clase.» Trampas: «tú» por «tu», «nosotros cantan».
+- **1.º y 2.º de ESO**: oración simple y complementos. «Mi hermana | regaló | un libro | a su amiga | en la biblioteca.» «Este pastel | parece | delicioso.» «Los alumnos | llegaron | cansados.» (predicativo) «La directora | felicitó | a los ganadores.» (CD de persona: trampa frente al CI).
+- **3.º y 4.º de ESO**: compuesta, relación entre proposiciones y modo que pide el nexo, con la puntuación puesta por el código. «Aunque llovía mucho, salimos a jugar.» «Estudió toda la semana, así que aprobó el examen.» «Te lo prestaré si me lo devuelves mañana.» «Te explico el ejercicio para que lo entiendas.» (trampa: «lo entiendes») «¿Vienes al cine o te quedas en casa?»
+
+(Se cambia «Hoy los delfines saltan en el río» por «en el mar»: los delfines de río existen, pero el dibujo y lo que sabe un niño de 8 años van con el mar.)
+
+**Tamaño del banco:**
+
+| Tramo | Contenido |
+|---|---|
+| 1.º y 2.º | 40 nombres con dibujo en singular y plural (objetivo 50), 4 determinantes, 16 verbos en 3.ª persona con animación (20), 10 lugares con dibujo (12) |
+| 3.º y 4.º | 100 nombres, 40 adjetivos, 12 determinantes, 30 verbos (unos 10 irregulares en tabla) |
+| 5.º y 6.º | Lo anterior, 11 pronombres, todas las personas de presente, pasado y futuro (por código), 30 adverbios, 15 preposiciones, 60 sintagmas con preposición |
+| 1.º y 2.º de ESO | 60 verbos con lo que admiten, 200 sintagmas etiquetados |
+| 3.º y 4.º de ESO | 120 pares de proposiciones con sus relaciones válidas, 25 nexos con relación y modo, 40 variantes trampa de modo |
+
+Unas 900 entradas. **Pruebas**: para cada consigna y 5.000 semillas, la semilla pasa y cada trampa sola rompe; una lista de frases correctas en varios órdenes que el puente acepta; otra de incorrectas que rechaza.
+
+### Huecos de imagen (`public/juegos/tren/`)
+
+| Archivo | Qué es | Tamaño | Transparente |
+|---|---|---|---|
+| `portada.webp` | Portada | 1600 x 900 | No |
+| `locomotora.webp` | De lado, mirando a la derecha, hueco para el maquinista arriba | 512 x 320 | Sí |
+| `vagon.webp` y `vagon-dorado.webp` | Plataforma con ruedas, neutra y dorada | 384 x 160 | Sí |
+| `puente.webp` | Puente sobre un barranco, de lado | 1600 x 400 | Sí |
+| `estacion.webp` | Andén y tejado | 1200 x 600 | Sí |
+| `fondo-p12-ancho.webp` … `fondo-p56-alto.webp` | Escenario con la vía en el 35 % de abajo despejado | 1600 x 1000 y 1000 x 1200 | No |
+
+### Riesgos
+
+1. Que el puente rechace una frase correcta: lista de frases buenas en las pruebas, «¿Pasa?» y «Dar por buena»; que un maestro de Lengua juegue 20 partidas antes de publicar.
+2. Terminología de funciones: la del «Glosario de términos gramaticales» (RAE y ASALE, 2019); solo casos claros (nada de predicativo frente a CC de modo).
+3. En el móvil en vertical, dos filas de vía bastan hasta 8 vagones; si no, baja la longitud.
+4. El contenido de ESO es el más caro de revisar: Primaria primero.
+
+**Piezas nuevas**: `lib/juegos/tren.ts`, `lib/juegos/conjugar.ts`, `lib/juegos/bancos/castellano/tren-*.ts`, `components/juegos/ElTrenDeLasFrases.tsx`.
+
+---
+
+## 5. Valenciano: «Caça l'error»
+
+**Nombre:** Caza el error (es) · Caça l'error (ca) · Spot the Mistake (en). Id `caca`, área `valenciano`, los cinco tramos. El contenido, en valenciano (AVL) aunque la app esté en castellano.
+
+**Mecánica central:** juzgar y apostar. Cada ronda, el equipo decide si su frase está bien o tiene un error, dónde está y cómo se arregla, y cuántos bloques apuesta a que tiene razón.
+
+**Gancho:** cada equipo tiene una torre de bloques con su personaje encima. Si acierta, la torre crece; si falla, sus bloques ruedan al pozo del centro, y el siguiente que acierte apostando 3 se lo lleva todo. La trampa: **la mitad de las frases están bien**, y las formas valencianas genuinas que «suenan raras» a quien habla castellano (hui, huit, eixir, xiquet, vore, creïlla, tomaca, les dents, el nas) hacen perder bloques a quien corrige de más.
+
+**Por qué es divertido:** la revelación es simultánea (los dos paneles a la vez, «Vegem-ho!»), apostar 3 con una frase dudosa es emocionante, el pozo crece y cambia de manos, y ninguna ronda se puede ganar sin saber (responder siempre «error» sale a cuenta cero o negativa).
+
+**Por qué la mecánica es el saber:** distinguir interferencia del castellano de forma genuina es el saber central del valenciano en contexto bilingüe, y la apuesta hace pensar «¿lo sé de verdad?». Corregir de más (el hipercorreccionismo) se castiga igual que no ver el error.
+
+### Cambios respecto a la propuesta
+
+- Nada de monedas ni subasta: bloques de una torre. Apostar y arreglar en un solo gesto (nunca hay un equipo esperando al otro arreglar). Lotes distintos por equipo y del mismo molde; si está bien o mal se decide por separado para cada uno. El pozo sustituye a «Tot o res».
+- **En 1.º y 2.º no hay apuesta ni pozo** (nuevo): cada acierto, +1 bloque; cada fallo, nada. La decisión ya es bastante con 6 años.
+- **Ejemplos corregidos** (anexo): «senyal», «despedir-se», «en casa» y «les postres» salen del banco hasta revisarlos.
+
+### Pantallas propias
+
+Ajustes (`aulapro_caca`): rondas 6, 8 (de partida) o 10, más la ronda final «Lot d'or»; tiempo por ronda 15, 20, 25 o 30 s, o sin límite (de partida, 30 s en 1.º y 2.º, 25 en 3.º y 4.º, 22 en 5.º y 6.º y 20 en ESO); casillas de qué entra: Lèxic, Gènere, Ortografia, Gramàtica y Registre (este, solo en ESO).
+
+### La partida, paso a paso
+
+**Disposición**: panel rojo, centro y panel azul (cara a cara en vertical). El centro: número de ronda, el pozo con sus bloques y la barra de tiempo (verde a rojo, «tic» en los 3 últimos segundos). Cada panel: la torre con su personaje encima y el lote.
+
+**Inicio**: 10 bloques cada equipo (6 en 1.º y 2.º).
+
+**Cada ronda:**
+1. **Sale el lote** de cada equipo. Desde 3.º, una frase partida en trozos tocables (palabras, o grupos como «Tinc que» o «donar compte»). En 1.º y 2.º, un dibujo grande del catálogo con una palabra en mayúsculas debajo, y el altavoz si hay voz.
+2. **Decidir** (tres toques como mucho, con la barra corriendo):
+   - a) Se toca el trozo que se cree equivocado o el sello «Tot correcte» al final. En 1.º y 2.º, dos botones grandes: ✔ «Sí, es diu així» y ✗ «No».
+   - b) Si se tocó un trozo, salen 3 fichas para sustituirlo (la buena y dos distractores, barajadas). La elegida se escribe dentro de la frase con el color del equipo. Se puede cambiar mientras no se fije.
+   - c) Se tocan 1, 2 o 3 bloques. **Ese toque fija la respuesta**: se esconde y sale «Llest!». En 1.º y 2.º, en lugar de la apuesta, un botón «Llest!».
+3. **Revelación** cuando los dos han fijado o se acaba el tiempo (quien no fijó no apuesta). Cortinilla de 0,5 s y, a la vez en los dos paneles: la respuesta de cada equipo, la correcta con un sello verde, el trozo malo tachado y la regla.
+4. **Bloques** (1 s): suben o ruedan al pozo; el personaje salta al tejado nuevo o se pone triste.
+5. La regla se queda 6 s o hasta «Següent» (o Intro).
+
+Ronda de 25 a 35 s; partida de 8 rondas más la final, de 4 a 5 minutos.
+
+### Puntuación (s = bloques apostados; desde 3.º)
+
+| Resultado | Torre | Pozo |
+|---|---|---|
+| **Perfecte**: juicio bien y, si había error, trozo y ficha bien | +s | Si s = 3, se lleva el pozo entero; si los dos son perfectos con 3, se reparte (el impar se queda) |
+| **Gairebé**: había error y lo vio, pero eligió otro trozo u otra ficha | 0 | |
+| **Fallo**: «Tot correcte» con error, o corrigió una frase correcta | −s | +s |
+| No fijó | 0 | |
+
+- **Torre a cero**: puede seguir apostando 1 «bloc de fusta» prestado, que si lo pierde no cuenta. Nadie se queda fuera.
+- **Reparto**: en cada partida, cada equipo recibe 4 lotes con error y 4 sin error, barajados por separado; desde 3.º, al menos 2 de los correctos son «trampas genuinas».
+- **«Lot d'or»**: la apuesta cuenta doble en los dos sentidos y el pozo va a quien sea perfecto, apueste lo que apueste.
+- Empate: hasta 3 rondas de desempate.
+
+### La respuesta que enseña
+
+- Acierto: sonido que sube, sello verde, bloques que se apilan.
+- Fallo: sonido que baja, trozo tachado y la forma buena con su sello. La regla, en valenciano, 14 palabras como mucho («Dent és femení en valencià: les dents.»).
+- **Si corrigió una frase correcta**: el sello «Valencià genuí» (dibujo sin texto; el texto lo pone la app) sobre la forma, con su línea («Hui: forma valenciana correcta, igual que avui.»).
+- **Formas dobles**: si la buena tiene otra forma aceptada, se dice debajo («També: haig d'acabar»).
+- «Repàs» al final, con los lotes fallados de cada equipo, para comentarlos en clase.
+
+### Personajes
+
+De pie en lo alto de su torre (`quieto`); saltitos de código al subir; `carrera` al centro y vuelta al llevarse el pozo, y `celebra`; `triste` al perder bloques.
+
+### Controles
+
+- **Táctil**: trozos y fichas de 48 px o más, bloques de 56 px, botones de 1.º y 2.º de 88 px.
+- **Teclado**: rojo, A/D por los trozos (incluido «Tot correcte»), S elige, Q/W/E las fichas, 1/2/3 apuesta y fija; azul, ←/→, ↓, I/O/P las fichas y 8/9/0 apuesta. (Excepción al mapa común: las apuestas van con números.)
+
+### Que nadie copie
+
+Lotes distintos del mismo molde (categoría, dificultad, longitud parecida) y si tiene error o no, por separado para cada equipo: ver al otro tocar «Tot correcte» no dice nada. La respuesta fijada se esconde.
+
+### Toda la clase
+
+Un solo panel; la clase vota a mano alzada y el docente toca. Se juega contra «la torre de l'error», que crece con cada fallo.
+
+### Aspecto
+
+Primaria: patio soleado, torres de bloques de madera de colores, pozo de piedra, lupa en la cabecera. ESO: cuadrícula oscura, torres como columnas de cuadraditos con su número, el pozo como un depósito, dorado al revelar.
+
+### Contenido por tramo
+
+Base: Decretos 106/2022 y 107/2022, Llengua Valenciana i Literatura (reflexión sobre la lengua; las lenguas y sus hablantes: interferencias y variedad valenciana). Notación: ✗ tiene error (→ la buena; entre corchetes, los distractores); ✔ correcta.
+
+**1.º y 2.º de Primaria: vocabulario valenciano básico** (en 2.º, también dígrafos ll, ny, ss, rr y b/v). Dibujo y palabra.
+1. [`ani-perro`] ✗ PERRO → GOS [GÒS, GOSS]. («ca» también es correcta en el DNV: nunca sale como mala.)
+2. [`ani-zorro`] ✔ RABOSA (trampa: es valenciana).
+3. [`ani-caballo`] ✗ CABALL → CAVALL [CAVAL, CABAL].
+4. [`com-tomate`] ✔ TOMACA (trampa).
+5. [`per-nino`] ✔ XIQUET (trampa).
+6. [`ani-pato`] ✗ PATO → ÀNEC [ANEC, PATU].
+7. [`ani-gallina`] ✗ GALINA → GALLINA [GALLINNA, GAYINA].
+8. [`hog-escoba`] ✔ GRANERA (trampa; també escombra).
+9. [`ani-oveja`] ✗ OBELLA → OVELLA [OVEYA, OBEYA].
+10. [`com-zanahoria`] ✔ SAFANÒRIA (trampa; també pastanaga).
+
+**3.º y 4.º: género que cambia respecto al castellano, formas genuinas, ela geminada, ss/s, acentos sencillos.**
+1. ✗ «Tinc el suor al front.» → la [les, lo]. Regla: «Suor és femení en valencià: la suor.»
+2. ✗ «Em fa mal la nas.» → el. Regla: «Nas és masculí: el nas.»
+3. ✗ «M'he rentat els dents.» → les. Regla: «Dent és femení: les dents.»
+4. ✔ «Hui menjarem creïlles amb tomaca.»
+5. ✔ «El xiquet ha fet huit anys.»
+6. ✗ «Vaig al colegi amb el meu germà.» → col·legi [col.legi, colleji].
+7. ✗ «Ma mare fa una paella bonísima.» → boníssima. Regla: «Essa sorda entre vocals: ss.»
+8. ✗ «He perdut el llàpis.» → llapis. Regla: «Plana acabada en vocal més s: sense accent.»
+9. ✔ «Eixirem al pati després de dinar.»
+10. ✗ «La costum de la família és sopar junts.» → El. Regla: «Costum és masculí: el costum.»
+
+**5.º y 6.º: perífrasis y muletillas castellanas, conectores básicos, plurales, verbos genuinos.**
+1. ✗ «Tinc que acabar els deures.» → He d' [Hi ha que, Tinc a]. També: «Haig d'».
+2. ✗ «Bueno, anem al parc.» → Bé, [Bono, Pues,].
+3. ✗ «Vaig a comprar pa, pues no en queda.» → perquè [doncs, pos]. També: «ja que». Regla: «Doncs no és causal: perquè o ja que.»
+4. ✔ «Ahir vaig vore una pel·lícula molt bona.»
+5. ✗ «M'he olvidat la motxilla.» → oblidat.
+6. ✗ «Hem de recollir les fulles secas.» → seques. Regla: «Plural de -ca: -ques.»
+7. ✗ «Vam anar a la playa.» → platja.
+8. ✔ «Hem eixit prompte de casa.»
+9. ✔ «Tots els dies esmorze a les huit.»
+
+**1.º y 2.º de ESO: conectores y preposiciones calcados, castellanismos léxicos, acentuación que no es la castellana.**
+1. ✗ «Abans de que arribe l'autobús, eixirem.» → Abans que [Abans de què, Antes que].
+2. ✗ «Ademés, hem guanyat el partit.» → A més [Ademés de, Endemés].
+3. ✗ «Ens ho va explicar i, sin embargo, no ho vaig entendre.» → no obstant això [sinó, malgrat]. També: tanmateix.
+4. ✗ «Juguem a fútbol cada dimecres.» → futbol. Regla: «Plana acabada en consonant (no -s, -en, -in): sense accent.»
+5. ✔ «Hui hem tingut examen de valencià.»
+6. ✗ «Me n'he anat sense dir adiós.» → adeu.
+7. ✗ «Estic cansat de tanto estudiar.» → tant.
+8. ✔ «Demà eixirem d'excursió a la muntanya.»
+
+**3.º y 4.º de ESO: registro formal, locuciones y verbos calcados, frases con una forma genuina que despista.**
+1. ✗ «Hi ha que tindre en compte les dades.» → Cal [Tenim que, Té que].
+2. ✗ «No em vaig donar compte de l'error.» → «No em vaig adonar de l'error» (trozo de varias palabras) [donar cuenta, dar-me compte].
+3. ✗ «L'empresa va llevar a cap el projecte.» → dur a terme [portar al cap, llevar a terme]. També: portar a terme.
+4. ✗ «En base a les dades, el resultat és clar.» → A partir de [En base de, Basat a].
+5. ✗ «El govern va desarrollar un pla nou.» → desenvolupar.
+6. ✗ «Els alumnes que vulguen participar tenen que apuntar-se.» → han d'. («vulguen» es genuino y no es el error.)
+7. ✗ «Sobre tot, cal revisar l'ortografia.» → Sobretot.
+8. ✔ «Malgrat que estava cansada, va acabar el treball.»
+
+**Fuera del banco hasta que lo revise un docente de valenciano contra el DNV y la GNV**: «el senyal / la senyal», «despedir-se», «en casa / a casa», «les postres», «atés que», «degut a», el género de «calor». Cuando la AVL acepta dos formas (este/aquest, huit/vuit, tomaca/tomàquet, creïlla/patata, he/haig, vore/veure, us/vos), la otra nunca sale como error y se dice en el feedback.
+
+### Banco
+
+- **Mínimo**: 120 lotes por tramo (recomendado 160): la mitad con un solo error y la mitad correctos, y de los correctos, 40 trampas genuinas desde 3.º. Una partida gasta unos 24; los ya vistos se recuerdan en el dispositivo (`aulapro_caca_vistos_<tramo>`) y se ofrecen al final.
+- **1.º y 2.º se genera casi solo** desde el diccionario de dibujos (nombre valenciano): unos 60 dibujos dan un lote correcto cada uno y uno con error (el castellano, o una falta de dígrafo o de b/v escrita a mano).
+- **Formato** (`lib/juegos/bancos/valenciano/caca.ts`): `{ trossos[], error: índex | null, bona, alternatives[], distractors[2], categoria, genui?: índex, regla, tramo }`.
+- **Pruebas**: un error como mucho; la buena no es un distractor; ningún distractor ni la forma mala está en `alternatives` ni en una lista de formas aceptadas por la AVL que se escribe aparte (`formesAcceptades.ts`); reglas de 14 palabras o menos; sin rayas largas; balance de categorías.
+- **Partida**: `lib/juegos/caca.ts`.
+
+### Huecos de imagen (`public/juegos/caca/`)
+
+| Archivo | Qué | Tamaño | Transparente |
+|---|---|---|---|
+| `portada.webp` | Lupa sobre bloques y un pozo | 1600 x 900 | No |
+| `fondo-primaria-ancho.webp`, `-alto.webp` | Patio con cielo; abajo despejado para la torre | 1600 x 1000, 1000 x 1200 | No |
+| `bloque-rojo.webp`, `bloque-azul.webp`, `bloque-fusta.webp` | Bloque de madera | 128 x 96 | Sí |
+| `pozo.webp` | Pozo de piedra | 512 x 384 | Sí |
+| `sello-ok.webp`, `sello-genui.webp` | Sello redondo vacío | 256 x 256 | Sí |
+| `lupa.webp`, `trofeo.webp` | | 256 x 256, 512 x 512 | Sí |
+
+### Riesgos
+
+1. Corrección normativa: todo el banco lo revisa un docente de valenciano. Es el juego con más texto a mano (unos 640 lotes; de 15 a 20 horas más la revisión).
+2. La voz `ca-ES` suele ser de catalán central: opcional, apagada salvo en 1.º y 2.º.
+3. Lotes distintos por equipo pierden la frase común en que discutir: lo compensa el «Repàs».
+
+---
+
+## 6. Valenciano: «Encaixa!»
+
+**Nombre:** ¡Encaja! (es) · Encaixa! (ca) · Snap It In! (en). Id `encaixa`, área `valenciano`, los cinco tramos.
+
+**Mecánica central:** competir por piezas escasas. Por el centro pasa **una cinta compartida** con piezas (el, la, l', al, del, de l', pels, -lo, 'l, en, hi, ho, me'l…) y los dos equipos las arrastran a la vez a los huecos de sus encargos.
+
+**Gancho:** si la forma y el sitio son buenos, la pieza hace clic, el encargo se cierra en una caja y el personaje la lleva corriendo a su camión. Si no, rebota y el encargo enseña por qué. Cada pieza que coges es una que el otro no tiene.
+
+**Por qué es divertido:** no hay tiempos muertos (los dos juegan a la vez todo el rato), la pieza dorada es una carrera de dedos y guardarse una pieza en el cajón es una decisión táctica.
+
+**Por qué la mecánica es el saber:** apostrofar, contraer y colocar el pronombre débil es decidir **qué forma encaja en qué sitio**: «L'has de comprar» y «Has de comprar-lo» valen las dos, pero cada colocación con su forma. Es justo la regla que se enseña, y la cinta obliga a reconocer la pieza al vuelo.
+
+### Cambios respecto a la propuesta
+
+- **1.º y 2.º: «Article» y «Dígrafs»** (nuevo, sustituye a «Síl·labes», que repetía Saltasílabas): palabras con un hueco donde va un dígrafo valenciano (ll, ny, ix, tx).
+- **«us hi» y «vos hi» valen los dos** (la AVL acepta «vos» como pronombre débil en valenciano): la propuesta ponía «vos hi» de distractor. Corregido.
+- Lo demás se mantiene: piezas legibles desde los dos lados cara a cara (el texto dos veces, como un naipe), sitio y forma juntos, pieza dorada como carrera, apoyo tras dos fallos, reglas repasadas al final, piezas generadas por reglas.
+
+### Pantallas propias
+
+Ajustes (`aulapro_encaixa`):
+
+| Tramo | Modos (el primero, de partida) |
+|---|---|
+| 1.º y 2.º | Article; Dígrafs |
+| 3.º y 4.º | Mescla; Articles; Contraccions |
+| 5.º y 6.º | Mescla; Contraccions; Pronoms |
+| ESO | Mescla; Pronoms |
+
+Meta: 6, 8 (de partida) o 10 cajas, o tiempo (3, 4 o 5 min); en 1.º y 2.º, 6 cajas. Velocidad de la cinta: lenta, normal o rápida, y «cinta parada» (bandeja fija, para 1.º o con dificultades motoras). El cajón: sí o no (no existe en 1.º y 2.º).
+
+### La partida, paso a paso
+
+**Disposición**: en horizontal, taller rojo, cinta vertical en el centro, taller azul (tres columnas); en vertical, cara a cara con la cinta en una franja horizontal en medio. Cada taller: 3 encargos a la vista (2 en un móvil en vertical), su camión, su personaje y el cajón (1 hueco en Primaria, 2 en ESO).
+
+**Un encargo** es un texto con su hueco o sus huecos: con dibujo en 1.º y 2.º («___ NAS»); en pronombres, un hueco delante del verbo y otro detrás (los dos valen solo si la norma lo admite; si no, solo sale el bueno, o salen los dos y uno rechaza toda pieza).
+
+**La cinta**: 6 piezas a la vista (8 desde 3.º). Cualquiera coge cualquiera (`pointerdown` con captura; si dos dedos la tocan a la vez, se la queda el primero). Soltarla fuera de un hueco la devuelve; en el cajón, la guarda.
+
+- **Acierto**: clic y sello; en una contracción, la fusión a + el → al en 0,4 s. El encargo se vuelve caja, el personaje la lleva al camión (1,2 s, sin bloquear el taller) y entra otro.
+- **Fallo**: la pieza rebota a la cinta; el encargo enseña la razón 2 s, en valenciano («Història: la i és àtona, no s'apostrofa: la història.» «Darrere de verb acabat en vocal: forma reduïda, menja'l.»); el taller queda bloqueado 1,2 s. **Al segundo fallo en el mismo encargo**, el hueco bueno brilla y la pieza buena se marca en la cinta; la caja vale igual, sin bonificación.
+- **Suministro** (lógica pura): la pieza buena de cada encargo visible de los dos equipos pasa al menos una vez por vuelta. Una vuelta dura 14 s en 1.º y 2.º, 12 en 3.º y 4.º, 10 en 5.º y 6.º y 9 en ESO, y acelera un 10 % cada minuto hasta 1,4 veces. Los distractores son casi siempre la pieza buena de un encargo del otro equipo: todo lo que pasa sirve a alguien.
+- **Pieza dorada** (cada 40 s, desde 3.º): a la vez, en los dos talleres, un encargo dorado con la misma pieza buena (n', hi, ho, de l', la ante una i átona) y frases distintas. Por la cinta pasa una sola pieza dorada: carrera, y la caja vale 2.
+- **El cajón**: guardarse una pieza; vuelve sola a la cinta a los 20 s.
+- **Encàrrec exprés**: el equipo que va 3 cajas por detrás recibe un encargo que vale 2, con su pieza garantizada en los 4 s siguientes.
+
+**Final**: gana quien llega a la meta o lleva más cajas al acabar el tiempo (empate: el primero que cierre otra). Los dos camiones arrancan hacia la meta; el que lleva más llega antes.
+
+Partida de 3 a 5 minutos.
+
+### La respuesta que enseña
+
+Acierto: clic con un tono que sube, fusión animada, apóstrofo que «muerde» la vocal. Fallo: rebote, tono que baja, la letra que decide resaltada (la í tónica de «illa», la vocal final del verbo) y la regla. «Repàs» al final.
+
+### Personajes
+
+Junto a su camión (`quieto`); `carrera` de ida y vuelta con cada caja; `triste` 0,6 s en un fallo; `accion` con la caja dorada; montados en el camión en la carrera final.
+
+### Controles
+
+- **Táctil**: piezas de 56 px de alto y 72 de ancho o más; zona de captura generosa en los huecos.
+- **Teclado** (excepción al mapa común, porque hay dos ejes y dos destinos): rojo, W/S recorren las piezas de la cinta y del cajón, A/D los huecos, E suelta en el hueco, Q guarda en el cajón; azul, I/K, J/L, O y U.
+
+### Que nadie copie
+
+Los encargos son distintos y del mismo molde. La cinta es común a propósito: la competencia está en la pieza, no en la respuesta.
+
+### Toda la clase (reducido)
+
+Un solo taller con 4 encargos y la cinta lenta; la clase dicta, el docente arrastra; meta de 8 cajas en 4 minutos.
+
+### Aspecto
+
+Primaria: fábrica de juguetes con rodillos, cajas de cartón y camiones; apóstrofo naranja y guion morado, grandes. ESO: banda oscura, piezas como teclas planas, camiones como barras de progreso.
+
+### Contenido por tramo
+
+**1.º y 2.º: artículo, género y número, primeros apóstrofos; dígrafos.**
+- «Article»: [`cue-nariz`] ___ NAS → EL [LA] (diverge del castellano); [`cue-dientes`] ___ DENTS → LES [ELS]; [`cue-oreja`] ___ ORELLA → L' [LA]; [`ani-oso`] ___ ÓS → L' [EL]; [`ani-pato`] ___ ÀNEC → L'; [`ani-rana`] ___ GRANOTA → LA; [`esc-tijeras`] ___ TISORES → LES; [`com-huevo`] ___ OU → L'.
+- «Dígrafs»: [`ani-caballo`] CAVA__ → LL; [`ani-oveja`] OVE__A → LL; [`cue-ojo`] U__ → LL; [`nat-montana`] MUNTA__A → NY; [`fes-castanas`] CASTA__ES → NY; [`ani-pez`] PE__ → IX; [`tra-coche`] CO__E → TX. Piezas: LL, NY, IX, TX, L, N, X, G.
+
+**3.º y 4.º: apostrofación del artículo (excepciones de i y u átonas) y contracciones.** ___ hora de dinar → l' [la]; ___ història del poble → la [l'] (i àtona); ___ illa → l' [la] (i tònica); ___ universitat → la [l']; ___ home → l' [el]; Anem ___ cinema → al [a el, el]; El gos ___ veí → del [de el]; Les fulles ___ arbre → de l' [del]; Passegem ___ carrers → pels [per els]; Done pa ___ ànecs → als [a els].
+
+**5.º y 6.º: pronombres débiles, forma y sitio, en imperativo y con verbo conjugado.** Agafa la pilota → Agafa-___ → la ['l, -lo]; Hem vist els gats → ___ hem vist → Els [Los, 'ls]; Vols pa? Sí, ___ vull → en [hi, ho]; Compra el pa → Compra-___ → 'l [-lo, -el]; Coneixes el meu germà? Sí, ___ conec → el [l', lo]; Mira les flors → Mira-___ → les ['ls, -los]; Saps la resposta? No, no ___ sé → la [ho, en]; Quantes pomes vols? ___ vull dues → En [Les, N'].
+
+**1.º y 2.º de ESO: formas plena, elidida y reducida; en, hi, ho.** Has comprat el pa? Sí, ___ he comprat → l' [el, lo]; Has de comprar el pa → «L'» delante o «-lo» detrás, valen los dos [-el, 'l]; Vas a València? Sí, ___ vaig → hi [en, ho]; Menja el pa → Menja-___ → 'l [-lo, -el]; Penses en el viatge? Sí, ___ pense → hi [en, el]; Parles de futbol? No, no ___ parle → en [hi, ho]; Saps que ve demà? Sí, ___ sé → ho [el, en]; Compra les pomes → Compra-___ → les ['ls, -los].
+
+**3.º y 4.º de ESO: combinaciones, datiu y ho atributo.** Porta'm el llibre → Porta-___ → me'l [-me-lo, -m'el]; Quants n'hi ha? ___ ha cinc → N'hi [Hi n', En hi]; Posa't la jaqueta → Posa-___ → te-la [-te-li, -la-te]; Has escrit a la iaia? Sí, ___ he escrit → li [la, l']; Envia'ns la carta → Envia-___ → nos-la [-ns-la, -la'ns]; Ens portes al parc? Sí, ___ porte → **us hi o vos hi** [us en, vos en]; Em passes pomes? Sí, ___ passe dues → te'n [te les, t'hi]; És simpàtica? Sí, ___ és → ho [la, l'].
+
+Las combinaciones con variantes (li + el: «li'l» o «l'hi») quedan fuera hasta revisarlas con la GNV.
+
+### Banco
+
+- **Artículos, contracciones y dígrafos**: generados por reglas desde el diccionario de dibujos más una lista de unos 150 nombres valencianos etiquetados (`lib/juegos/bancos/valenciano/noms.ts`: forma y formas aceptadas, género, número, inicio por consonante, vocal o h, si la i o la u inicial es tónica, dibujo, excepciones como los nombres de las letras o «la una»), con unas 60 plantillas de frase. Prueba: toda forma generada cumple la tabla (masculino ante vocal: l'; femenino ante i o u átonas: la; a, de y per + el o els contraen; ante l', nunca).
+- **Pronombres**: escritos a mano, 120 encargos por tramo (5.º y 6.º, 1.º y 2.º de ESO, 3.º y 4.º de ESO), cada uno con texto, huecos y su sitio, piezas válidas por hueco, distractores y regla. Prueba: ningún distractor está entre las válidas ni en `formesAcceptades.ts`.
+- Una partida gasta de 15 a 20 encargos por equipo.
+- Lógica en `lib/juegos/encaixa.ts` (cinta, suministro y partida con `tick`).
+
+### Huecos de imagen (`public/juegos/encaixa/`)
+
+| Archivo | Qué | Tamaño | Transparente |
+|---|---|---|---|
+| `portada.webp` | Fábrica con cinta y dos camiones | 1600 x 900 | No |
+| `fondo-primaria-ancho.webp`, `-alto.webp`, `fondo-eso-*` | Nave; centro despejado para la cinta | 1600 x 1000, 1000 x 1200 | No |
+| `cinta.webp` | Tramo de cinta que se repite | 512 x 128 | No |
+| `caja.webp`, `caja-dorada.webp` | Caja de cartón | 160 x 160 | Sí |
+| `camion.webp` | Camión neutro (la app lo tiñe) | 480 x 260 | Sí |
+| `meta.webp` | Arco de meta | 512 x 512 | Sí |
+
+### Riesgos
+
+1. Puede ganar el dedo rápido: lo frenan el bloqueo tras fallo y que la buena vuelva en cada vuelta. Ajustar con un grupo real.
+2. Arrastrar en una cinta en movimiento con 6 años: cinta lenta, captura generosa y «cinta parada».
+3. Robar piezas puede frustrar: cajón pequeño, devolución a los 20 s y suministro garantizado.
+4. Probar dos dedos a la vez en una pantalla digital, un iPad y Safari.
+
+---
+
+## 7. Inglés: «Monstruos glotones» (rehecho)
+
+**Nombre:** Monstruos glotones (es) · Monstres golafres (ca) · Hungry Monsters (en). Id `monstruos`, área `ingles`, los cinco tramos. Contenido en inglés británico (decisión del dueño, apartado 13).
+
+**Mecánica central:** encontrar **todos** los que cumplen una regla, y ninguno más. Ya no es una cinta (eso es «¡Al cajón!»).
+
+**Gancho:** llega un monstruo con un antojo escrito en su cartel («I only eat things that start with **b**», «I only eat **an** things», «I eat words that make their plural with **-es**»). El equipo tiene una despensa llena de cosas y pone en el plato todo lo que le gusta. Al pulsar «¡A comer!», el monstruo se come lo bueno, escupe con cara de asco lo que no era y señala, enfadado, lo que te has dejado en la despensa.
+
+**Por qué es divertido:** la reacción del monstruo es teatral (eructo, asco, barriga llena), la barra de paciencia aprieta, cada plato perfecto da propina y racha, y decidir si se mete una cosa dudosa es un riesgo de verdad (un intruso resta). Cada equipo va a su paso: nunca se espera.
+
+**Por qué la mecánica es el saber:** clasificar en inglés es comprobar **cada** cosa contra una regla (¿«umbrella» empieza por sonido de vocal?), y decidir cuándo se ha encontrado todo. La respuesta enseña las tres cosas a la vez: lo bien puesto, lo mal puesto y lo olvidado. Las cosas que no van son de las otras categorías del mismo menú, así que el contraste es el que se enseña (+s frente a +es frente a irregular).
+
+### Pantallas propias
+
+Ajustes (`aulapro_monstruos`): **menú** (de 3 a 5 por tramo, cada uno con un ejemplo: «a / an: an apple, a horse») o «Menús variados»; **duración** 3, 4 (de partida) o 5 min; **paciencia** tranquila, normal o exigente (multiplica la barra por 1,3, 1 o 0,8). En 1.º y 2.º, tranquila de partida.
+
+### La partida, paso a paso
+
+**Disposición**: cada mitad es una cocina. Arriba, el monstruo de turno con su cartel y su barra de paciencia; en medio, la despensa (una rejilla de dibujos o de palabras); abajo, el plato y «¡A comer!». Detrás del monstruo asoma la cola de los siguientes (siluetas), para dar ritmo.
+
+**Cada monstruo:**
+1. **Llega** el monstruo (0,8 s) y se lee su antojo (en voz alta si hay voz). El cartel lleva la regla y un ejemplo de lo que le gusta, que no está en la despensa («like **b**ee»).
+2. **La despensa**:
+
+   | Tramo | Cosas en la despensa | De ellas, le gustan |
+   |---|---|---|
+   | 1.º y 2.º | 6, solo dibujos | 2 o 3 |
+   | 3.º y 4.º | 8 | 2 a 4 |
+   | 5.º y 6.º | 9 | 3 o 4 |
+   | ESO | 9 o 10, palabras | 3 o 4 |
+
+3. **Llenar el plato**: tocar una cosa la pasa al plato (salta con un arco corto); tocarla en el plato la devuelve. Varios dedos del mismo equipo pueden pasar cosas a la vez. Con voz, mantener el dedo sobre una cosa la dice.
+4. **«¡A comer!»** o se acaba la paciencia (entonces el monstruo come lo que haya en el plato; con el plato vacío, se va con hambre y no hay puntos).
+5. **El banquete** (2,5 s, el taller del equipo queda en espera): el monstruo se come las buenas una a una («ñam»), escupe las intrusas con su porqué y, si faltaba alguna, la cosa salta en la despensa con un anillo y su porqué («¡Me faltaba **box**! box → boxes»). El monstruo crece un poco con cada plato.
+6. Entra el siguiente monstruo.
+
+Duración de la paciencia: 30 s en 1.º y 2.º, 25 en 3.º y 4.º, 22 en 5.º y 6.º y 20 en ESO.
+
+### Puntuación
+
+- +1 por cada cosa buena en el plato; −1 por cada intrusa (el plato nunca baja de 0).
+- **Plato perfecto** (todas las buenas, ninguna intrusa): +2, y propina de +1 si se sirvió en la primera mitad de la paciencia.
+- **Racha**: 3 platos perfectos seguidos traen un **monstruo dorado** (todo vale doble), y el personaje hace su `accion`.
+- **Remontada**: al equipo que va 6 puntos o más por detrás le llega antes el monstruo dorado (no se anuncia). **Hora punta**: el último minuto, todo vale doble, con cartel y música más rápida (como mucho, ×4 con el dorado).
+- Gana quien tenga más puntos al acabar el tiempo; empate, un monstruo más a muerte súbita (el mismo antojo para los dos).
+
+### La respuesta que enseña
+
+- La explicación se genera: en phonics, «duck → d»; con forma, «mouse → mice»; la regla del antojo y, si la cosa es trampa, su nota («hour: la h no suena, empieza por sonido de vocal → an hour»). En el idioma de la interfaz; la palabra inglesa, en inglés.
+- **Lo olvidado se enseña igual que lo mal puesto**: así se aprende que la regla también obliga a ver las que sí cumplen.
+- «Repaso» al final: por equipo, las 5 cosas más falladas (puestas de más o dejadas) con su categoría, y «Lo que mejor se os da».
+
+### Personajes
+
+El personaje es el camarero: lleva el plato al monstruo corriendo (`carrera`) al pulsar «¡A comer!», `celebra` con un plato perfecto, `triste` si el monstruo se va con hambre. Nunca contra el otro equipo.
+
+### Controles
+
+- **Táctil**: cosas de 72 px o más (96 en 1.º y 2.º); «¡A comer!» de 72 px.
+- **Teclado** (despensa en rejilla, dos ejes): rojo, W/A/S/D mueven el cursor, E mete o saca del plato, Q sirve; azul, flechas, O mete o saca, P sirve.
+
+### Que nadie copie
+
+El monstruo n.º k de cada equipo tiene **el mismo antojo** y la despensa **la misma firma** (cuántas buenas, cuántas trampas, mismo tamaño), con cosas distintas. Mirar el plato del otro no sirve.
+
+### Toda la clase
+
+Un monstruo enorme y una despensa grande; la clase decide cosa a cosa en voz alta y el docente toca. Récord de platos perfectos en 4 minutos.
+
+### Aspecto
+
+Primaria: una cocina de colores; los monstruos son blandos y redondos, con dientes de leche, y exageran las caras (asco, eructo, barriga llena). ESO: «máquina de clasificar» oscura, monstruos geométricos de un ojo, cartel en letra técnica, sin eructos. Cada monstruo se distingue también por la forma (redondo, cuadrado, triangular).
+
+### Contenido por tramo
+
+**Formato**: cada menú (`lib/juegos/bancos/ingles/menus-<tramo>.ts`) tiene de 2 a 4 categorías, cada una con su antojo (el cartel), su regla y sus cosas. Cada cosa: el texto en inglés, el dibujo si lo hay, su categoría y, si es trampa, su nota. Cada monstruo pide una categoría; la despensa mezcla cosas de esa categoría con cosas de las otras del mismo menú.
+
+- **1.º y 2.º de Primaria**: léxico elemental y sonido inicial. Solo dibujos; el cartel es la letra con su dibujo clave («b» con la abeja). **Menús**: sonido inicial (b, c, d, f, h, m, p, s, t; solo consonantes de sonido regular, nada de c ante e o i, g ante e o i, kn, ph, wh), colores (red, yellow, green, con el cartel pintado y, después, solo la palabra) y números (three, five, seven: el código dibuja N copias de un dibujo; el antojo es «I eat SEVEN things» y en la despensa hay grupos de distinto tamaño).
+  Ejemplos: bee, bus, banana → b; cat, cow, carrot → c; dog, duck, drum → d; fish, frog, fox → f (trampa: «pez» empieza por p); horse, house → h; strawberry, tomato → red; lemon → yellow; broccoli → green.
+- **3.º y 4.º**: a / an por el sonido; plural +s, +es u otra forma; Food, Clothes, School; Days, Months, Seasons. Ejemplos: an apple, an egg, an umbrella, an octopus / a horse, a pear; box, bus, fox → +es; cat → +s; mouse, child, sheep → otra forma; jumper → Clothes; ruler → School; Monday → Days; July → Months; winter → Seasons.
+- **5.º y 6.º**: contables e incontables (How many / How much); pasado -ed o irregular; comparativo -er, more o irregular; a / an con trampas. Ejemplos: apples, chairs → many; water, bread, money → much; homework → much (nota: «en inglés no se cuenta»); play, watch, study → -ed (studied); go, buy, eat → irregular (went, bought, ate); tall, big → -er (bigger); beautiful, interesting → more; good → irregular (better); an hour, a uniform, an orange.
+- **1.º y 2.º de ESO**: IN / ON / AT de tiempo; adjetivo + preposición (AT / IN / OF); pronunciación de -ed (/t/, /d/, /ɪd/), **solo si hay voz** (decisión del dueño). Ejemplos: in July, in the morning, in 2025 → IN; on Monday, on my birthday → ON; at night, at six o'clock, at the weekend → AT; good at, bad at → AT; interested in → IN; afraid of, proud of, tired of → OF; watched, stopped, laughed → /t/; played, cleaned → /d/; wanted, decided → /ɪd/.
+- **3.º y 4.º de ESO**: verbo + -ing o to (y «los dos, cambia el significado»); FOR / SINCE; MAKE / DO / TAKE. Ejemplos: enjoy, avoid, finish, mind → -ing; want, decide, hope, promise → to; stop, remember, forget → los dos (nota: «stop smoking / stop to smoke»); for three years, for ages → FOR; since 2019, since Monday → SINCE; make a mistake, make a decision, make friends → MAKE; do homework, do exercise, do me a favour → DO; take a photo, take a break → TAKE. Fuera, por ambiguo: «do / take an exam».
+
+**Dibujos ambiguos** (en el diccionario de dibujos, marcados): gallina (hen o chicken), tortuga (turtle o tortoise), camión (lorry o truck), reloj (clock o watch), pescado y pez (fish). En 1.º y 2.º solo salen si todos sus nombres van a la misma categoría; desde 3.º la cosa lleva la palabra escrita.
+
+**Banco**: 1.º y 2.º sale del diccionario de dibujos (70 dibujos inequívocos o más, 8 por letra como mínimo); de 3.º a ESO, 4 o 5 menús por tramo con 30 cosas o más (unas 700 en total, 450 escritas a mano). **Pruebas**: cada cosa en una sola categoría de su menú; cada categoría con 10 cosas o más; sin repetidas en un menú; cada dibujo existe; cada regla y cada nota en los tres idiomas de la interfaz; en 1.º y 2.º, ningún dibujo ambiguo con nombres en categorías distintas. Lógica en `lib/juegos/monstruos.ts` (con `tick` para la paciencia).
+
+### Huecos de imagen (`public/juegos/monstruos/`)
+
+Sin dibujo, el código pinta un monstruo de SVG con la boca animada.
+
+| Archivo | Tamaño | Transparente |
+|---|---|---|
+| `portada.webp` | 1600 x 900 | No |
+| `monstruo-{1,2,3}-{normal,boca,mastica,asco,lleno}.webp` (la boca en el mismo sitio en todas) | 512 x 512 | Sí |
+| `plato.webp`, `despensa.webp` (estante vacío) | 512 x 256 | Sí |
+| `fondo-primaria-{ancho,alto}`, `fondo-eso-{ancho,alto}` | 1600 x 1000, 1000 x 1200 | No |
+| `dorado.webp` (brillo del monstruo dorado), `trofeo.webp` | 256 x 256, 512 x 512 | Sí |
+
+### Accesibilidad propia
+
+Cada cosa es un botón conmutador (`aria-pressed`) con su palabra; el antojo y el resultado se anuncian en la región del equipo («Rojo: 3 bien, 1 de más: hour lleva an»). Reducir movimiento: las cosas cambian de sitio sin arco y las caras, sin animar. Nada depende del sonido.
+
+### Riesgos
+
+1. 1.º sin voz: clasificar por el sonido inicial exige conocer la palabra inglesa. Empezar por vocabulario muy trabajado; el docente puede decir las palabras.
+2. Meter todo en el plato no compensa (cada intrusa resta y se pierde el plato perfecto), pero hay que comprobarlo en clase y, si hace falta, subir la resta a −2 en ESO.
+
+---
+
+## 8. Inglés: «El avión de las frases» (nuevo, sustituye al tren de inglés)
+
+**Nombre:** El avión de las frases (es) · L'avió de les frases (ca) · The Banner Plane (en). Id `avion`, área `ingles`, los cinco tramos.
+
+**Mecánica central:** pilotar y comprometerse palabra a palabra. Cada globo que coge el avión se cuelga de la pancarta **y ya no se puede quitar**: hay que tener la frase en la cabeza antes de despegar.
+
+**Gancho:** el personaje pilota una avioneta con una pancarta. Por el cielo flotan globos con palabras, y algunas son trampa. Hay que pasar por los globos **en el orden de la frase**. Cada globo bien cogido se cuelga de la pancarta; uno equivocado revienta, el avión se marea y gasta combustible. Con la frase completa, el avión da un rizo y la pancarta se lee entera.
+
+**Por qué es divertido:** volar con el dedo es un placer en sí (y en la pantalla digital, con dos aviones a la vez, es un espectáculo); los globos se mueven con el viento, así que hay que planear la ruta; el combustible da tensión sin cronómetro; el globo dorado tienta a hacer una frase más larga.
+
+**Por qué la mecánica es el saber:** el orden de la frase inglesa (adjetivo delante, auxiliar delante del sujeto en la pregunta, adverbio de frecuencia antes del verbo, pronombre entre el verbo y la partícula) se aprende decidiendo **qué viene después** en cada momento. El globo trampa obliga a elegir la forma por el sentido («is» o «are» según cuántos gatos se ven en el billete).
+
+### Pantallas propias
+
+Ajustes (`aulapro_avion`): **foco** del tramo (lista abajo) o «Mezcla»; **recorrido** de 6, 8 (de partida) o 10 frases, o tiempo (4, 6 u 8 min); **viento** suave, normal o fuerte (cómo se mueven los globos; en 1.º y 2.º, suave); «Colores de función» (sí en Primaria, no en ESO).
+
+### La pantalla de juego
+
+Cada mitad es un cielo: en horizontal, rojo a la izquierda y azul a la derecha; en vertical, cara a cara. En cada cielo:
+- **Arriba, el billete**: lo que la frase tiene que decir (un dibujo hecho con el catálogo y el código, una pregunta en inglés o un icono de tiempo: ayer, ahora, mañana). El billete decide las trampas: si se ven dos gatos, «is» es trampa.
+- **El cielo**, con 5 a 10 globos (las palabras de la frase más 1 a 3 trampas) que se mecen con el viento. En 1.º y 2.º, cada globo lleva su dibujo o su señal (puntos para el número, mancha para el color, cara para like).
+- **El avión**, con la pancarta detrás: las palabras cogidas, la primera con mayúscula.
+- **El combustible**: 3 gotas por frase (4 en 1.º y 2.º).
+- **Abajo, el mapa del recorrido**: aeródromos como puntos y el avión en el suyo.
+
+### Cómo se juega una frase
+
+1. **Pilotar**: el avión vuela hacia donde está el dedo del equipo (a velocidad fija: no se teletransporta; el último dedo que toca manda). **Tocar un globo directamente** hace que el avión vaya a por él: es lo que hará el alumnado de 6 años.
+2. **Coger un globo**: al pasar el avión por él.
+   - **Si la palabra puede ir ahí** (la pancarta más esa palabra es el principio de alguna ordenación aceptada), el globo hace «pop» y la palabra se cuelga de la pancarta. Con «Colores de función», del color de su papel.
+   - **Si no**, el globo revienta, el avión se marea 1 s (da vueltas, no se puede pilotar) y se gasta una gota. Sale el porqué 2 s en la mitad del equipo. Si era una **trampa**, sale tachada y no vuelve; si era una palabra buena en mal sitio, se va volando y vuelve a entrar por el otro lado.
+3. **Cerrar**: con la frase completa, aparece el globo del punto (o de la interrogación). Al cogerlo, el avión da un rizo, la pancarta se lee entera (en voz alta si hay voz) y aterriza en el aeródromo siguiente. La app pone las comas («If it rains, we will stay at home»).
+4. **Sin combustible**: el avión planea hasta el suelo, la pancarta se completa en fantasma con la frase buena y se lee; esa frase da 0 y se pasa a la siguiente.
+5. **Ayuda**: desde el segundo fallo en la misma frase, el globo que va a continuación brilla un momento tras el porqué.
+
+### Puntuación
+
+- Frase sin fallos: 3 estrellas; con 1 fallo: 2; con 2 o más: 1; sin combustible: 0.
+- **Globo dorado** (desde 5.º): una palabra opcional que encaja en la frase («always», «yesterday», «really», «very»). La frase es correcta con ella y sin ella; si se coge **en su sitio**, +1 estrella. Si se coge mal, gasta una gota como cualquier otro.
+- **Remontada**: el equipo que va 3 estrellas o más por detrás recibe una frase con globo dorado y con una trampa menos (no se anuncia). **Vuelo final**: la última frase vale doble.
+- Gana quien tenga más estrellas al acabar el recorrido (cada equipo a su paso; quien acaba antes ve su pancarta de honor y al otro le quedan 30 s como mucho para la frase en curso) o el tiempo. Empate: menos fallos; si siguen, empate.
+
+### La respuesta que enseña
+
+El porqué lo elige el código: si en ese sitio había una trampa, su regla; si era una palabra buena fuera de sitio, la regla del patrón (adjetivo detrás del nombre, verbo antes del sujeto en una afirmación, pregunta sin auxiliar, adverbio de frecuencia mal colocado, pronombre detrás de la partícula) o, sin patrón, «Esta palabra va más adelante». Unas 50 reglas en una lista cerrada, en el idioma de la interfaz (`i18n/tanda/juegosIngles.ts`): `3sg` «Con he, she o it, el verbo lleva -s: she plays»; `adj-antes` «En inglés el adjetivo va delante: a big elephant»; `pregunta-aux` «Las preguntas en pasado llevan did y el verbo sin -ed». «Repaso» al final: las frases que más costaron, bien escritas, con la regla.
+
+**Colores de función** (Primaria): quién, azul con círculo; hace, rojo con flecha; qué, verde con cuadrado; dónde, naranja con chincheta; cuándo, morado con reloj. La estructura se ve antes de leerse.
+
+### Personajes
+
+El personaje es el piloto (su `quieto` en la cabina, de lado). Al aterrizar baja de un salto y `celebra` con la frase perfecta; sin combustible, aterriza `triste`. En el final, el ganador saluda desde el avión haciendo rizos.
+
+### Controles
+
+- **Táctil**: el dedo en cualquier punto de su cielo guía el avión; tocar un globo lo persigue. Globos de 64 px o más (88 en 1.º y 2.º).
+- **Teclado**: no se pilota con teclas, se va en piloto automático: rojo, A/D eligen globo (se recorren de izquierda a derecha) y W vuela a por él; azul, ←/→ y ↑.
+- **Ratón**: el avión sigue al puntero mientras el botón está pulsado; clic en un globo lo persigue.
+
+### Que nadie copie
+
+La frase n.º k de cada equipo tiene la misma firma (foco, número de palabras, número de trampas, patrón), y nunca es la misma. Las 20 últimas no vuelven.
+
+### Toda la clase
+
+Un solo cielo grande, sin viento; la clase dice la palabra siguiente, un voluntario por globo. Récord de frases en 5 minutos.
+
+### Aspecto
+
+Primaria: cielo con nubes, colinas abajo y aeródromos de juguete; globos de colores con la palabra grande. ESO: cielo nocturno sobrio, globos como luces con la palabra, el avión como una silueta con estela dorada.
+
+### Contenido por tramo
+
+Base: RD 157/2022 y RD 217/2022, saberes de lengua extranjera (entidad y propiedades, cantidad, espacio, tiempo, afirmación, negación e interrogación, orden de la frase).
+
+**Formato de una frase** (`lib/juegos/bancos/ingles/frases-<tramo>.ts`): `palabras` (cada una con su función), `aceptadas` (todas las ordenaciones válidas: «Yesterday we went to the beach» y «We went to the beach yesterday»), `opcional?` (el globo dorado y sus sitios válidos), `trampas` (cada una con su `regla`), `billete` (dibujos del catálogo y lo que pinta el código, una pregunta o un icono), `foco` y `firma`.
+
+- **1.º y 2.º**: grupos nominales y frases de 2 a 4 palabras. «three apples» (trampa: apple); «a big elephant» (trampa: small; el billete lo enseña grande); «a small snail» (trampa: big); «It's a cat» (trampa: an); «It's an egg» (trampa: a); «I like bananas» con cara sonriente (trampa: don't); «I don't like carrots» con cara triste (trampa: carrot); «The frog is green» (trampa: red); «two dogs» (trampa: dog). Se genera con plantillas desde 25 dibujos o más con nombre inglés inequívoco; 150 frases o más, 4 por firma o más.
+- **3.º y 4.º**: have got / has got, can / can't, there is / there are, presente continuo, preposiciones de lugar por el dibujo. «There are two cats in the park» (trampa: is); «She has got a dog» (trampa: have); «Can you swim?» (trampa: swimming); «He is playing football» (trampa: play); «Is there a dog in the house?» (trampa: Are); «The book is under the bed» (trampa: on). 80 frases o más.
+- **5.º y 6.º**: presente simple con -s, adverbios de frecuencia, do / does, pasado simple, comparativos y superlativos, there was / were. «He always walks to school» (trampa: walk); «Does your brother play football?» (trampa: plays); «She doesn't like milk» (trampa: likes); «We went to the beach yesterday» y «Yesterday we went to the beach» (trampa: goed); «Did they visit the museum?» (trampa: visited); «An elephant is bigger than a horse» (trampa: more); «There wasn't any milk in the fridge» (trampa: weren't); «I usually have breakfast at eight o'clock» (trampa: has). 90 frases o más.
+- **1.º y 2.º de ESO**: pasado en preguntas y negativas, pasado continuo con when, going to, will, should, superlativos, orden de adjetivos, much / many, How often. «Did you watch the match last night?» (trampa: watched); «We are going to visit our grandparents» (trampa: visiting); «She lives in a beautiful old wooden house» (trampa: live; un solo orden de adjetivos); «You should wear a helmet» (trampa: to); «Where did you go on holiday?» (trampa: went); «There weren't many people at the concert» (trampa: much); «He was reading when the phone rang» y «When the phone rang, he was reading» (trampa: rung); «How often do you play tennis?» (trampa: plays). 90 frases o más.
+- **3.º y 4.º de ESO**: presente perfecto con for, since, yet; pasiva; primer y segundo condicional; relativos; estilo indirecto; phrasal verbs con pronombre; be used to. «I have lived here for five years» (trampa: since); «The bridge was built in 1890» (trampa: builded); «If it rains, we will stay at home» y en el otro orden (trampa: would); «If I were you, I would apologise» (trampa: will); «Turn it off» con el dibujo de una radio (trampas: el orden «turn off it» y «them»); «The woman who lives next door is a doctor» (trampa: which); «She said that she was tired» (trampa: told; no «is», que también es correcta); «I haven't finished my homework yet» (trampa: finish); «I'm used to getting up early» (trampa: get). 90 frases o más.
+
+Unas 500 frases, 340 escritas a mano. **Pruebas**: toda ordenación aceptada usa exactamente las palabras que no son trampa (más la opcional, si la lleva); ninguna trampa aparece en una aceptada; ninguna trampa puede formar otra frase válida con las demás; cada firma con 4 frases o más; cada regla en los tres idiomas; cada dibujo existe; sin nombres de persona. La gramática la revisa a mano un especialista: es lo que el código no puede comprobar. Lógica en `lib/juegos/avion.ts` (el prefijo válido, el combustible y la partida con `tick`) y vuelo en `components/juegos/ElAvionDeLasFrases.tsx` (un solo bucle `requestAnimationFrame` para los dos aviones y los globos, con `transform`).
+
+### Huecos de imagen (`public/juegos/avion/`)
+
+| Archivo | Tamaño | Transparente |
+|---|---|---|
+| `portada.webp` | 1600 x 900 | No |
+| `avioneta.webp` (de lado, mirando a la derecha, cabina abierta para el piloto; gris, el código la tiñe) | 512 x 256 | Sí |
+| `globo.webp` (neutro, el código lo tiñe y escribe encima) | 256 x 320 | Sí |
+| `aerodromo.webp` | 384 x 192 | Sí |
+| `fondo-primaria-{ancho,alto}`, `fondo-eso-{ancho,alto}` | 1600 x 1000, 1000 x 1200 | No |
+| `nube.webp`, `trofeo.webp` | 384 x 192, 512 x 512 | Sí |
+
+### Accesibilidad propia
+
+Cada globo es un botón con su palabra («globo: plays»); la región del equipo dice la pancarta y el resultado («Pancarta: He always…; plays no va aquí: con he, she o it…»). Reducir movimiento: los globos quietos en una rejilla y el avión salta de globo en globo sin volar. El piloto automático del teclado permite jugar sin pilotar.
+
+### Riesgos
+
+1. Las ordenaciones aceptadas: si falta una válida, el juego castiga lo correcto. Revisarlas con un especialista, sobre todo los complementos de tiempo y lugar delante. El docente tiene «Saltar esta frase» (dos toques), y las saltadas salen al final marcadas «revisar el banco».
+2. Probar al azar: lo frenan el combustible y las estrellas que bajan con cada fallo.
+3. Rendimiento con dos aviones, 20 globos y dos pancartas en una pantalla digital modesta: un solo bucle y `transform`; probarlo.
+
+---
+
+## 9. Ciencias: «¡Al cajón!» (sale de «La cinta clasificadora»)
+
+**Nombre:** ¡Al cajón! (es) · Al calaix! (ca) · Box It! (en). Id `cajon`, área `ciencias`, los cinco tramos. Contenido en castellano (con un campo `va` preparado; apartado 13).
+
+**Mecánica central:** clasificar un flujo que acelera, y a media partida, **cambiar de criterio** con las mismas tarjetas.
+
+**Gancho:** caen en paracaídas seres vivos, materiales, ríos, oficios o reacciones, cada vez más deprisa, y hay que mandarlos a su caja antes de que aterricen. En la tercera ronda cambia la regla: la ballena, que iba con los mamíferos, ahora va con los que comen carne. Con buena racha, el equipo puede mandar al rival una tarjeta dorada difícil, apostando a que no la sabe.
+
+**Por qué es divertido:** ritmo creciente, racha, turbo final, el sobresalto del cambio de regla y el Desafío, que da al que va detrás una forma de remontar.
+
+**Por qué la mecánica es el saber:** clasificar es aplicar un criterio a un caso concreto; ver que **la misma tarjeta cambia de caja al cambiar el criterio** es entender qué es clasificar en ciencias (no hay una caja «verdadera», hay criterios). Las doradas son los casos frontera (murciélago, pingüino, ballena), que es donde se aprende el rasgo que decide.
+
+### Cambios respecto a la propuesta
+
+- **Paracaídas en lugar de cinta** (la única cinta de la galería es la compartida de «Encaixa!»): en Primaria, las tarjetas bajan colgadas de un paracaídas; en ESO, caen como muestras por una rejilla de laboratorio. La mecánica no cambia: la tarjeta más baja es «la de delante».
+- Lo demás se mantiene: tres rondas, cambio de criterio, racha, turbo, doradas, Desafío, la fallada vuelve, repaso entre rondas y balanza final.
+
+### Pantallas propias
+
+Ajustes (`aulapro_cajon`): **colección** «Al azar» o una de la lista, cada una con sus criterios («Animales: grupo · qué come»); **velocidad** lenta, normal o rápida (multiplica los tiempos por 1,4, 1 o 0,8); **Desafío** sí o no (de partida, sí desde 3.º; no existe en 1.º y 2.º).
+
+### La pantalla de juego
+
+- En horizontal, dos mitades: en cada una, el cielo por donde bajan las tarjetas, abajo una fila de 2 a 5 cajas abiertas y el personaje del equipo junto a ellas, de operario. En vertical, cara a cara.
+- Cada caja lleva su etiqueta: en 1.º y 2.º, solo un icono (dibujado por código o del catálogo), sin texto; desde 3.º, icono y palabra.
+- La tarjeta más baja va resaltada con el borde del color del equipo.
+- **Las cajas están en distinto orden en cada mitad**: copiar dónde toca el otro no sirve.
+- El docente, arriba en el centro: pausa, terminar ronda, altavoz y salir.
+
+### Reglas
+
+- **Rondas**: tres de 60 s (75 en 1.º y 2.º). Rondas 1 y 2, criterio A. Ronda 3, «¡Cambio de regla!»: las mismas tarjetas con el criterio B. Durante 4 s antes, las cajas viejas se van, entran las nuevas y se lee la regla («¡Ahora, por lo que comen!»). Si la colección solo tiene un criterio, la ronda 3 es «Ronda dorada», con el doble de doradas.
+- **La caída**, que acelera de forma lineal en cada ronda:
+
+  | Tramo | Cajas | Una tarjeta nueva cada (inicio → final) | Caída completa | Máximo en el aire |
+  |---|---|---|---|---|
+  | 1.º y 2.º | 2 o 3 | 3,5 → 2,8 s | 10 s | 3 |
+  | 3.º y 4.º | 3 o 4 | 3,0 → 2,2 s | 8 s | 4 |
+  | 5.º y 6.º | 3 a 5 | 2,6 → 1,9 s | 7 s | 4 |
+  | 1.º y 2.º de ESO | 2 a 5 | 2,4 → 1,7 s | 7 s | 5 |
+  | 3.º y 4.º de ESO | 2 a 4 | 2,2 → 1,6 s | 6,5 s | 5 |
+
+- **Acierto**: 1 punto; con racha de 5 o más, 2. **Turbo**: los últimos 10 s de cada ronda, doble (franja y pitido).
+- **Tarjeta dorada** (caso frontera marcado en el banco): 3 puntos, 6 en turbo; sale en la misma franja de tiempo a los dos.
+- **Fallo**: la caja escupe la tarjeta, la racha vuelve a 0, **la caída de ese equipo se para 1,2 s** y se ve la tarjeta «por qué» 2 s. La tarjeta fallada vuelve a caer dos tarjetas después, con una lupa; bien colocada entonces, 1 punto sin racha.
+- **Aterriza sin clasificar**: sin puntos, la racha vuelve a 0 y la tarjeta va al «cubo de dudas».
+- **Desafío** (desde 3.º): una racha de 6 enciende el botón «Desafío» del equipo (solo se guarda uno, caduca al acabar la ronda). Al tocarlo, la siguiente tarjeta del rival es una dorada del criterio actual que no haya salido, con el borde del color de quien la manda. Si el rival acierta, gana 3 el rival; si falla, gana 3 quien la mandó. No frena a nadie: es una tarjeta más que el otro puede ganar.
+- **Repaso entre rondas**: hasta 4 tarjetas (las del cubo de dudas y las falladas, primero las que fallaron los dos), colocadas en su caja con su explicación; se pasa con «Seguir» o Intro. Aviso: «Cambia quien toca».
+- **Final**: las tarjetas acertadas de cada equipo caen de una en una en una balanza central, con su peso en puntos; no se sabe hacia dónde se inclina hasta el final. Empate: ronda relámpago de 30 s.
+- **Duración**: unos 5 minutos.
+
+### La respuesta que enseña
+
+La tarjeta «por qué», siempre con este esquema: lo que es («Murciélago → Mamífero»), el rasgo de la caja que decide, escrito una vez por caja («Tiene pelo y da de mamar a sus crías») y, en las doradas, una nota propia de 15 palabras como mucho («Vuela, pero no tiene plumas»). La caja correcta parpadea. En 1.º y 2.º es solo dibujo (la tarjeta, una flecha a la caja buena y su icono), con el altavoz si hay voz.
+
+### Personajes
+
+Operario junto a las cajas: saltito al acertar, `triste` 0,6 s al fallar, `accion` con racha de 5; `carrera` hasta el cielo del rival y vuelta al mandar un Desafío; al final, encima de la balanza, `celebra` o `triste`.
+
+### Controles
+
+- **Táctil**: tocar una caja manda a ella la tarjeta de delante (en `pointerdown`); arrastrar cualquier tarjeta a una caja elige otra. Cajas de 64 px o más (48 en el móvil), tarjetas de 72 px o más.
+- **Teclado** (excepción: cajas con números): rojo, 1 a 5; azul, 6, 7, 8, 9 y 0 (o el teclado numérico). Desafío: Q (rojo) y P (azul).
+
+### Que nadie copie
+
+Las dos mitades reciben el mismo conjunto de tarjetas en distinto orden (barajado por bloques de 4, así que cada tarjeta sale a los dos más o menos a la vez y las doradas en la misma franja), y las cajas, en distinto orden.
+
+### Toda la clase
+
+Una sola caída a toda la pantalla, la velocidad más lenta; la clase dice la caja en voz alta y alguien toca. Récord por colección y tramo.
+
+### Aspecto
+
+Primaria: un almacén cálido con un tragaluz por donde bajan los paracaídas de colores; cajas de madera con la etiqueta pegada; tarjetas blancas con el dibujo grande. ESO: laboratorio sobrio, rejilla oscura, bandejas con la etiqueta en letra clara, tarjetas de texto de 6 palabras como mucho; el turbo, una franja dorada.
+
+### Contenido
+
+**Modelo de datos** (`lib/juegos/bancos/ciencias/ejemplares-<tramo>.ts`): ejemplar `{ id, nombre: { es, va? }, imagen?, rasgos: { [criterio]: valor | null } }` (un `null` dice que no entra en ese criterio, como el pingüino en «¿Dónde vive?»); criterio `{ id, regla, cajas: [{ valor, etiqueta, icono, rasgo }] }`; dorada `{ ejemplar, criterio, nota }`; colección, ejemplares más uno, dos o tres criterios. Con 40 animales y 4 rasgos salen 4 criterios sin escribir 160 frases. **Pruebas**: cada valor existe entre las cajas de su criterio; cada caja con 3 ejemplares o más y su rasgo; cada dorada con su nota; sin nombres repetidos; cada imagen existe o la tarjeta es de texto; notas de 15 palabras o menos y sin rayas largas.
+
+Áreas: Conocimiento del Medio Natural, Social y Cultural (RD 157/2022; en la Comunitat Valenciana, Ciències de la Naturalesa y Ciències Socials, Decreto 106/2022), y Biología y Geología, Física y Química y Geografía e Historia (RD 217/2022). (★ = dorada.)
+
+- **1.º y 2.º de Primaria**: seres vivos y objetos, animales según cómo comen, nacen y viven, el cuerpo y los hábitos, el tiempo atmosférico. Todo con dibujos. «¿Qué come?»: vaca → hierba; león → carne; oso → de todo; ★ rana → carne («Come insectos»). «¿Cómo nace?»: gallina, serpiente → de un huevo; ★ delfín → de la barriga de su madre («Vive en el agua, pero nace de la barriga de su madre, como tú»); el tiburón, fuera (hay especies vivíparas). «¿Vivo o no vivo?»: árbol → vivo; reloj → no vivo; ★ seta → vivo («Nace, crece y se reproduce»); ★ sol → no vivo («Da luz y calor, pero no se alimenta ni se reproduce»). «Partes del cuerpo»: ojo, oreja → cabeza; mano → extremidades; ★ corazón → tronco. «¿Cada día o de vez en cuando?»: manzana, brócoli, agua → cada día; helado, tarta → de vez en cuando. «¿Para qué tiempo?»: paraguas, botas → lluvia; bufanda → frío; gafas de sol → sol.
+- **3.º y 4.º**: vertebrados e invertebrados, grupos de vertebrados, plantas, estados de la materia, sectores económicos, paisaje natural y transformado. «Grupo»: perro → mamífero; búho → ave; cocodrilo → reptil; tiburón → pez; rana → anfibio; ★ murciélago → mamífero («Vuela, pero tiene pelo y da de mamar»); ★ pingüino → ave («No vuela, pero tiene plumas y pico y pone huevos»); ★ ballena → mamífero. «¿Tiene esqueleto por dentro?»: caracol, mariposa → invertebrado; ★ pulpo → invertebrado. «Estado»: hielo → sólido; zumo → líquido; aire de un globo → gas; ★ arena → sólido («Se derrama, pero cada grano es un sólido»); ★ miel → líquido. «Sector»: agricultora, pescador → primario; albañil → secundario; médica, cartero, docente → terciario. «¿Natural o hecho por las personas?»: cascada, volcán → natural; puente, puerto → hecho por las personas; ★ embalse → hecho por las personas. «Plantas»: girasol, manzano, ★ cactus → con flor; helecho, musgo → sin flor (el pino, fuera).
+- **5.º y 6.º**: invertebrados, aparatos, energía, cambios físicos y químicos, conductores y aislantes, vertientes, poderes del Estado. «Invertebrados»: abeja → insecto; cangrejo → crustáceo; ciempiés → miriápodo; lombriz → anélido; ★ araña → arácnido («Tiene ocho patas: no es un insecto»); ★ cochinilla de la humedad → crustáceo; ★ babosa → molusco. «Energía»: viento, agua de un embalse, ★ biomasa → renovable; carbón, petróleo, ★ uranio → no renovable. «Cambio»: romper un papel, disolver sal → físico; clavo oxidado, pan en el horno, ★ huevo frito → químico. «La corriente»: cobre, aluminio, ★ mina del lápiz → conductor; goma, madera seca, vidrio → aislante. «Aparato»: corazón → circulatorio; tráquea → respiratorio; ★ hígado → digestivo; ★ riñones → excretor. «Vertiente»: Júcar, Segura, ★ Ebro → mediterránea; Tajo, Guadalquivir → atlántica; Nalón, Nervión → cantábrica. «Poderes»: aprobar una ley, ★ el Senado → legislativo; el Gobierno → ejecutivo; juzgar un delito → judicial.
+- **1.º y 2.º de ESO**: reinos, rocas y minerales, sustancias y mezclas, climas, estamentos, románico y gótico, energía. «Reino»: seta, moho del pan, ★ levadura → hongos; ameba, ★ alga marina → protoctistas; bacteria del yogur → moneras; helecho → plantas; ★ esponja de mar → animales. «Roca»: granito, basalto → magmática; mármol, pizarra → metamórfica; caliza, arenisca, ★ carbón → sedimentaria. «¿Mineral o roca?»: cuarzo, calcita, halita → mineral; ★ granito → roca. «Materia»: agua destilada, oro → sustancia pura; agua del mar, bronce, ★ aire → mezcla homogénea; granito, agua con aceite → heterogénea. «Estilo»: arco de medio punto, muros gruesos, bóveda de cañón → románico; arco apuntado, bóveda de crucería, arbotantes, vidrieras → gótico. «Estamento»: obispo, conde, abad → privilegiado; siervo, artesano, ★ mercader rico → no privilegiado. «Clima» (con su descripción): ecuatorial, mediterráneo, desértico, polar. «Energía»: agua en lo alto de una presa → potencial; coche en marcha → cinética; pila → química.
+- **3.º y 4.º de ESO**: enlace, magnitudes, placas, funciones vitales, ecosistemas, célula, Antiguo Régimen y liberalismo. «Enlace»: NaCl, MgO → iónico; H₂O, CO₂, CH₄, ★ diamante → covalente; Cu, Fe → metálico. «Magnitud»: masa, temperatura, energía → escalar; velocidad, fuerza, ★ peso → vectorial. «Límite de placas»: dorsal mesoatlántica, ★ Islandia → divergente; Andes, Himalaya → convergente; falla de San Andrés → transformante. «Función vital»: digestivo, ★ excretor → nutrición; locomotor, ★ endocrino → relación; reproductor → reproducción. «Ecosistema»: encina, fitoplancton → productor; conejo, águila → consumidor; ★ seta → descomponedor. «Célula»: bacteria → procariota; neurona → eucariota animal; célula de una hoja → eucariota vegetal. «Época»: monarquía absoluta, sociedad estamental, diezmo → Antiguo Régimen; soberanía nacional, separación de poderes, Constitución, ★ sufragio censitario → liberalismo.
+
+**Tamaño**: para publicar, 4 colecciones por tramo (2 o más con dos criterios), 3 doradas por criterio o más; 12 ejemplares por colección en 1.º y 2.º y 20 en los demás (unos 370 en total). Objetivo, 8 colecciones por tramo (unos 900). Lógica en `lib/juegos/cajon.ts` (con `tick`).
+
+### Huecos de imagen
+
+`public/juegos/cajon/`: `portada.webp` (1600 x 900), fondos de almacén y de laboratorio (ancho y alto), `caja.webp`, `paracaidas.webp` (256 x 256, transparente, el código lo tiñe) y `balanza.webp` (512 x 512). **Ejemplares** que no hay en el catálogo, compartidos con el dominó, en `public/juegos/ciencias/<id>.webp` (384 x 384, transparente): murciélago, salamandra, araña, escorpión, cangrejo, gamba, cochinilla, ciempiés, lombriz, babosa, almeja, medusa, coral, esponja de mar, helecho, musgo, girasol, rosa, alga, moho, granito, basalto, mármol, pizarra, caliza, arenisca, carbón, cuarzo, calcita, embalse, puerto, piedra, gorra, crema solar y clavo oxidado. (Puente, pelota y golosinas ya tienen dibujo o no hacen falta: `lug-puente`, `jue-pelota`.) Sin dibujo, tarjeta de texto.
+
+### Accesibilidad y riesgos
+
+Reducir movimiento: una cola de 3 tarjetas que avanzan a saltos con una barra de tiempo por tarjeta. Con el lector de pantalla, los ajustes sugieren la velocidad lenta. Riesgos: las doradas discutibles quedan fuera (tomate, leche, panadero, pino, tiburón en «¿Cómo nace?») y todo el banco lo revisa un docente de Ciencias; hasta 10 tarjetas animadas a la vez con un solo bucle y `transform`; el ritmo de 1.º y 2.º es la cifra que más puede cambiar.
+
+---
+
+## 10. Ciencias: «Efecto dominó» (sale de «Cruza el río»)
+
+**Nombre:** Efecto dominó (es) · Efecte dominó (ca) · Domino Effect (en). Id `domino`, área `ciencias`, los cinco tramos.
+
+**Mecánica central:** ordenar una cadena causal y dispararla. Se colocan las fichas, el personaje empuja la primera y cada una tira la siguiente; donde el orden está mal, la ficha no cae y la cadena se para.
+
+**Gancho:** cada paso de un proceso o de una época es una ficha de dominó gigante. El equipo las pone en pie en orden y grita «¡Empuja!». Si el orden es el bueno, cae la cadena entera con una escala de notas y, entre ficha y ficha, aparece la frase que las une («El sol calienta el agua y se evapora»). Si no, la cadena se para justo en el eslabón roto. Mientras tanto, la arena del reloj cae.
+
+**Por qué es divertido:** ver caer una cadena de dominó es satisfactorio por sí mismo; el momento del empujón es tenso (¿llegará hasta el final?), las fichas de detrás del error no se delatan, la ficha dorada es una sorpresa y la «Gran cadena» final cambia el marcador.
+
+**Por qué la mecánica es el saber:** un proceso natural o una época histórica es una cadena de causas y consecuencias, y el dominó **es** eso: una ficha tira la siguiente porque está antes. Cuando el orden falla, la cadena se para en el sitio exacto donde se rompe la causa, y la frase de unión dice por qué una cosa lleva a la otra.
+
+### Cambios respecto a la propuesta
+
+- **Dominó en lugar de río** (el río queda para Saltasílabas) y **reloj de arena en lugar del agua que sube**. El resto de las reglas (estrellas, pista causal, intrusas, ficha dorada, ciclos con la primera fija, procesos de la misma familia para cada equipo) se mantienen.
+- **Corregido** el orden de la erupción volcánica (anexo).
+
+### Pantallas propias
+
+Ajustes (`aulapro_domino`): **tema** «Mezcla», «Naturaleza» o «Historia y sociedad»; **cadenas por partida** 3, 4 (de partida) o 6 (la última es siempre la «Gran cadena»); «Mismo proceso para los dos» (apagado de partida).
+
+### La pantalla de juego
+
+- Mitades en horizontal; cara a cara en vertical.
+- **Arriba, la pregunta**: «¿Cómo se forma la lluvia?», «¿En qué orden pasó?». En 1.º y 2.º, un icono con el altavoz.
+- **En medio, la mesa** con 3 a 7 huecos para fichas en fila (en dos filas en zigzag si la mitad mide menos de 560 px de ancho) y, al final, una campana (Primaria) o una meta (ESO) que suena si la cadena llega.
+- **Abajo, la bandeja** con las fichas desordenadas: tantas como huecos, más 1 o 2 intrusas desde 5.º.
+- **El reloj de arena**, al lado de la mesa.
+- **En los ciclos** (el agua, las estaciones, la Luna, la circulación), la primera ficha ya está puesta y fija («Aquí empieza»): un ciclo tiene así un solo orden correcto.
+
+### Reglas
+
+- **El reloj**: de lleno a vacío en 75 s en 1.º y 2.º y en 3.º y 4.º; 90 s en 5.º y 6.º y en 1.º y 2.º de ESO; 100 s en 3.º y 4.º de ESO. Cada empujón fallido le quita un 8 % de arena. Vacío, la cadena de ese equipo acaba.
+- **Colocar**: arrastrar una ficha de la bandeja a un hueco (si está ocupado, se intercambian; arrastrarla fuera la quita) o tocar una ficha y tocar el hueco (para 1.º y 2.º y para quien no arrastra bien). Las fichas fijas no se mueven. «¡Empuja!» se enciende y late cuando todos los huecos libres están llenos.
+- **El empujón**: el personaje empuja la primera ficha; cae una cada 450 ms (650 en 1.º y 2.º), cada una con una nota más alta que la anterior, y entre las dos caídas aparece la frase de unión. Las fichas caídas quedan fijas.
+  - **Primera ficha mal puesta**: la anterior la golpea, se tambalea y **se queda en pie**; la cadena se para. Las de detrás no se comprueban ni se delatan. El personaje se pone triste 1 s y la ficha mal puesta vuelve a la bandeja.
+  - **Intrusa en la mesa**: al golpearla, sale despedida de lado, se tacha y sale de la bandeja con su porqué («La condensación pasa al enfriar, no al calentar»).
+  - El siguiente empujón sigue desde la última ficha caída.
+- **Estrellas de cada cadena**: completa al primer empujón, 3; al segundo, 2; al tercero o más, 1. Sin completar: 1 si cayó la mitad o más; si no, 0. **«¡Primero!»** +1 al equipo que la completa antes, solo si lo hace en uno o dos empujones (empujar a lo loco no compensa). **Ficha dorada**: una por cadena, escondida en la misma posición para los dos; al caer bien, +1.
+- **La Gran cadena** (la última): una ficha más (en 1.º y 2.º, no: allí lleva 4), el reloj un 30 % más rápido y las estrellas dobles.
+- **Tiempos muertos**: quien acaba antes ve su cadena caída iluminada con todas las frases (leerlas es repaso); al otro le queda lo que tenga de arena.
+- **Repaso de la cadena**, al acabar los dos: las dos cadenas completas, lado a lado, con sus frases, para que el docente las lea. «Seguir» y «Cambia quien toca».
+- **Final**: las dos cadenas vuelven a caer a la vez, cada ficha suma su estrella en el marcador con un sonido, así que el resultado se ve llegar; el ganador toca la campana.
+- **Desempate**: hasta 2 cadenas, siempre con el mismo proceso para los dos, bandejas barajadas.
+- **Duración**: de 5 a 7 minutos con 4 cadenas.
+
+### La respuesta que enseña (sin regalar la solución)
+
+- **Primer fallo en un sitio**: la **pista causal** del paso que falta, escrita a mano en el banco («Después de evaporarse, el vapor sube y se enfría»). Hay que reconocer qué ficha encaja con esa causa.
+- **Segundo fallo en el mismo sitio**: la ficha buena se mueve en la bandeja. En Historia, todas las fichas que quedan enseñan su siglo.
+- **En 1.º y 2.º**, la pista es visual desde el primer fallo (la ficha buena se mueve) y, con voz, se lee.
+- **En Historia**, cada fecha aparece en su ficha al caer: se construye la línea del tiempo.
+
+### Personajes
+
+Espera junto a la primera ficha (`quieto`), la empuja (su saltito de código), corre junto a la cadena mientras cae (`carrera`), `triste` donde se para, `celebra` en la campana.
+
+### Controles
+
+- **Táctil**: fichas de 56 px o más (44 en el móvil).
+- **Teclado** (mapa común): rojo, A/D eligen ficha de la bandeja, S coloca en el primer hueco libre, Q quita la última, W empuja; azul, ←/→, ↓, O, ↑.
+- El docente: pausa (también para la arena) y terminar cadena.
+
+### Que nadie copie
+
+Cada equipo recibe un proceso distinto de la misma familia, con la misma longitud, las mismas intrusas y la misma dificultad (rojo, la metamorfosis de la rana; azul, la de la mariposa). Con «Mismo proceso para los dos», el mismo con las bandejas barajadas por separado.
+
+### Toda la clase
+
+Una sola mesa grande, el reloj un 50 % más lento; la clase discute el orden y el docente coloca.
+
+### Aspecto
+
+Primaria: el suelo de una sala de juegos con fichas de madera gigantes de colores con el dibujo en la cara, y la campana al final. ESO: una línea del tiempo sobria, fichas como placas grises con texto (7 palabras como mucho), frases de unión en letra clara y fechas en dorado.
+
+### Contenido
+
+**Modelo** (`lib/juegos/bancos/ciencias/cadenas-<tramo>.ts`): `{ id, familia, tema: 'natural' | 'social', dificultad: 1..3, ciclo, pregunta, pasos: [{ texto, imagen?, fecha? }], uniones: string[], pistas: string[], intrusas: [{ texto, porque }] }`, con N − 1 uniones y N − 1 pistas. **Las cadenas tienen que ser lineales**: lo que no lo es se recorta a un tramo lineal y la pregunta lo dice (el ciclo del agua sin la infiltración, la circulación desde el ventrículo izquierdo). **Pruebas**: uniones y pistas N − 1; fechas en orden creciente (antes de Cristo, negativas); cada familia con 2 o más cadenas de la misma longitud, intrusas y dificultad; intrusas que no repiten texto con ningún paso; frases de 15 palabras o menos; desde 5.º, al menos 1 intrusa; en los ciclos, primer paso fijo.
+
+(| = ficha; intrusa entre paréntesis.)
+
+- **1.º y 2.º de Primaria** (3 o 4 fichas, sin intrusas, todo con dibujos): semilla | brote | planta con flor | árbol con fruto (`nat-germinacion`, `nat-flor`, `nat-frutal`); huevo | pollito | gallina (`com-huevo`, `ani-gallina`); huevo | oruga | crisálida | mariposa (`ani-mariposa`); amanecer | mediodía | noche (`tie-amanecer`, `nat-sol`, `tie-noche`); primavera (fija) | verano | otoño | invierno (`est-*`); trigo | harina | pan (`com-pan`); vaca | leche | queso (`ani-vaca`, `com-queso`); bebé | niño | adulto | persona mayor (`per-nino`, `per-abuelo`); pasta en el cepillo | cepillarse | enjuagarse (`cue-dientes`).
+- **3.º y 4.º** (4 o 5 fichas, sin intrusas): evaporación (fija) | condensación en nubes | precipitación | el agua vuelve al mar por los ríos; huevos | renacuajo | renacuajo con patas | rana; hierba | conejo | zorro (y de la misma familia: alga | pez pequeño | atún | tiburón); trigo (agricultora, primario) | harina (fábrica, secundario) | pan (obrador) | tienda (terciario); Prehistoria | Edad Antigua | Edad Media | Edad Moderna | Edad Contemporánea (`his-mamut`, `his-romano`, `his-castillo`, `his-carabela`, `his-locomotora`); nacimiento | curso alto | curso medio | curso bajo | desembocadura; semilla | raíz | tallo y hojas | flor | fruto; botella al contenedor amarillo | camión de recogida | planta de reciclaje | plástico nuevo.
+- **5.º y 6.º** (5 o 6 fichas, 1 intrusa): boca | esófago | estómago | intestino delgado | intestino grueso (tráquea); nariz | faringe | laringe | tráquea | bronquios | pulmones (esófago); ventrículo izquierdo (fija) | aorta | órganos del cuerpo | venas cavas | aurícula derecha | ventrículo derecho (estómago); luna nueva (fija) | cuarto creciente | luna llena | cuarto menguante, dibujadas por código (eclipse); polinización | fecundación | semilla y fruto | dispersión | germinación (fotosíntesis); captación en el embalse | decantación | filtración | desinfección | distribución al grifo (depuración del agua usada); Hispania romana | reino visigodo | al-Ándalus (711) | Reyes Católicos (1492) | Constitución (1978) (pirámides de Egipto); observación | pregunta | hipótesis | experimento | conclusión (opinión).
+- **1.º y 2.º de ESO** (5 a 7 fichas, 1 o 2 intrusas): átomo | molécula | célula | tejido | órgano | aparato | organismo (mineral); meteorización | erosión | transporte | sedimentación | compactación y cementación | roca sedimentaria (fusión del magma); hielo a −10 °C | fusión a 0 °C | agua líquida | ebullición a 100 °C | vapor (condensación); Paleolítico | Neolítico | Edad del Cobre | Edad del Bronce | Edad del Hierro (Imperio romano); fundación de Roma (753 a. C.) | República (509 a. C.) | Imperio (27 a. C.) | caída del Imperio de Occidente (476) (Neolítico); llegada de los musulmanes (711) | califato de Córdoba (929) | Navas de Tolosa (1212) | toma de Granada (1492) (batalla de Trafalgar); individuo | población | comunidad | ecosistema | biosfera (tejido); **el magma se acumula en la cámara magmática | asciende por la chimenea | sale por el cráter | se derrama la lava y caen las cenizas** (placa transformante).
+- **3.º y 4.º de ESO** (6 o 7 fichas, 2 intrusas): ADN en el núcleo | transcripción | ARN mensajero al citoplasma | ribosoma | traducción | proteína (replicación, meiosis); profase | metafase | anafase | telofase | citocinesis (sobrecruzamiento, fecundación); receptor | neurona sensitiva | médula espinal | neurona motora | músculo efector (hormona, hipotálamo); combustible que arde | caldera | vapor de agua | turbina | alternador | transformador | red eléctrica (placa solar, batería); Precámbrico | Paleozoico | Mesozoico | Cenozoico (Neolítico, Edad Media); roca desnuda | líquenes | musgos | hierbas | arbustos | bosque (incendio, tala); Guerra de la Independencia (1808) | Constitución de Cádiz (1812) | Primera República (1873) | Segunda República (1931) | Guerra Civil (1936) | Constitución (1978) (Revolución rusa, unificación de Italia); Estados Generales (mayo de 1789) | toma de la Bastilla (julio de 1789) | Declaración de los Derechos del Hombre (agosto de 1789) | República (1792) | el Terror (1793) | golpe de Napoleón (1799) (Congreso de Viena, Restauración).
+
+**Tamaño**: para publicar, 12 cadenas por tramo en 6 parejas de 3 familias o más, mezclando Naturaleza e Historia y sociedad (unas 60 cadenas, 300 fichas y 240 frases de unión y pistas). Objetivo, 30 por tramo. Lógica en `lib/juegos/domino.ts` (con `tick` para la arena).
+
+### Huecos de imagen (`public/juegos/domino/`)
+
+`portada.webp` (1600 x 900); fondos de Primaria (sala de juegos) y de ESO (línea del tiempo), ancho y alto; `ficha.webp` y `ficha-dorada.webp` (de pie, cara al frente, 192 x 320, transparente, el código pone el dibujo o el texto encima); `campana.webp` (256 x 256, transparente). Los pasos que no están en el catálogo van en `public/juegos/ciencias/` (384 x 384, transparente): semilla, brote, pollito, oruga, crisálida, renacuajo, renacuajo con patas, bebé, trigo, harina, leche, nube cargada, curso alto, curso bajo, desembocadura, contenedor amarillo, camión de recogida, roca sedimentaria, cráter, turbina y alternador. Las lunas y los órganos sin dibujo, con código o con `cue-*`.
+
+### Accesibilidad y riesgos
+
+Reducir movimiento: sin caídas; las fichas se iluminan u oscurecen en orden y la arena baja a escalones, con una barra. Las fichas caídas bien llevan además una marca ✓; la que se queda en pie, una onda. La mesa es una lista ordenada («Hueco 3 de 5, vacío»). Riesgos: emparejar por familia no garantiza la misma dificultad (por eso existe «Mismo proceso para los dos»); los libros de texto varían (la Edad de los Metales, las fases del método científico, la potabilización), así que un docente revisa el banco.
+
+---
+
+## 11. Matemáticas: crítica de los dos juegos hechos y mejoras priorizadas
+
+Leídos `docs/PIZARRA.md` («Tirar de la cuerda»), `docs/JUEGOS.md` («La recta numérica»), `lib/juegos/cuerda.ts`, `lib/juegos/recta.ts` y sus pantallas. Los dos están muy bien hechos por dentro (multitoque de verdad, preguntas emparejadas por forma, rangos curriculares cuidados, accesibles). Lo que les falta es lo que pide ahora el dueño: **que sean divertidos de jugar y que el error enseñe**.
+
+### 11.1. «Tirar de la cuerda»: ¿es divertido?
+
+Lo bueno: la cuerda se ve moverse, el ritmo es alto, la música y los robots tienen gracia, y los dos equipos juegan a la vez sin esperar.
+
+Lo que falla:
+- **Es una carrera del dedo más rápido.** Un alumno rápido teclea y los demás miran. La partida a 5 puntos de ventaja puede acabar en 40 s, y un equipo flojo no tiene ni un momento de esperanza: no hay remontada.
+- **El fallo enseña el resultado, no el cálculo.** «7 + 9 = 16» en rojo dice qué, no cómo. El cálculo mental es estrategias (descomponer, compensar, dobles, tablas vecinas), y el juego no enseña ninguna.
+- **No hay decisiones.** Todo es responder; no se elige nada.
+- **Al final no queda nada para comentar**: no hay repaso de lo fallado, aunque el reductor ya guarda la pregunta fallada (`ultima.fallada`).
+
+### 11.2. «La recta numérica»: ¿es divertida?
+
+Lo bueno: la revelación simultánea con la estrella que cae y la regla que mide es un gran momento; esconder el marcador al fijarlo es justo; el personaje que corre al marcador da vida.
+
+Lo que falla:
+- **En 1.º y 2.º no se estima: se busca la etiqueta.** Con la recta del 0 al 10 o del 0 al 20, todas las marcas llevan su número (`conNumero` las numera todas si hay 21 o menos) y el imán lleva al entero: encontrar el 7 es leer el 7. El saber (estimar, situar entre referencias) no está en la mecánica.
+- **La ronda es todo o nada.** Quedar a 0,1 del rival vale lo mismo que quedar a 9: un punto para el más cercano. No premia la precisión propia, y con un rival muy bueno un equipo puede no puntuar nunca.
+- **La revelación no explica.** Se ve la distancia, pero no cómo se podía haber estimado («730 está pasada la mitad, más cerca de 750»).
+- **En horizontal se ve el arrastre del otro** (lo admite el propio documento): con el mismo número para los dos, se puede copiar mientras el otro arrastra.
+- **Sin remontada** y sin repaso al final.
+
+### 11.3. Mejoras que valen la pena, por orden
+
+Las marcadas con ★ son baratas (horas, no días) y se pueden hacer en la tanda 0, junto a las piezas comunes.
+
+| # | Juego | Mejora | Por qué | Coste |
+|---|---|---|---|---|
+| 1 ★ | Recta | **En 1.º y 2.º, numerar solo las referencias** (0, 5, 10, 15, 20) y dejar las demás marcas sin número; el imán se mantiene. Opción «Todas las marcas con número» en los ajustes, apagada. | Sin esto el juego no trabaja la estimación en el tramo donde más falta hace. | Muy bajo |
+| 2 ★ | Las dos | **«Repaso» al final** (la pieza común): en la cuerda, las 5 preguntas falladas de cada equipo con su resultado; en la recta, las 3 rondas en que cada equipo quedó más lejos, con la referencia que ayudaba. | El momento de comentar con la clase lo que costó. La cuerda ya guarda la fallada. | Bajo |
+| 3 | Cuerda | **Tras un fallo, la estrategia, no solo el resultado**: el código la deriva de la pregunta y la enseña los mismos 1,2 s (que pasan a 2 s). Suma: «7 + 9 = 7 + 10 − 1 = 16» (compensar), «8 + 7 = 8 + 2 + 5» (completar la decena), «6 + 7 = 6 + 6 + 1» (dobles). Resta: «23 − 8 = 23 − 10 + 2». Tablas: «7 × 8 = 7 × 7 + 7». División: «42 : 6 → 6 × ? = 42». ESO: «−5 + 3 · (−2): primero el producto», «25 % = la cuarta parte», «(−2)⁴ = 16 y −2⁴ = −16». Unas 15 plantillas probadas. | Es la diferencia entre un juego de velocidad y uno de cálculo mental. | Medio |
+| 4 | Recta | **Puntos por precisión, además del punto de la ronda**: cada equipo suma por lo cerca que queda en proporción a la recta (Diana, ≤ 1 %: 3; ≤ 5 %: 2; ≤ 10 %: 1) y el más cercano, +1. | Los dos pueden puntuar, la precisión propia importa («¡a un 4 %!») y nadie se queda a cero toda la partida. Cambia las reglas: decisión del dueño. | Bajo |
+| 5 | Recta | **Al revelar, la referencia que ayudaba**: la regla dibuja en fantasma la mitad (y los cuartos en las rectas largas) y una frase del código: «La mitad de 0 a 1000 es 500: 730 está pasada la mitad, cerca de 750». | Enseña la estrategia de estimar con referencias, que es el saber. | Medio |
+| 6 | Cuerda | **Relevos dentro del equipo**: ajuste «Jugadores por equipo» (1, 2, 3 o 4). Un chip de color sobre el teclado dice a quién le toca («Jugador 2») y cambia con cada respuesta. | Participa toda la fila, no el más rápido. Es lo que más cambia el clima de clase. | Bajo |
+| 7 | Cuerda | **«Último tirón»**: la partida puede ser por tiempo (2 o 3 min, además de 3, 5 o 7 puntos) y, en los últimos 20 s, cada acierto tira doble, con cartel y música más rápida. | Hoy no hay remontada posible; así la hay, y las partidas duran lo que una clase necesita. | Medio |
+| 8 | Recta | **Números distintos del mismo molde en horizontal** (como la cuerda): en la vista de dos mitades, cada equipo su número; cara a cara, el mismo. | Quita la copia mientras se arrastra. La cercanía ya se mide en proporción, así que sigue siendo justo. | Medio |
+| 9 | Recta | **Ronda al revés** cada tres: el código clava una aguja y cada equipo escribe el número con el teclado de la cuerda; gana quien más se acerca. | Leer la recta es la otra mitad del saber y rompe la monotonía. Reutiliza el teclado. | Medio |
+| 10 | Las dos | **Ronda dorada**: la última ronda de la recta y el último punto de la cuerda valen doble. | Remontada sencilla, igual que en los demás juegos. | Bajo |
+| 11 | Cuerda | **Racha**: 3 aciertos seguidos dan un «¡Tirón!» que mueve la cuerda dos pasos y el robot hace un tirón fuerte. | Más emoción. Va detrás del 7 porque, sin él, la racha ayuda al que ya va ganando. | Bajo |
+
+Lo que **no** conviene tocar: el emparejamiento de preguntas por forma (está muy bien resuelto y es el modelo de los demás), los rangos que fijó el dueño y fijar con «¡Aquí!» en vez de al soltar.
+
+---
+
+## 12. Orden de construcción y piezas comunes que hay que sacar antes
+
+### 12.1. Tanda 0: piezas comunes (antes de ningún juego nuevo)
+
+Hoy la cuerda y la recta resuelven cada una a su manera las mitades, el final y los ajustes. Con ocho juegos más, eso se multiplicaría por ocho. Hay que sacar primero:
+
+| Pieza | Qué hace | La usan |
+|---|---|---|
+| `components/juegos/DosEquipos.tsx` | Las dos mitades o las tres columnas, el giro del azul cara a cara, la región `aria-live` de cada equipo, el botón de vista (con `vistaPara` y `vistasPosibles`, que pasan de `cuerda.ts` a `lib/juegos/vista.ts`) y el centro para los controles del docente | Los diez |
+| `components/juegos/FinDePartida.tsx` y `Repaso.tsx` | Trofeo, personajes, confeti, resultado, «Repaso» y los tres botones con `ESPERA_FIN` | Los diez |
+| `components/juegos/AjustesJuego.tsx` y `lib/juegos/ajustes.ts` | El esqueleto de los ajustes (tramo, foco, duración, opciones propias, dislexia y voz), guardar y leer `aulapro_<id>` y volver a «Mezcla» lo que ya no existe | Los diez (la cuerda y la recta, cuando se toquen) |
+| `components/juegos/CuentaAtras.tsx` | 3, 2, 1, ¡ya! | Los diez |
+| `lib/juegos/bancos.ts` | El motor de bancos: elegir por tramo y foco, emparejar por `firma` para los dos equipos (generaliza `moldes` y `textos` de la cuerda), no repetir las últimas N, los vistos en el dispositivo y «Revancha con las difíciles» | Los ocho nuevos |
+| `lib/juegos/dibujos.ts` | El diccionario de dibujos trilingüe sobre el catálogo: por id, castellano (con sílabas), valenciano AVL (género, inicio, formas aceptadas) e inglés (con marca de ambiguo). Prueba: cada id existe en `public/ilustraciones/` | Saltasílabas, tren, Caça, Encaixa, Monstruos, Avión, Cajón |
+| `lib/juegos/voz.ts` | Lectura en voz alta opcional por idioma, con la detección de la voz | Los ocho nuevos |
+| `hooks/useBucle.ts` | Un solo `requestAnimationFrame` que manda `{ tipo: 'tick', ahora }` al reductor, se para con la pausa y con la pestaña oculta | Saltasílabas, Encaixa, Monstruos, Avión, Cajón, Dominó |
+| `hooks/useArrastre.ts` | Arrastrar con `setPointerCapture` por elemento, limitado a la mitad de su equipo (o a toda la pantalla en una zona compartida), con un movimiento por fotograma (lo de la recta) | Tren, Encaixa, Cajón, Dominó, Avión |
+| `efectos.ts`, ampliado | acierto, fallo, tambor, salpicadura, ñam, escupir, pop, campana, silbato, cartel de turbo | Los ocho nuevos |
+| `estilos/juegos.css`, ampliado | Colores y formas de equipo, tema ESO sobrio, tamaños mínimos, `reducir movimiento` | Los diez |
+
+En la misma tanda, las mejoras ★ de matemáticas (numerar solo las referencias en la recta de 1.º y 2.º y el «Repaso» de los dos juegos): sirven para probar `Repaso.tsx` y `FinDePartida.tsx` con juegos que ya existen.
+
+### 12.2. Tandas de juegos
+
+Criterio: primero lo que más va a gustar en Primaria y lo que menos contenido escrito a mano necesita (el contenido revisado es el cuello de botella); después lo que pide bancos grandes.
+
+**Tanda 1: tres juegos muy visuales, casi sin texto en 1.º y 2.º**
+1. **Monstruos glotones** (inglés). El de más gancho para 6 a 9 años; 1.º y 2.º sale del diccionario de dibujos y 3.º y 4.º son cuatro menús. Estrena `dibujos.ts` (inglés) y `useBucle`.
+2. **¡Al cajón!** (ciencias). Mismo público, contenido por rasgos (pocas frases por muchos ejemplares). Estrena `useArrastre`.
+3. **Saltasílabas** (castellano), de 1.º a 6.º de Primaria. El código calcula casi todo (`silabas.ts`); el banco son listas de palabras. Las frases de ESO, en la tanda 3.
+
+**Tanda 2: tres juegos de construir o de competir**
+4. **Efecto dominó** (ciencias). Reutiliza `useArrastre` y los ejemplares de la tanda 1; el banco de cadenas es pequeño (12 por tramo para publicar).
+5. **Encaixa!** (valenciano), de 1.º a 4.º de Primaria (artículos, contracciones y dígrafs, generados por reglas desde `dibujos.ts` y `noms.ts`). Los pronombres, en la tanda 3. Es el más delicado de multitoque: conviene probarlo en una pantalla digital real antes de seguir.
+6. **El avión de las frases** (inglés), de 1.º a 6.º de Primaria (1.º y 2.º por plantillas).
+
+**Tanda 3: los dos juegos de bancos grandes y el ESO que falta**
+7. **El tren de las frases** (castellano), Primaria primero y ESO después (lo más caro de revisar).
+8. **Caça l'error** (valenciano): 640 lotes escritos a mano que tiene que revisar un docente de valenciano antes de publicarse.
+9. El ESO de la tanda 1 y 2: frases de Saltasílabas, pronombres de Encaixa, frases de ESO del avión.
+
+Mientras tanto, las demás mejoras de matemáticas (3 a 11) se pueden ir intercalando: son independientes.
+
+### 12.3. Qué se publica de cada juego
+
+Un juego se publica con los tramos cuyo banco ya está revisado; los demás salen en sus ajustes y en la galería como «Próximamente en este tramo», sin poderse elegir (decisión del dueño, apartado 13). Así la tanda 1 llega a Primaria sin esperar a ESO.
+
+---
+
+## 13. Lo que tiene que decidir el dueño
+
+Seis cosas, por orden de urgencia (las tres primeras hacen falta antes de la tanda 1):
+
+1. **¿Se publica un juego por tramos?** Propuesta: sí, cada juego sale con los tramos que tengan el banco revisado y los demás como «Próximamente en este tramo». Si no, la tanda 1 tarda lo que tarde el ESO.
+2. **¿Quién revisa los bancos?** Hace falta, antes de publicar cada uno: un maestro o una maestra de Lengua (Saltasílabas y tren), un docente de valenciano contra el DNV y la GNV de la AVL (Caça l'error y Encaixa), un docente de inglés (Monstruos y Avión) y uno de Ciencias (Cajón y Dominó). Lo que el código puede comprobar lo comprueban las pruebas; lo normativo, solo una persona.
+3. **Inglés británico** (on holiday, at the weekend, apologise, jumper, lorry). Propuesta: sí, es el que siguen la mayoría de libros de texto en España.
+4. **Lengua del contenido de Ciencias.** Propuesta: castellano al principio, con el campo `va` preparado para una segunda redacción en valenciano (que es el doble de trabajo y de revisión).
+5. **Los riesgos de las apuestas.** Propuesta, de partida: en Saltasílabas, el Turbo fallado resta una orilla solo en ESO; en Caça l'error, sin apuesta en 1.º y 2.º; en «¡Al cajón!», el Desafío encendido desde 3.º y apagable. Las tres se pueden cambiar en los ajustes.
+6. **Las dos mejoras de matemáticas que cambian reglas**: puntos por precisión en la recta (mejora 4) y «Último tirón» con partida por tiempo en la cuerda (mejora 7). Las demás no cambian las reglas y se pueden hacer sin preguntar.
+
+Y una confirmación: **los menús de pronunciación de -ed en inglés solo salen si el navegador tiene voz inglesa** (sin voz, sería aprender una regla escrita sobre sonidos, que no es lo que se busca).
+
+---
+
+## 14. Anexo: errores de contenido corregidos en las propuestas
+
+| Juego | Lo que decía | Lo corregido |
+|---|---|---|
+| Saltasílabas | «dímelo», sobresdrújula | Es esdrújula (dí-me-lo). Sobresdrújulas: «cómetelo», «dígaselo». |
+| Saltasílabas | «Aun así, aún no ha llegado» sin la tilde de «así» | «así» es aguda acabada en vocal: lleva tilde. |
+| Tren | «Hoy los delfines saltan en el río» | «en el mar», para que el dibujo y lo que se sabe a los 8 años coincidan. |
+| Caça l'error | «La senyal» → «El senyal» como error seguro | Sale del banco hasta revisarlo con el DNV; en su lugar, «el suor» → «la suor» y «la costum» → «el costum». |
+| Caça l'error | «despedir-me» → «acomiadar-me» | Sale (el DNV recoge «despedir»); en su lugar, «adiós» → «adeu». |
+| Caça l'error | «en casa» → «a casa» y «les postres» como correcta | Salen hasta revisarlos; en su lugar, «Demà eixirem d'excursió a la muntanya» (correcta). |
+| Caça l'error | Distractor «CA·GOS» | «ca» es correcta en el DNV y la notación confundía: distractores «GÒS», «GOSS». |
+| Encaixa! | «vos hi» como distractor de «us hi» | La AVL acepta «vos» como pronombre débil en valenciano: valen los dos. |
+| Encaixa! | «ho és?» como distractor | Se cambia por «l'». |
+| Encaixa! | Modo «Síl·labes» en 1.º y 2.º | Repetía Saltasílabas: pasa a «Dígrafs» (ll, ny, ix, tx). |
+| Cruza el río (ahora Dominó) | Erupción: «el magma asciende \| cámara magmática \| chimenea…» | El magma se acumula en la cámara magmática antes de ascender por la chimenea: cámara \| chimenea \| cráter \| lava y cenizas. |
