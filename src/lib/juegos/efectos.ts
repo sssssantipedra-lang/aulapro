@@ -81,6 +81,32 @@ export function sonarEfecto(e: Efecto, silencio: boolean): void {
   } catch { /* sin audio */ }
 }
 
+/** La escala de las fichas que caen en «Efecto dominó» (1-12-2026): cada una suena una nota más aguda. */
+export const ESCALA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+
+/** La nota `k` de la escala, corta, con un golpe de madera; se calla con el altavoz del juego como los efectos. */
+export function sonarNota(k: number, silencio: boolean): void {
+  if (silencio || typeof AudioContext === 'undefined') return;
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+    const t = ctx.currentTime;
+    const hz = ESCALA[Math.max(0, Math.min(ESCALA.length - 1, k))];
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(hz, t);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.13, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    osc.start(t);
+    osc.stop(t + 0.3);
+    ruido(ctx, { dura: 0.04, filtro: 'bandpass', hz: 1800, vol: 0.07 }, t);
+  } catch { /* sin audio */ }
+}
+
 /** Un golpe de ruido blanco filtrado: el agua que salpica, escupir, el parche del tambor. */
 function ruido(c: AudioContext, r: Ruido, t: number): void {
   const n = Math.max(1, Math.floor(c.sampleRate * r.dura));

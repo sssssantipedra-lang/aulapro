@@ -50,8 +50,11 @@ describe('la galería', () => {
     fireEvent.click(filtro.getByRole('radio', { name: 'Inglés' }));
     expect(screen.queryByRole('button', { name: /Tirar de la cuerda/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Monstruos glotones/ })).toBeTruthy();
-    expect(screen.getAllByText('Próximamente')).toHaveLength(1);
-    expect(screen.getByText('Un juego nuevo de esta área, para todos los cursos.')).toBeTruthy();
+    // Con sus dos juegos (desde «El avión de las frases», 1-12-2026), inglés ya no tiene hueco «Próximamente»
+    const faltanIngles = JUEGOS.filter(j => j.area === 'ingles').length < POR_AREA;
+    expect(screen.queryAllByText('Próximamente')).toHaveLength(faltanIngles ? 1 : 0);
+    if (faltanIngles) expect(screen.getByText('Un juego nuevo de esta área, para todos los cursos.')).toBeTruthy();
+    else expect(screen.getByRole('button', { name: /El avión de las frases/ })).toBeTruthy();
     // El filtro se recuerda en el dispositivo
     expect(localStorage.getItem('aulapro_juegos_area')).toBe('ingles');
   });

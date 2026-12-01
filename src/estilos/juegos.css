@@ -522,3 +522,29 @@
 .jg-salta-m { position:absolute; left:34%; bottom:52%; height:42%; display:flex; transform:rotate(-10deg); transition:transform .25s; }
 .jg-card:not(.pronto):hover .jg-salta-m { transform:rotate(-10deg) translateY(-6%); }
 @media (prefers-reduced-motion: reduce) { .jg-salta-m { transition:none; } }
+/* «Encaixa!» en la galería: la cinta de la fábrica con tres piezas (sus estilos de juego, en encaixa.css) */
+.jg-encaixa { position:absolute; inset:0; background:linear-gradient(transparent 72%, #78716c 72%), repeating-linear-gradient(0deg, transparent 0 16px, rgba(124,45,18,.3) 16px 18px), linear-gradient(#fed7aa, #fdba74); }
+.jg-encaixa-cinta { position:absolute; left:6%; right:6%; top:26%; height:34%; display:flex; align-items:center; justify-content:space-around; border-radius:10px; background:#374151; border:3px solid #1f2937; }
+.jg-encaixa-p { display:flex; align-items:center; justify-content:center; min-width:22%; height:66%; border-radius:8px; background:linear-gradient(#fffbeb, #fde68a); border:2px solid #92400e; color:#1c1917; font-weight:900; font-size:clamp(13px, 3.6vw, 22px); box-shadow:0 3px 0 #78350f; }
+.jg-encaixa-p.or { background:linear-gradient(#fef9c3, #facc15); border-color:#a16207; }
+.jg-encaixa-m { position:absolute; left:8%; bottom:2%; height:38%; display:flex; }
+
+/* La portada de código de «Efecto dominó» en la galería (la del juego, en estilos/domino.css) */
+.jg-domino { position:absolute; inset:0; background:linear-gradient(#fde7c7 0 60%, #e9a35b 60%, #c2782f); }
+.jg-domino-f { position:absolute; bottom:22%; left:calc(24% + var(--k) * 13%); width:10%; aspect-ratio:1 / 1.7; display:flex; align-items:flex-start; justify-content:center; padding-top:12%; border-radius:6px;
+  background:hsl(calc(var(--k) * 60) 80% 62%); box-shadow:inset 0 0 0 2px rgba(255,255,255,.5), 0 3px 0 rgba(0,0,0,.25); transform-origin:100% 100%; }
+.jg-domino-f img { width:86%; }
+.jg-domino-f.f0 { transform:rotate(64deg); } .jg-domino-f.f1 { transform:rotate(64deg); } .jg-domino-f.f2 { transform:rotate(30deg); }
+.jg-domino-pj { position:absolute; left:4%; bottom:20%; height:40%; display:flex; }
+
+/* La portada de código de «El avión de las frases» (el resto de sus estilos se carga con el juego, `avion.css`) */
+.jg-avion { position:absolute; inset:0; background:linear-gradient(#38bdf8, #bae6fd 70%, #4ade80 70%, #16a34a); }
+.jg-avion-g { position:absolute; top:10%; display:flex; align-items:center; justify-content:center; width:22%; aspect-ratio:1.15; border-radius:50% / 46%; font-size:clamp(11px, 1.6vw, 16px); font-weight:900; color:#0f172a; background:radial-gradient(circle at 30% 26%, rgba(255,255,255,.75), transparent 32%), var(--g-c, #f87171); box-shadow:inset -3px -4px 0 rgba(0,0,0,.12); }
+.jg-avion-g::after { content:''; position:absolute; top:100%; left:50%; width:2px; height:28%; background:rgba(51,65,85,.55); }
+.jg-avion-g.g0 { left:8%; --g-c:#f87171; } .jg-avion-g.g1 { left:39%; top:20%; --g-c:#fbbf24; } .jg-avion-g.g2 { left:70%; top:6%; --g-c:#4ade80; }
+.jg-avion-a { --av-w:42%; position:absolute; left:28%; bottom:14%; width:var(--av-w); aspect-ratio:2; }
+.jg-avion-a .av-avioneta { position:absolute; inset:0; display:block; }
+.jg-avion-a .av-avioneta-svg, .jg-avion-a .av-avioneta-img { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.jg-avion-a .av-piloto { position:absolute; left:43%; top:-6%; height:66%; width:26%; display:flex; justify-content:center; }
+.jg-card:not(.pronto):hover .jg-avion-a { transform:translate(4%, -6%) rotate(-4deg); }
+.jg-avion-a { transition:transform .25s; }

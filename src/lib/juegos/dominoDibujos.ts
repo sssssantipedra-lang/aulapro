@@ -26,3 +26,17 @@ export function huecoDePaso(p: { imagen?: string; hueco?: string }): string | nu
   if (p.imagen?.startsWith('svg:')) return p.imagen.slice(4);
   return null;
 }
+
+/**
+ * Dónde va cada hueco en la mesa (fila y columna de la rejilla): una fila, con una columna libre al principio para el
+ * personaje y la campana al final; o dos en zigzag, la segunda de derecha a izquierda, con la campana al final de ella.
+ */
+export function colocacion(n: number, filas: 1 | 2): { columnas: number; hueco: (k: number) => { fila: number; col: number; vuelta: boolean }; meta: { fila: number; col: number } } {
+  if (filas === 1) return { columnas: n + 2, hueco: k => ({ fila: 1, col: k + 2, vuelta: false }), meta: { fila: 1, col: n + 2 } };
+  const cols = Math.ceil(n / 2);
+  return {
+    columnas: cols + 1,
+    hueco: k => (k < cols ? { fila: 1, col: k + 2, vuelta: false } : { fila: 2, col: cols + 1 - (k - cols), vuelta: true }),
+    meta: { fila: 2, col: 2 * cols + 1 - n },
+  };
+}

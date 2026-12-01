@@ -60,16 +60,36 @@ export const JUEGOS: readonly Juego[] = [
     cargar: () => import('../../components/juegos/Saltasilabas'),
   },
   {
+    id: 'encaixa', area: 'valenciano', nombre: 'Encaixa!',
+    descripcion: 'Por el centro pasa una cinta con piezas (el, la, l’, al, de l’…): cada equipo arrastra la que encaja en sus encargos antes que el otro.',
+    tramos: ['p12', 'p34'], color: '#10b981',
+    cargar: () => import('../../components/juegos/Encaixa'),
+  },
+  {
     id: 'monstruos', area: 'ingles', nombre: 'Monstruos glotones',
     descripcion: 'Cada monstruo tiene un antojo en inglés: poned en su plato todo lo que le gusta y nada más. Lo que no, lo escupe.',
     tramos: TODOS, color: '#7c3aed',
     cargar: () => import('../../components/juegos/MonstruosGlotones'),
   },
   {
+    id: 'avion', area: 'ingles', nombre: 'El avión de las frases',
+    descripcion: 'Pilotad la avioneta y coged los globos con palabras en el orden de la frase. Lo colgado ya no se quita: pensad antes de despegar.',
+    // 1.º a 6.º de Primaria (lib/juegos/avionAjustes.ts, `TRAMOS_AVION`); ESO, en la tanda 3
+    tramos: ['p12', 'p34', 'p56'], color: '#0284c7',
+    cargar: () => import('../../components/juegos/ElAvionDeLasFrases'),
+  },
+  {
     id: 'cajon', area: 'ciencias', nombre: '¡Al cajón!',
     descripcion: 'Caen tarjetas en paracaídas y cada equipo las manda a su caja. En la tercera ronda cambia la regla con las mismas tarjetas.',
     tramos: TODOS, color: '#8b5cf6',
     cargar: () => import('../../components/juegos/AlCajon'),
+  },
+  {
+    id: 'domino', area: 'ciencias', nombre: 'Efecto dominó',
+    descripcion: 'Cada paso de un proceso o de una época es una ficha: ponedlas en orden y empujad. Si una falla, la cadena se para ahí.',
+    // Los tramos con banco suficiente (lib/juegos/dominoAjustes.ts, `TRAMOS_DOMINO`): hoy, los cinco
+    tramos: TODOS, color: '#b45309',
+    cargar: () => import('../../components/juegos/EfectoDomino'),
   },
 ];
 

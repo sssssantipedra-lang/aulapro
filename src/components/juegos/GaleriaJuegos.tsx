@@ -11,6 +11,7 @@ import { AREAS, tarjetasDeGaleria, type AreaJuego, type Juego } from '../../lib/
 import { TRAMOS } from '../../lib/juegos/tramos';
 import { eleccionDeTexto, leerEleccionGuardada, suscribirEleccion } from '../../lib/juegos/eleccion';
 import { MonstruoDibujo } from './MonstruoDibujo';
+import { Avioneta } from './AvionPiezas';
 import { Personaje } from './Personaje';
 import { useHueco } from './usoJuego';
 
@@ -66,6 +67,35 @@ function PortadaJuego({ juego }: { juego: Juego }) {
           <span key={x} className={`jg-cajon-t t${k}`}><span className="jg-cajon-p" /><img src={`ilustraciones/${x}.webp`} alt="" draggable={false} /></span>
         ))}
         <span className="jg-cajon-cajas"><span /><span /><span /></span>
+      </span>
+    );
+  }
+  if (juego.id === 'domino') {
+    // «Efecto dominó»: una fila de fichas de colores cayendo en cadena hacia la campana
+    return (
+      <span className="jg-domino" aria-hidden="true">
+        {['nat-germinacion', 'nat-flor', 'com-manzana', 'nat-frutal', 'nat-sol'].map((x, k) => (
+          <span key={x} className={`jg-domino-f f${k}`} style={{ '--k': k } as CSSProperties}><img src={`ilustraciones/${x}.webp`} alt="" draggable={false} /></span>
+        ))}
+        <span className="jg-domino-pj"><Personaje id={personajes[0]} pose="carrera" alto="100%" /></span>
+      </span>
+    );
+  }
+  if (juego.id === 'encaixa') {
+    // «Encaixa!»: la cinta de la fábrica con tres piezas y el personaje del rojo corriendo con una caja
+    return (
+      <span className="jg-encaixa" aria-hidden="true">
+        <span className="jg-encaixa-cinta">{["l'", 'al', 'ny'].map((f, k) => <span key={f} className={`jg-encaixa-p${k === 1 ? ' or' : ''}`}>{f.replace("'", '’')}</span>)}</span>
+        <span className="jg-encaixa-m"><Personaje id={personajes[0]} pose="carrera" alto="100%" /></span>
+      </span>
+    );
+  }
+  if (juego.id === 'avion') {
+    // «El avión de las frases»: tres globos con palabras y la avioneta del rojo, con su piloto y su pancarta
+    return (
+      <span className="jg-avion" aria-hidden="true">
+        {['He', 'always', 'walks'].map((w, k) => <span key={w} className={`jg-avion-g g${k}`} lang="en-GB">{w}</span>)}
+        <span className="jg-avion-a"><Avioneta equipo={0} personaje={personajes[0]} pose="quieto" reducir /></span>
       </span>
     );
   }

@@ -50,7 +50,7 @@ export const DEF_ENCAIXA: DefinicionAjustes = {
       ],
       dePartida: 'normal',
     },
-    { clave: 'cajo', titulo: 'El cajón', opciones: [{ id: true, nombre: 'Sí' }, { id: false, nombre: 'No' }], soloEn: ['p34', 'p56', 'e12', 'e34'] },
+    { clave: 'cajo', titulo: 'El cajón', opciones: [{ id: true, nombre: 'Sí@@encaixa' }, { id: false, nombre: 'No@@encaixa' }], soloEn: ['p34', 'p56', 'e12', 'e34'] },
     { clave: 'letra', titulo: 'Letra', opciones: [{ id: 'maj', nombre: 'MAYÚSCULAS' }, { id: 'min', nombre: 'minúsculas' }], soloEn: ['p12'] },
     { clave: 'modo', titulo: 'Quién juega', opciones: [{ id: 'equipos', nombre: 'Dos equipos' }, { id: 'clase', nombre: 'Toda la clase' }] },
   ],

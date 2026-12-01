@@ -207,6 +207,22 @@ export function tambaleando(m: MesaDomino, ahora: number): boolean {
   return !!c && c.para !== null && ahora >= c.inicio + (c.hasta - c.desde) * c.paso;
 }
 
+/** El texto de una ficha (paso o intrusa). */
+export const textoFicha = (c: CadenaJuego, f: number): string => (f < c.pasos.length ? c.pasos[f].texto : c.intrusas[f - c.pasos.length]?.texto ?? '');
+
+/**
+ * La pista de un fallo, en la lengua de la cadena: la intrusa con su porqué o la pista causal del paso que falta (en
+ * el primer hueco, la de `inicio` o, sin ella, la genérica que da quien llama, ya traducida).
+ */
+export function textoPista(c: CadenaJuego, hueco: number, intrusa: number | null, generica: string): string {
+  if (intrusa !== null) {
+    const x = c.intrusas[intrusa];
+    return x ? `${x.texto}: ${x.porque}` : '';
+  }
+  if (hueco === 0) return c.inicio ?? generica;
+  return c.pistas[hueco - 1] ?? '';
+}
+
 /** El siglo de una fecha, en números romanos («XV», «III a. C.»). */
 export function siglo(fecha: number, lengua: 'es' | 'va' = 'es'): string {
   const n = Math.ceil(Math.abs(fecha) / 100);

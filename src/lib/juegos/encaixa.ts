@@ -85,6 +85,8 @@ export interface Peca {
 
 export interface Encarrec {
   uid: number;
+  /** Su sitio en el taller: el encargo nuevo ocupa el del que se ha cerrado (las tarjetas no se mueven mientras se apunta). */
+  pos: number;
   item: EncarrecEncaixa;
   valor: 1 | 2;
   daurat?: boolean;
@@ -136,8 +138,11 @@ export interface PartidaEncaixa {
   items: readonly EncarrecEncaixa[];
   meta: MetaEncaixa;
   velocitat: VelocitatCinta;
-  /** La vuelta en ms con la velocidad elegida, sin acelerar. */
+  /** La vuelta en ms con la velocidad elegida, sin acelerar, con todas las bandejas del tramo (6 u 8). */
   vuelta: number;
+  /** Lo que tarda en entrar cada bandeja: la vuelta entre las bandejas del tramo. Con menos bandejas (un móvil), las
+   * piezas cruzan antes, pero entran igual de seguidas. */
+  msSafata: number;
   /** Cuántas bandejas se ven a la vez (6 u 8; menos en una pantalla pequeña). */
   safates: number;
   /** Cuántos encargos tiene a la vista cada taller. */
@@ -162,6 +167,8 @@ export interface PartidaEncaixa {
   ultimaRecarrega: number;
   fase: FaseEncaixa;
   finalDes: number | null;
+  /** Cuándo empezó la muerte súbita (el cartel). */
+  mortDes: number | null;
   ganador: IndiceEquipo[] | null;
   /** «Toda la clase»: cuándo se llegó a la meta. */
   temps: number | null;
@@ -256,12 +263,13 @@ export function nuevaPartidaEncaixa(o: OpcionsEncaixa): PartidaEncaixa {
     tramo: o.tramo, foco: o.foco, items: o.items,
     meta: solo ? { tipo: 'caixes', n: META_SOLO } : o.meta,
     velocitat: o.velocitat, vuelta: VUELTA[o.tramo] * VELOCITATS[o.velocitat],
+    msSafata: (VUELTA[o.tramo] * VELOCITATS[o.velocitat]) / (o.tramo === 'p12' ? 6 : 8),
     safates: Math.max(3, o.safates), maxEnc: o.maxEnc, cajo: o.cajo && o.tramo !== 'p12' && !solo,
     daurades: o.tramo !== 'p12' && !solo && o.items.some(x => x.daurable), solo,
     semilla: o.semilla >>> 0, reparto: nuevoReparto(o.semilla ^ 0x5bd1e995, { vistos: o.vistos, revancha: o.revancha }),
     ahora: 0, avance: Math.max(3, o.safates) - 0.5, ultimaSafata: -1, peces: [], uid: 1, n: 1, darrera: {}, ultimes: [],
     equips: [equipBuit(), equipBuit()], proximaDaurada: PRIMERA_DAURADA, dauradaFins: null, ultimaRecarrega: 0,
-    fase: 'jugant', finalDes: null, ganador: null, temps: null,
+    fase: 'jugant', finalDes: null, mortDes: null, ganador: null, temps: null,
   };
   // Los encargos de los dos equipos, y la cinta llena desde el principio
   let p = omplirEncarrecs(p0);
@@ -287,7 +295,7 @@ export function reducirEncaixa(p: PartidaEncaixa, a: AccionEncaixa): PartidaEnca
       const equips = p.equips.map(e => {
         const oberts = e.encarrecs.filter(c => !c.fet);
         if (oberts.length <= a.maxEnc) return e;
-        const fora = new Set(oberts.slice(a.maxEnc).map(c => c.uid));
+        const fora = new Set([...oberts].sort((x, y) => x.pos - y.pos).slice(a.maxEnc).map(c => c.uid));
         return { ...e, encarrecs: e.encarrecs.filter(c => !fora.has(c.uid)) };
       }) as [EquipEncaixa, EquipEncaixa];
       return { ...p, safates, maxEnc: a.maxEnc, equips };
@@ -396,10 +404,10 @@ function tick(p0: PartidaEncaixa, ahora: number): PartidaEncaixa {
   const dt = ahora - p0.ahora;
   let p: PartidaEncaixa = { ...p0, ahora };
   const parada = p.velocitat === 'parada';
-  if (!parada) p.avance = p0.avance + (dt * p.safates / p.vuelta) * acceleracio(ahora);
+  if (!parada) p.avance = p0.avance + (dt / p.msSafata) * acceleracio(ahora);
 
   // Piezas que salen de la cinta, que se han tenido demasiado en la mano o que vuelven del cajón
-  let peces: Peca[] = [];
+  const peces: Peca[] = [];
   let daurdaPerduda = false;
   for (const x of p.peces) {
     if (x.cogida !== null && ahora - x.cogida > MAX_COGIDA) {
@@ -437,7 +445,7 @@ function tick(p0: PartidaEncaixa, ahora: number): PartidaEncaixa {
   if (p.solo && ahora >= LIMIT_SOLO) return acabar(p, [0]);
   if (!p.solo && p.meta.tipo === 'temps' && p.fase === 'jugant' && ahora >= p.meta.ms) {
     const [a, b] = [p.equips[0].caixes, p.equips[1].caixes];
-    if (a === b) return { ...p, fase: 'mortSubita', n: p.n + 1 };
+    if (a === b) return { ...p, fase: 'mortSubita', mortDes: ahora, n: p.n + 1 };
     return acabar(p, [a > b ? 0 : 1]);
   }
   return p;
@@ -481,8 +489,11 @@ function nouEncarrec(p0: PartidaEncaixa, i: IndiceEquipo): PartidaEncaixa {
   const o = p.equips[i === 0 ? 1 : 0];
   const expres = !p.solo && o.caixes - e.caixes >= DIFERENCIA_EXPRES && p.ahora - e.ultimExpres >= ENTRE_EXPRES
     && !e.encarrecs.some(c => c.expres && !c.fet);
+  const usats = new Set(e.encarrecs.map(c => c.pos));
+  let pos = 0;
+  while (usats.has(pos)) pos++;
   const enc: Encarrec = {
-    uid, item, valor: expres ? 2 : 1, fallos: 0, desde: p.ahora,
+    uid, pos, item, valor: expres ? 2 : 1, fallos: 0, desde: p.ahora,
     ...(expres ? { expres: true, garantia: p.ahora + GARANTIA_EXPRES } : {}),
   };
   const equips = [...p.equips] as [EquipEncaixa, EquipEncaixa];
@@ -541,7 +552,7 @@ function novaDaurada(p0: PartidaEncaixa): PartidaEncaixa {
   for (const [i, item] of [[0, a], [1, b]] as const) {
     const [uid, q] = nouUid(p);
     p = q;
-    equips[i] = { ...equips[i], daurat: { uid, item, valor: 2, daurat: true, fallos: 0, desde: p.ahora } };
+    equips[i] = { ...equips[i], daurat: { uid, pos: -1, item, valor: 2, daurat: true, fallos: 0, desde: p.ahora } };
   }
   const [uidPeca, q] = nouUid({ ...p, equips });
   p = { ...q, dauradaFins: p.ahora + DURA_DAURADA, proximaDaurada: p.ahora + CADA_DAURADA };
@@ -631,7 +642,7 @@ function entraSafata(p0: PartidaEncaixa): PartidaEncaixa {
 
 /** Cinta parada: rellena una bandeja vacía y, si falta la pieza de un encargo, cambia una que no sirve a nadie. */
 function recarregaParada(p0: PartidaEncaixa): PartidaEncaixa {
-  let p = { ...p0, ultimaRecarrega: p0.ahora };
+  const p = { ...p0, ultimaRecarrega: p0.ahora };
   const ocupades = new Set(p.peces.filter(x => x.lloc.tipo === 'cinta').map(x => (x.lloc as { safata: number }).safata));
   const visibles: number[] = [];
   for (let s = Math.ceil(p.avance - p.safates + 1e-9); s <= Math.floor(p.avance); s++) visibles.push(s);

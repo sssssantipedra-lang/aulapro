@@ -136,6 +136,17 @@ describe('coger, soltar, encajar y rebotar', () => {
     expect(p.equips[0].encarrecs.some(c => c.uid === x.enc.uid)).toBe(false);
     expect(obertsDe(p.equips[0])).toHaveLength(3);
   });
+  it('el encargo nuevo ocupa el sitio del cerrado: las tarjetas no se mueven mientras se apunta', () => {
+    let p = nova();
+    const x = busca(p, 0, true)!;
+    const sitio = x.enc.pos;
+    const otros = p.equips[0].encarrecs.filter(c => c.uid !== x.enc.uid).map(c => [c.uid, c.pos]);
+    p = fer(p, { tipo: 'colocar', uid: x.peca.uid, equipo: 0, encarrec: x.enc.uid });
+    p = fins(p, NOU_ENCARREC + 100);
+    const nou = p.equips[0].encarrecs.find(c => c.pos === sitio)!;
+    expect(nou.uid).not.toBe(x.enc.uid);
+    for (const [uid, pos] of otros) expect(p.equips[0].encarrecs.find(c => c.uid === uid)!.pos).toBe(pos);
+  });
   it('fallo: la pieza rebota, el encargo dice por qué en valenciano y el taller se bloquea', () => {
     let p = nova();
     const x = busca(p, 1, false)!;
@@ -161,11 +172,10 @@ describe('coger, soltar, encajar y rebotar', () => {
     }
   });
   it('un equipo no pone piezas en el taller del otro: el encargo es de su taller', () => {
-    let p = nova();
+    const p = nova();
     const x = busca(p, 1, true)!;
     const q = fer(p, { tipo: 'colocar', uid: x.peca.uid, equipo: 0, encarrec: x.enc.uid });
     expect(q.equips[0].caixes + q.equips[1].caixes).toBe(0);
-    p = q;
   });
   it('una pieza que ya no está o un encargo cerrado no hacen nada', () => {
     const p = nova();
