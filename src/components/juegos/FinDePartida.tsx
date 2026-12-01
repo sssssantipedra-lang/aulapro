@@ -48,6 +48,9 @@ export interface PropsFinDePartida {
   onRevancha?: () => void;
   onCambiarNivel: () => void;
   className?: string;
+  /** El título del que gana, con `{nombre}` (de partida, «¡Victoria de {nombre}!»; con los nombres de partida queda
+   * sin artículo, así que un juego puede pedir «¡Gana {nombre}!»). */
+  titulo?: string;
 }
 
 export function FinDePartida(p: PropsFinDePartida) {
@@ -62,7 +65,7 @@ export function FinDePartida(p: PropsFinDePartida) {
   useEffect(() => { if (listo) caja.current?.querySelector<HTMLElement>('.cu-jugar')?.focus({ preventScroll: true }); }, [listo]);
   const empate = p.ganador.length !== 1;
   const clase = empate ? 'ambos' : p.ganador[0] === 0 ? 'rojo' : 'azul';
-  const titulo = empate ? t('¡Empate!') : t('¡Victoria de {nombre}!', { nombre: p.nombres[p.ganador[0]] });
+  const titulo = empate ? t('¡Empate!') : t(p.titulo ?? '¡Victoria de {nombre}!', { nombre: p.nombres[p.ganador[0]] });
   const trofeo = p.trofeo ?? <span className="cu-trofeo" aria-hidden="true">🏆</span>;
   const hayFallos = !!p.repaso && p.repaso[0].length + p.repaso[1].length > 0;
 

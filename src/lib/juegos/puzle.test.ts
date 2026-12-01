@@ -2,11 +2,12 @@
  * La partida de «Puzlabras» (`puzle.ts`): montar, comprobar la secuencia, el fallo que deja fijo lo de delante, la
  * ayuda progresiva, el combo, la maestra, la remontada, el tiempo, el desempate y «Toda la clase».
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   BLOQUEO, CIERRE, brillaDe, duracionBien, duracionLeer, duracionModelo, huecosDe, nuevaPartidaPuzle, puedeComprobar,
   reducirPuzle, type AccionPuzle, type IndiceEquipo, type PartidaPuzle,
 } from './puzle';
+import { apuntarRecordPuzle, leerRecordPuzle } from './puzleAjustes';
 import type { PalabraPuzle } from './puzlePiezas';
 
 const palabra = (id: string, piezas: string[], o: Partial<PalabraPuzle> = {}): PalabraPuzle => ({
@@ -114,21 +115,67 @@ describe('la partida de Puzlabras', () => {
     expect(p.equipos[0].marco[0].estrella).toBe(false);
   });
 
-  it('en el 2.º fallo salen las ranuras y brilla la buena; en el 3.º, el modelado, y cuenta sin ★', () => {
+  it('la ayuda cuesta: el bloqueo crece, en el 2.º fallo solo las ranuras y, tras el modelado, no llena hueco', () => {
     let p = nueva();
-    for (let k = 0; k < 2; k++) {
-      p = comprobarYLeer(montarMal(p, 0), 0);
-      p = tick(p, BLOQUEO.p34 + 1);
-    }
+    p = comprobarYLeer(montarMal(p, 0), 0);
+    p = tick(p, BLOQUEO.p34 + 1);
+    expect(p.equipos[0].fase).toBe('montar');
+    p = comprobarYLeer(montarMal(p, 0), 0);
+    // El segundo bloqueo es el doble
+    p = tick(p, BLOQUEO.p34 + 1);
+    expect(p.equipos[0].fase).toBe('fallo');
+    p = tick(p, BLOQUEO.p34);
+    expect(p.equipos[0].fase).toBe('montar');
     expect(p.equipos[0].ranuras).toBe(true);
-    expect(brillaDe(p.equipos[0])).toBe(p.equipos[0].mesa.find(x => x.buena === p.equipos[0].fijas)!.id);
+    // Sin brillo: la pista de la pieza buena solo llega tras el modelado
+    expect(brillaDe(p.equipos[0])).toBeNull();
     p = comprobarYLeer(montarMal(p, 0), 0);
     expect(p.equipos[0].fase).toBe('modelo');
     p = tick(p, duracionModelo(p.equipos[0].item!.piezas.length) + 1);
     expect(p.equipos[0].fase).toBe('montar');
     expect(p.equipos[0].tira).toEqual([]);
+    const e = p.equipos[0];
+    expect(brillaDe(e)).toBe(e.mesa.find(x => x.texto === e.item!.piezas[0])!.id);
+    p = r(p, { tipo: 'poner', equipo: 0, pieza: brillaDe(e)! });
+    expect(brillaDe(p.equipos[0])).toBeNull();
+    p = comprobarYLeer(montarBien(p, 0), 0);
+    expect(p.equipos[0].fase).toBe('bien');
+    expect(p.equipos[0].sinHueco).toBe(true);
+    expect(p.equipos[0].marco).toEqual([]);
+    expect(p.eventos.some(x => x.tipo === 'repasada')).toBe(true);
+  });
+
+  it('con «Toda la clase», lo montado tras el modelado cuenta, sin ★', () => {
+    let p = nueva({ solo: true });
+    for (let k = 0; k < 3; k++) {
+      p = comprobarYLeer(montarMal(p, 0), 0);
+      p = tick(p, BLOQUEO.p34 * 3 + duracionModelo(4) + 1);
+    }
     p = acertarPalabra(p, 0);
+    expect(p.equipos[0].marco).toHaveLength(1);
     expect(p.equipos[0].marco[0].estrella).toBe(false);
+  });
+
+  it('«¡Ya está!» no gasta un intento con una sola pieza', () => {
+    let p = nueva();
+    p = r(p, { tipo: 'poner', equipo: 0, pieza: p.equipos[0].mesa[0].id });
+    expect(puedeComprobar(p, 0)).toBe(false);
+    expect(r(p, { tipo: 'comprobar', equipo: 0 })).toBe(p);
+  });
+
+  it('saltar: solo mientras se monta, y la palabra nueva llega con la mesa bloqueada', () => {
+    let p = nueva();
+    p = comprobarYLeer(montarMal(p, 0), 0);
+    expect(p.equipos[0].fase).toBe('fallo');
+    expect(r(p, { tipo: 'saltar', equipo: 0 })).toBe(p);
+    p = tick(p, BLOQUEO.p34 + 1);
+    const antes = p.equipos[0].item!.id;
+    p = r(p, { tipo: 'saltar', equipo: 0 });
+    expect(p.equipos[0].item!.id).not.toBe(antes);
+    expect(p.equipos[0].fase).toBe('fallo');
+    expect(p.equipos[0].veredicto).toBeNull();
+    p = tick(p, BLOQUEO.p34 + 1);
+    expect(p.equipos[0].fase).toBe('montar');
   });
 
   it('el combo: tres ★ seguidas y la siguiente vale dos huecos; la maestra es la última', () => {
@@ -148,6 +195,54 @@ describe('la partida de Puzlabras', () => {
     expect(p.ganador).toEqual([0]);
     p = tick(p, CIERRE + 1);
     expect(p.fase).toBe('fin');
+  });
+
+  it('el combo no promete lo que no cabe: sin sitio antes de la maestra, no hay combo', () => {
+    let p = nueva({ objetivo: 4 });
+    for (let k = 0; k < 3; k++) p = acertarPalabra(p, 0);
+    expect(huecosDe(p.equipos[0])).toBe(3);
+    expect(p.equipos[0].maestra).toBe(true);
+    expect(p.equipos[0].vale2).toBe(false);
+    expect(p.eventos.some(e => e.tipo === 'combo')).toBe(false);
+  });
+
+  it('en el desempate gana quien acabó antes de leer, aunque los dos acaben en el mismo fotograma; a la vez, los dos', () => {
+    let p = nueva({ minutos: 1 });
+    p = tick(p, 60_001);
+    expect(p.fase).toBe('desempate');
+    // El azul pulsa antes; el rojo, 100 ms después; el fotograma llega cuando los dos ya han leído
+    let q = r(montarBien(montarBien(p, 0), 1), { tipo: 'comprobar', equipo: 1 });
+    q = { ...q, ahora: q.ahora + 100 };
+    q = r(q, { tipo: 'comprobar', equipo: 0 });
+    q = tick(q, duracionLeer(4) + 1);
+    expect(q.ganador).toEqual([1]);
+    let z = r(montarBien(montarBien(p, 0), 1), { tipo: 'comprobar', equipo: 0 }, { tipo: 'comprobar', equipo: 1 });
+    z = tick(z, duracionLeer(4) + 1);
+    expect(z.ganador).toEqual([0, 1]);
+  });
+
+  it('lo comprobado antes del final cuenta: se termina de leer antes de cerrar', () => {
+    let p = nueva({ minutos: 1 });
+    p = tick(p, 59_900);
+    p = r(montarBien(p, 0), { tipo: 'comprobar', equipo: 0 });
+    p = tick(p, 200);
+    expect(p.fase).toBe('juego');
+    expect(p.equipos[0].fase).toBe('leer');
+    // Ya no se toca nada
+    expect(r(p, { tipo: 'poner', equipo: 1, pieza: p.equipos[1].mesa[0].id })).toBe(p);
+    p = tick(p, duracionLeer(4));
+    expect(p.ganador).toEqual([0]);
+  });
+
+  it('el récord de «Toda la clase»: más ★ o las mismas en menos tiempo', () => {
+    const m = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => m.set(k, v) });
+    expect(apuntarRecordPuzle('es|p34|largas|8', { estrellas: 5, ms: 90_000 })).toBeNull();
+    expect(apuntarRecordPuzle('es|p34|largas|8', { estrellas: 5, ms: 95_000 })).toEqual({ estrellas: 5, ms: 90_000 });
+    expect(leerRecordPuzle('es|p34|largas|8')).toEqual({ estrellas: 5, ms: 90_000 });
+    apuntarRecordPuzle('es|p34|largas|8', { estrellas: 6, ms: 120_000 });
+    expect(leerRecordPuzle('es|p34|largas|8')).toEqual({ estrellas: 6, ms: 120_000 });
+    vi.unstubAllGlobals();
   });
 
   it('remontada: el que va 3 huecos por detrás recibe la siguiente con bordes', () => {
@@ -177,9 +272,9 @@ describe('la partida de Puzlabras', () => {
     expect(p.ganador).toEqual([0]);
   });
 
-  it('«Toda la clase»: un solo equipo con un marco de 10', () => {
+  it('«Toda la clase»: un solo equipo, con el marco elegido', () => {
     const p = nueva({ solo: true, objetivo: 6 });
-    expect(p.objetivo).toBe(10);
+    expect(p.objetivo).toBe(6);
     expect(p.equipos[1].item).toBeNull();
     expect(r(p, { tipo: 'poner', equipo: 1, pieza: 0 })).toBe(p);
   });

@@ -13,6 +13,8 @@ import { olvidarDificiles } from '../../lib/juegos/bancos';
 import type { PalabraPuzle } from '../../lib/juegos/puzlePiezas';
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+const movimiento = vi.hoisted(() => ({ reducir: false }));
+vi.mock('framer-motion', async orig => ({ ...(await orig<typeof import('framer-motion')>()), useReducedMotion: () => movimiento.reducir }));
 
 class PointerEventFalso extends MouseEvent {
   pointerId: number; pointerType: string;
@@ -20,6 +22,7 @@ class PointerEventFalso extends MouseEvent {
 }
 
 beforeEach(() => {
+  movimiento.reducir = false;
   localStorage.clear();
   olvidarDificiles();
   vi.stubGlobal('PointerEvent', PointerEventFalso);
@@ -35,14 +38,15 @@ const tocarPieza = (el: Element, pointerId: number) => {
 const pasar = (ms: number) => { for (let t = 0; t < ms; t += 50) act(() => { vi.advanceTimersByTime(50); }); };
 const panel = (nombre: string) => screen.getByRole('region', { name: nombre });
 
-function hastaLaPartida(tramo: string, o: { area?: 'castellano' | 'valenciano'; lengua?: string } = {}) {
+function hastaLaPartida(tramo: string, o: { area?: 'castellano' | 'valenciano'; lengua?: string; foco?: string; despues?: string } = {}) {
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockReturnValue(0.3);
   render(<I18nProvider><Puzlabras onClose={vi.fn()} area={o.area} /></I18nProvider>);
   pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
   pulsar(screen.getByRole('button', { name: '¡Listos!' }));
   pulsar(within(screen.getByRole('radiogroup', { name: 'Nivel' })).getByRole('radio', { name: tramo }));
-  if (o.lengua) pulsar(within(screen.getByRole('radiogroup', { name: 'Lengua de las palabras' })).getByRole('radio', { name: o.lengua }));
+  if (o.foco) pulsar(within(screen.getByRole('radiogroup', { name: 'Qué se trabaja' })).getByRole('radio', { name: new RegExp(o.foco) }));
+  if (o.lengua) pulsar(within(screen.getByRole('radiogroup', { name: 'Lengua de las palabras' })).getByRole('radio', { name: new RegExp(o.lengua) }));
   pulsar(screen.getByRole('button', { name: 'Empezar' }));
   pasar(3400);
 }
@@ -125,5 +129,69 @@ describe('Puzlabras', () => {
     expect(within(panel('Equip vermell')).getByRole('button', { name: 'Ja està!' })).toBeTruthy();
     expect(palabraDe('Equip vermell', 'va', 'p34')).toBeTruthy();
     expect(document.querySelector('.cuerda.puzle')!.getAttribute('lang')).toBe('ca-ES-valencia');
+  });
+
+  it('dos dedos del mismo equipo a la vez: las dos piezas acaban en la tira', () => {
+    hastaLaPartida('3.º y 4.º de Primaria');
+    const rojo = palabraDe('Equipo rojo', 'es', 'p34');
+    const [a, b] = [pieza('Equipo rojo', rojo.piezas[0]), pieza('Equipo rojo', rojo.piezas[1])];
+    act(() => {
+      fireEvent.pointerDown(a, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
+      fireEvent.pointerDown(b, { pointerId: 2, button: 0, clientX: 40, clientY: 10 });
+      fireEvent.pointerUp(a, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
+      fireEvent.pointerUp(b, { pointerId: 2, button: 0, clientX: 40, clientY: 10 });
+    });
+    expect(tira('Equipo rojo').sort()).toEqual([rojo.piezas[0], rojo.piezas[1]].map(x => x.toLowerCase()).sort());
+  });
+
+  it('cambiar a valenciano con un foco que solo existe en castellano no deja la partida vacía', () => {
+    hastaLaPartida('5.º y 6.º de Primaria', { foco: 'Prefijos y sufijos', lengua: 'Valenci' });
+    expect(panel('Equip vermell').querySelectorAll('.pzl-mesa button.pzl-pieza').length).toBeGreaterThan(1);
+    expect(panel('Equip vermell').querySelector('.pzl-panel')!.getAttribute('data-fase')).toBe('montar');
+    expect(palabraDe('Equip vermell', 'va', 'p56')).toBeTruthy();
+  });
+
+  it('con el teclado: A y D mueven, S engancha; el azul, las flechas y ↓; con una sola pieza, «¡Ya está!» no gasta intento', () => {
+    hastaLaPartida('3.º y 4.º de Primaria');
+    const tecla = (key: string) => act(() => { fireEvent.keyDown(window, { key }); });
+    tecla('d'); tecla('s'); tecla('ArrowRight'); tecla('ArrowDown');
+    expect(tira('Equipo rojo')).toHaveLength(1);
+    expect(tira('Equipo azul')).toHaveLength(1);
+    // Lo que hay bajo el cursor, para el lector de pantalla
+    expect(panel('Equipo rojo').querySelector('.pzl-panel [role="status"]')!.textContent).toMatch(/^Pieza /);
+    tecla('w');
+    pasar(1500);
+    expect(panel('Equipo rojo').querySelector('.pzl-panel')!.getAttribute('data-fase')).toBe('montar');
+    // Otra pieza; con Q, la última pasa delante
+    tecla('s');
+    const antes = tira('Equipo rojo');
+    expect(antes).toHaveLength(2);
+    tecla('d'); tecla('d'); tecla('d'); tecla('d'); tecla('d'); tecla('d'); tecla('d'); tecla('d');
+    tecla('q');
+    expect(tira('Equipo rojo')).toEqual([antes[1], antes[0]]);
+  });
+
+  it('«Saltar palabra» está en la franja del centro, no en la mitad de cada equipo', () => {
+    hastaLaPartida('3.º y 4.º de Primaria');
+    expect(within(panel('Equipo rojo')).queryByRole('button', { name: /Saltar palabra/ })).toBeNull();
+    const saltar = screen.getByRole('button', { name: 'Saltar palabra (sin pieza): Equipo rojo' });
+    const antes = palabraDe('Equipo rojo', 'es', 'p34');
+    pulsar(saltar); pulsar(saltar);
+    pasar(100);
+    expect(panel('Equipo rojo').querySelector('.pzl-panel')!.getAttribute('data-fase')).toBe('fallo');
+    pasar(2100);
+    expect(palabraDe('Equipo rojo', 'es', 'p34').id).not.toBe(antes.id);
+  });
+
+  it('con «reducir movimiento», sin vuelos: el acierto no lanza la copia del dibujo', () => {
+    movimiento.reducir = true;
+    hastaLaPartida('3.º y 4.º de Primaria');
+    expect(document.querySelector('.cuerda.puzle')!.classList.contains('quieta')).toBe(true);
+    const rojo = palabraDe('Equipo rojo', 'es', 'p34');
+    for (const p of rojo.piezas) act(() => tocarPieza(pieza('Equipo rojo', p), 1));
+    pulsar(within(panel('Equipo rojo')).getByRole('button', { name: '¡Ya está!' }));
+    pasar(rojo.piezas.length * 300 + rojo.piezas.length * 230 + 900);
+    expect(panel('Equipo rojo').querySelector('.pzl-panel')!.getAttribute('data-fase')).toBe('bien');
+    expect(document.querySelector('.pzl-vuela')).toBeNull();
   });
 });

@@ -32,7 +32,6 @@ va-re-ta @cue-varita
 mo-lí @cue-molino
 co-ro-na @his-corona
 me-da-lla @esc-medalla
-pi-la @cie-bateria
 sa-bó @hog-jabon
 o-lla @hog-olla
 ra-to-lí @tec-raton
@@ -54,7 +53,6 @@ es-tó-mac @cue-estomago
 prin-ce-sa @cue-princesa
 co-fre @obj-cofre
 lli-bre @esc-libro
-es-fe-ra @mat-esfera
 es-pel-ma @obj-vela
 mi-crò-fon @obj-microfono
 gra-ne-ra @hog-escoba

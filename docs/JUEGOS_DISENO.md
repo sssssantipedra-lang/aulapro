@@ -1266,7 +1266,7 @@ Un juego se publica con los tramos cuyo banco ya está revisado; los demás sale
 
 ### 12.4. Juegos pedidos por el dueño fuera de las tandas
 
-- **Puzlabras** (castellano y valenciano, apartado 15), pedido el 1-12-2026: «Crea uno que sea tipo un puzzle. Que tengan que unir fichas para crear palabras (tipo sílabas)». Se construye aparte de las tandas, en su propia rama. Primera versión: Primaria entera en las dos lenguas (en valenciano, 5.º y 6.º solo con sílabas); ESO, «Próximamente en este tramo». Necesita antes el cambio del catálogo para que un juego salga en dos áreas (15.11). Reutiliza `useArrastre`, `dibujos.ts` y `silabas.ts`, y estrena `silabesVa.ts`, que podrá usar después «Encaixa!».
+- **Puzlabras** (castellano y valenciano, apartado 15), pedido el 1-12-2026: «Crea uno que sea tipo un puzzle. Que tengan que unir fichas para crear palabras (tipo sílabas)». Se construye aparte de las tandas, en su propia rama. **Hecho el 1-12-2026**: `docs/JUEGOS.md`, «Puzlabras». Primera versión: Primaria entera en las dos lenguas (en valenciano, 5.º y 6.º solo con sílabas); ESO, «Próximamente en este tramo». Necesita antes el cambio del catálogo para que un juego salga en dos áreas (15.11). Reutiliza `useArrastre`, `dibujos.ts` y `silabas.ts`, y estrena `silabesVa.ts`, que podrá usar después «Encaixa!».
 
 ---
 
@@ -1306,6 +1306,8 @@ Y una confirmación: **los menús de pronunciación de -ed en inglés solo salen
 ---
 
 ## 15. Lengua castellana y Valenciano: «Puzlabras» (pedido por el dueño el 1-12-2026)
+
+**Hecho el 1-12-2026**, con Primaria en castellano y en valenciano (ESO y «Prefixos i sufixos», próximamente): lo construido está en `docs/JUEGOS.md`, «Puzlabras». Lo que cambió de este diseño al construirlo y en la revisión del mismo día (cuatro revisores y 40 partidas simuladas por tramo y lengua, en las que un equipo que adivinaba ganaba siempre a uno que leía): «Bordes que ayudan» va apagado de partida en todos los tramos y, encendido, solo endereza el borde izquierdo de la primera pieza (con los dos bordes, en las palabras de dos y tres piezas el orden salía de la forma); la espera tras un fallo se dobla en el segundo; en el segundo fallo salen las ranuras y la forma buena de esa pieza, sin brillo y nunca la palabra entera; la primera pieza solo brilla tras el modelado, y lo montado tras él no llena hueco con dos equipos (con «Toda la clase», sí, sin ★); «¡Ya está!» pide al menos dos piezas; algunas gemelas salen de las mismas letras sin existir en otra palabra (la trabada y la mixta desordenadas, la sílaba sin su consonante final) y ninguna mesa deja formar una palabra malsonante; en valenciano las piezas se separan con guion, porque el punt volat es de la ela geminada; y «Saltar palabra» va junto a la barra de cada equipo, en la franja del centro. Lo que sigue es el diseño de partida.
 
 Petición del dueño, literal: «Crea uno que sea tipo un puzzle. Que tengan que unir fichas para crear palabras (tipo sílabas)». No estaba en las tandas del apartado 12: es un juego pedido fuera de ellas (12.4). Tres diseñadores lo propusieron desde tres ángulos (aprendizaje, diversión e identidad propia); este apartado toma la tercera como base e injerta lo mejor de las otras dos (15.1).
 
@@ -1631,6 +1633,6 @@ El juego funciona sin ellos: sin escena, el marco es el álbum de dibujos del ca
 1. **El nombre**, sobre todo «Trencaparaules» en valenciano (o «El trencaclosques de les paraules»).
 2. **Que salga en Lengua castellana y en Valenciano**, con tres juegos previstos en Lengua castellana (15.11).
 3. **El alcance de la primera versión**: Primaria entera en castellano y en valenciano, con el 5.º y 6.º de valenciano solo de sílabas; ESO, próximamente.
-4. **Si la pieza regalada tras tres fallos cuenta** (propuesta: sí, sin ★ y cortando el combo).
-5. **Si «Bordes que ayudan» sigue encendido de partida en 2.º.**
+4. **Si la pieza regalada tras tres fallos cuenta** (propuesta: sí, sin ★ y cortando el combo; tras la revisión del 1-12-2026, con dos equipos no cuenta, y el dueño decide si le parece bien o prefiere que valga medio hueco).
+5. **Si «Bordes que ayudan» sigue encendido de partida en 2.º** (tras la revisión del 1-12-2026, apagado de partida en todos los tramos).
 6. **Quién revisa los bancos**: un maestro o una maestra de Lengua y un docente de valenciano.

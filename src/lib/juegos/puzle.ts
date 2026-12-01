@@ -9,8 +9,11 @@
  *   siguiente vale dos huecos (un fallo lo corta). La última del marco es la **pieza maestra**, la del centro: una
  *   palabra larga con una gemela más, la misma regla para los dos equipos.
  * - **Fallo**: lo de delante de la primera pieza que no va se queda fijo; esa pieza y lo de detrás vuelven a la mesa, y
- *   el equipo espera (`BLOQUEO`). En el 2.º fallo salen las ranuras y la pieza buena siguiente brilla; en el 3.º, el
- *   código monta la palabra despacio y la desmonta (`modelo`) y el equipo la vuelve a montar: cuenta, sin ★.
+ *   el equipo espera, cada vez más (`bloqueoTras`: el del tramo, el doble, el triple). En el 2.º fallo salen las
+ *   ranuras y la regla con la forma buena de la pieza (nunca la palabra entera); en el 3.º, el código monta la palabra
+ *   despacio y la desmonta (`modelo`) y el equipo la vuelve a montar, con la primera pieza brillando. **Lo que se monta
+ *   tras el modelado no llena hueco** con dos equipos (revisión del 1-12-2026: con ayuda gratis, fallar a propósito salía
+ *   más a cuenta que leer); con «Toda la clase» cuenta, sin ★.
  * - **Remontada amable**: el equipo que va 3 huecos por detrás recibe su siguiente palabra con «Bordes que ayudan».
  * - Gana quien completa antes su marco; con tiempo, quien lleve más huecos; si empatan, más ★; si siguen empatados,
  *   hasta tres palabras de desempate a la vez, y gana el primero que acierte.
@@ -20,8 +23,8 @@
 import { azarConSemilla } from './azar';
 import { nuevoReparto, siguienteItem, type Reparto } from './bancos';
 import { otroEquipo, type IndiceEquipo } from './equipos';
-import { comprobar, mesaDe, type PalabraPuzle, type PiezaMesa, type Veredicto } from './puzlePiezas';
-import { esEso, type Tramo } from './tramos';
+import { comprobar, mesaDe, type IdRegla, type PalabraPuzle, type PiezaMesa, type Veredicto } from './puzlePiezas';
+import type { Tramo } from './tramos';
 
 export type { IndiceEquipo } from './equipos';
 
@@ -34,8 +37,12 @@ export const LEER_PIEZA = 300;
 /** El acierto: las piezas se encienden una a una (`ARPEGIO` cada una) y la palabra va al marco. */
 export const ARPEGIO = 230;
 export const BIEN_BASE = 1700;
-/** Lo que espera la mesa tras un fallo, por tramo. */
+/** Lo que espera la mesa tras el primer fallo, por tramo; tras el segundo, el doble (`bloqueoTras`). */
 export const BLOQUEO: Readonly<Record<Tramo, number>> = { p12: 2500, p34: 2000, p56: 2000, e12: 1500, e34: 1500 };
+/** Lo que espera la mesa tras `fallos` fallos en la palabra (y tras saltar una, lo del primero). */
+export const bloqueoTras = (t: Tramo, fallos: number): number => BLOQUEO[t] * Math.max(1, Math.min(3, fallos));
+/** «¡Ya está!» no se puede pulsar con menos piezas que la palabra más corta (no gasta un intento). */
+export const MIN_PIEZAS = 2;
 /** El modelado del tercer fallo: monta cada pieza a este ritmo y, al final, la desmonta. */
 export const MODELO_PIEZA = 550;
 export const MODELO_FIN = 900;
@@ -60,12 +67,12 @@ export type FaseEquipo = 'montar' | 'leer' | 'bien' | 'fallo' | 'modelo' | 'espe
 
 export type TipoEvento =
   | 'nueva' | 'maestra' | 'encaja' | 'mueve' | 'quita' | 'comprobar' | 'bien' | 'estrella' | 'combo' | 'fallo'
-  | 'modelo' | 'remontada' | 'salta' | 'completo';
+  | 'modelo' | 'remontada' | 'salta' | 'completo' | 'repasada';
 export interface Evento { n: number; equipo: IndiceEquipo; tipo: TipoEvento; pos?: number }
 
 export interface HuecoMarco { id: string; estrella: boolean; doble: boolean; maestra: boolean }
 
-export interface Fallada { id: string; gemela: string | null; k: number }
+export interface Fallada { id: string; gemela: string | null; k: number; regla: IdRegla | null; cuantas?: number }
 
 export interface EquipoPuzle {
   item: PalabraPuzle | null;
@@ -104,6 +111,8 @@ export interface EquipoPuzle {
   exito: boolean | null;
   /** Cuándo completó el marco (para el récord de «Toda la clase»). */
   completo: number | null;
+  /** La palabra acertada no ha llenado hueco: se montó tras el modelado (con dos equipos, sirve para repasar). */
+  sinHueco: boolean;
 }
 
 export interface PartidaPuzle {
@@ -158,7 +167,7 @@ export interface OpcionesPuzle {
 const equipoNuevo = (): EquipoPuzle => ({
   item: null, maestra: false, mesa: [], tira: [], fijas: 0, fallos: 0, fase: 'espera', desde: 0, ranuras: false, bordes: false,
   remontada: false, veredicto: null, montado: [], leido: [], marco: [], estrellas: 0, combo: 0, vale2: false, aciertos: 0, dados: [],
-  falladas: [], exito: null, completo: null,
+  falladas: [], exito: null, completo: null, sinHueco: false,
 });
 
 /** Las maestras de una lista: las marcadas o, si no hay, las de más piezas. */
@@ -173,7 +182,7 @@ export function nuevaPartidaPuzle(o: OpcionesPuzle): PartidaPuzle {
   const az = azarConSemilla(o.semilla);
   const normales = o.items.filter(x => !x.maestra);
   let p: PartidaPuzle = {
-    tramo: o.tramo, objetivo: o.solo ? 10 : o.objetivo, limite: Math.max(0, o.minutos) * 60_000,
+    tramo: o.tramo, objetivo: o.objetivo, limite: Math.max(0, o.minutos) * 60_000,
     gemelas: Math.max(0, Math.min(3, o.gemelas)), bordes: o.bordes, solo: !!o.solo,
     items: normales.length >= 2 ? normales : o.items, maestras: o.maestras?.length ? o.maestras : maestrasDe(o.items),
     reparto: nuevoReparto(az.semilla(), { vistos: o.vistos, revancha: o.revancha, recientes: RECIENTES }),
@@ -201,29 +210,32 @@ export const enMesa = (e: EquipoPuzle): PiezaMesa[] => e.mesa.filter(x => !e.tir
 /** Las piezas en el orden del teclado: primero las de la mesa (en su orden) y después las de la tira. */
 export const ordenTeclado = (e: EquipoPuzle): number[] => [...enMesa(e).map(x => x.id), ...e.tira];
 
+/** Si se ha acabado el tiempo (con límite): ya no se toca nada; lo que se está leyendo, se acaba de leer. */
+export const sinTiempo = (p: PartidaPuzle): boolean => p.fase === 'juego' && p.limite > 0 && p.ahora >= p.limite;
+
 /** Si el equipo puede tocar piezas ahora. */
 export const puedeMontar = (p: PartidaPuzle, i: IndiceEquipo): boolean =>
-  (p.fase === 'juego' || p.fase === 'desempate') && !(p.solo && i === 1) && p.equipos[i].fase === 'montar' && !!p.equipos[i].item;
+  (p.fase === 'juego' || p.fase === 'desempate') && !sinTiempo(p) && !(p.solo && i === 1) && p.equipos[i].fase === 'montar' && !!p.equipos[i].item;
 
-/** Si «¡Ya está!» se puede pulsar: alguna pieza en la tira y, con ranuras en 1.º y 2.º, todas llenas. */
+/**
+ * Si «¡Ya está!» se puede pulsar: al menos `MIN_PIEZAS` en la tira (con una sola, el intento no se gasta) y, con
+ * ranuras en 1.º y 2.º, todas llenas.
+ */
 export function puedeComprobar(p: PartidaPuzle, i: IndiceEquipo): boolean {
   if (!puedeMontar(p, i)) return false;
   const e = p.equipos[i];
-  if (e.tira.length === 0) return false;
+  if (e.tira.length < Math.min(MIN_PIEZAS, e.item!.piezas.length)) return false;
   if (p.tramo === 'p12' && e.tira.length !== e.item!.piezas.length) return false;
   return true;
 }
 
 /**
- * La pieza de la mesa que brilla (desde el 2.º fallo y tras el modelado): la buena que va en el primer sitio de la
- * tira que aún no está bien.
+ * La pieza de la mesa que brilla: solo tras el modelado (el tercer fallo) y solo la primera, mientras la tira está
+ * vacía. Se compara por el texto: en PA·TA·TA cualquiera de las dos TA vale.
  */
 export function brillaDe(e: EquipoPuzle): number | null {
-  if (!e.item || e.fallos < 2 || e.fase !== 'montar') return null;
-  let k = 0;
-  while (k < e.tira.length && e.mesa[e.tira[k]]?.buena === k) k++;
-  if (k >= e.item.piezas.length) return null;
-  const libre = e.mesa.find(x => x.buena === k && !e.tira.includes(x.id));
+  if (!e.item || e.fallos < 3 || e.fase !== 'montar' || e.tira.length > 0) return null;
+  const libre = e.mesa.find(x => x.texto === e.item!.piezas[0] && !e.tira.includes(x.id));
   return libre ? libre.id : null;
 }
 
@@ -271,7 +283,7 @@ function siguientePalabra(p: PartidaPuzle, i: IndiceEquipo, desempate = false): 
   q = conEquipo(q, i, {
     item: r.item, maestra, mesa, tira: [], fijas: 0, fallos: 0, fase: 'montar', desde: p.ahora,
     ranuras: p.tramo === 'p12', bordes, remontada, veredicto: null, montado: [], leido: [], exito: desempate ? null : e.exito,
-    dados: [...e.dados, r.item.id],
+    dados: [...e.dados, r.item.id], sinHueco: false,
   });
   q = conEvento(q, i, maestra ? 'maestra' : 'nueva');
   return remontada ? conEvento(q, i, 'remontada') : q;
@@ -281,25 +293,33 @@ function cerrar(p: PartidaPuzle, ganador: IndiceEquipo[]): PartidaPuzle {
   return { ...p, fase: 'cierre', cierreDesde: p.ahora, ganador };
 }
 
-/** El acierto: la palabra va al marco (doble con el combo), con ★ si salió sin fallos. */
+/**
+ * El acierto: la palabra va al marco (doble con el combo), con ★ si salió sin fallos. Tras el modelado, con dos equipos,
+ * no llena hueco. El combo solo se da si la palabra doble cabe antes de la maestra (si no, el cartel mentiría).
+ */
 function acertar(p: PartidaPuzle, i: IndiceEquipo): PartidaPuzle {
   const e = p.equipos[i];
   const item = e.item!;
   const estrella = e.fallos === 0;
   const huecos = huecosDe(e);
+  const cuenta = p.solo || e.fallos < 3;
   // La maestra siempre es la última: el doble del combo no se la salta
   const doble = !e.maestra && e.vale2 && huecos + 2 <= p.objetivo - 1;
-  const marco = p.fase === 'desempate' ? e.marco : [...e.marco, { id: item.id, estrella, doble, maestra: e.maestra }];
+  const marco = p.fase === 'desempate' || !cuenta ? e.marco : [...e.marco, { id: item.id, estrella, doble, maestra: e.maestra }];
   let combo = estrella ? e.combo + 1 : 0;
   let vale2 = false;
   let q = p;
-  if (combo >= COMBO) { vale2 = true; combo = 0; q = conEvento(q, i, 'combo'); }
+  if (combo >= COMBO) {
+    combo = 0;
+    const tras = marco.reduce((s, h) => s + (h.doble ? 2 : 1), 0);
+    if (p.fase === 'juego' && tras + 2 <= p.objetivo - 1) { vale2 = true; q = conEvento(q, i, 'combo'); }
+  }
   q = conEquipo(q, i, {
     fase: 'bien', desde: p.ahora, marco, estrellas: e.estrellas + (estrella ? 1 : 0), combo, vale2, aciertos: e.aciertos + 1,
     tira: item.piezas.map((_, k) => e.mesa.find(x => x.buena === k)!.id), fijas: item.piezas.length,
-    exito: p.fase === 'desempate' ? true : e.exito,
+    exito: p.fase === 'desempate' ? true : e.exito, sinHueco: p.fase !== 'desempate' && !cuenta,
   });
-  q = conEvento(q, i, 'bien');
+  q = conEvento(q, i, cuenta ? 'bien' : 'repasada');
   if (estrella) q = conEvento(q, i, 'estrella');
   if (q.fase === 'desempate') return cerrar(q, [i]);
   if (q.fase === 'juego' && huecosDe(q.equipos[i]) >= q.objetivo) {
@@ -318,7 +338,7 @@ function fallar(p: PartidaPuzle, i: IndiceEquipo): PartidaPuzle {
   const n = e.item!.piezas.length;
   const fallos = e.fallos + 1;
   const fijas = Math.min(v.k, n - 1, e.tira.length);
-  const fallada: Fallada = { id: e.item!.id, gemela: v.gemela?.texto ?? null, k: v.k };
+  const fallada: Fallada = { id: e.item!.id, gemela: v.gemela?.texto ?? null, k: v.k, regla: v.regla, ...(v.cuantas !== undefined ? { cuantas: v.cuantas } : {}) };
   const falladas = [...e.falladas.filter(x => x.id !== fallada.id), fallada];
   let q = conEquipo(p, i, { fallos, combo: 0, vale2: false, falladas, tira: e.tira.slice(0, fijas), fijas, ranuras: e.ranuras || fallos >= 2 });
   q = conEvento(q, i, 'fallo');
@@ -341,7 +361,7 @@ function avanzarEquipo(p: PartidaPuzle, i: IndiceEquipo): PartidaPuzle {
       if (p.fase === 'desempate' || p.fase === 'cierre') return conEquipo(p, i, { fase: 'espera', desde: p.ahora });
       return siguientePalabra(p, i);
     case 'fallo':
-      return t >= BLOQUEO[p.tramo] ? conEquipo(p, i, { fase: 'montar', desde: e.desde + BLOQUEO[p.tramo] }) : p;
+      return t >= bloqueoTras(p.tramo, e.fallos) ? conEquipo(p, i, { fase: 'montar', desde: e.desde + bloqueoTras(p.tramo, e.fallos) }) : p;
     case 'modelo':
       // Montada a la vista y desmontada: el equipo la vuelve a montar con las ranuras y la buena brillando
       return t >= duracionModelo(n) ? conEquipo(p, i, { fase: 'montar', desde: p.ahora, tira: [], fijas: 0, ranuras: true }) : p;
@@ -358,22 +378,31 @@ function rondaDeDesempate(p: PartidaPuzle, ronda: number): PartidaPuzle {
   return q;
 }
 
+/** Cuándo termina de leer un equipo (o nunca, si no está leyendo). */
+const finDeLectura = (e: EquipoPuzle): number => (e.fase === 'leer' ? e.desde + duracionLeer(e.leido.length) : Infinity);
+
 function tick(p: PartidaPuzle, ahora: number): PartidaPuzle {
   if (p.fase === 'fin') return p;
   let q: PartidaPuzle = { ...p, ahora: Math.max(p.ahora, ahora) };
   if (q.fase === 'cierre') return q.ahora - q.cierreDesde >= CIERRE ? { ...q, fase: 'fin' } : q;
-  for (const i of [0, 1] as const) {
+  // Dos lecturas que acaban en el mismo fotograma: primero la que acabó antes (gana el desempate quien pulsó antes); si
+  // acaban a la vez y las dos aciertan en el desempate, ganan las dos
+  const [a, b] = [finDeLectura(q.equipos[0]), finDeLectura(q.equipos[1])];
+  if (q.fase === 'desempate' && a === b && a <= q.ahora && q.equipos.every(e => e.veredicto?.bien)) return cerrar(q, [0, 1]);
+  const orden: IndiceEquipo[] = b < a ? [1, 0] : [0, 1];
+  for (const i of orden) {
     if (q.solo && i === 1) continue;
     const antes = q.ahora;
     q = avanzarEquipo(q, i);
     q = { ...q, ahora: antes };
     if (q.fase === 'cierre') return q;
   }
-  // Se acaba el tiempo: más huecos; si no, más ★; si no, desempate
-  if (q.fase === 'juego' && q.limite > 0 && q.ahora >= q.limite) {
+  // Se acaba el tiempo (cuando nadie está a medio leer: lo comprobado antes del final cuenta): más huecos; si no, más ★;
+  // si no, desempate
+  if (sinTiempo(q) && !q.equipos.some(e => e.fase === 'leer')) {
     if (q.solo) return cerrar(q, [0]);
-    const [a, b] = [huecosDe(q.equipos[0]), huecosDe(q.equipos[1])];
-    if (a !== b) return cerrar(q, [a > b ? 0 : 1]);
+    const [h0, h1] = [huecosDe(q.equipos[0]), huecosDe(q.equipos[1])];
+    if (h0 !== h1) return cerrar(q, [h0 > h1 ? 0 : 1]);
     const [x, y] = [q.equipos[0].estrellas, q.equipos[1].estrellas];
     if (x !== y) return cerrar(q, [x > y ? 0 : 1]);
     return rondaDeDesempate(q, 1);
@@ -416,8 +445,12 @@ export function reducirPuzle(p: PartidaPuzle, a: AccionPuzle): PartidaPuzle {
       return conEvento(conEquipo(p, i, { fase: 'leer', desde: p.ahora, veredicto: v, montado: textos, leido: textos.slice(0, aLeer(v, item.piezas.length)) }), i, 'comprobar');
     }
     case 'saltar': {
-      if (p.fase !== 'juego' || (p.solo && i === 1) || !e.item || e.fase === 'bien' || e.fase === 'leer') return p;
-      return conEvento(siguientePalabra(conEquipo(p, i, { combo: 0, vale2: false }), i), i, 'salta');
+      // Del docente (la franja del centro), solo mientras se monta: saltarse el bloqueo o el modelado no vale, y la
+      // palabra nueva empieza con la mesa bloqueada lo de un fallo
+      if (p.fase !== 'juego' || sinTiempo(p) || (p.solo && i === 1) || !e.item || e.fase !== 'montar') return p;
+      const q = siguientePalabra(conEquipo(p, i, { combo: 0, vale2: false }), i);
+      const cambio: Partial<EquipoPuzle> = q.equipos[i].item ? { fase: 'fallo', desde: p.ahora } : {};
+      return conEvento(conEquipo(q, i, cambio), i, 'salta');
     }
     default:
       return p;
@@ -427,15 +460,14 @@ export function reducirPuzle(p: PartidaPuzle, a: AccionPuzle): PartidaPuzle {
 /* ── Para el final y la revancha ── */
 
 /** Lo fallado de un equipo, lo último primero, sin repetir, con la gemela que se puso. */
-export function falladasDe(p: PartidaPuzle, i: IndiceEquipo, max = 5): { item: PalabraPuzle; gemela: string | null; k: number }[] {
+export function falladasDe(p: PartidaPuzle, i: IndiceEquipo, max = 5): (Omit<Fallada, 'id'> & { item: PalabraPuzle })[] {
   const todos = new Map([...p.items, ...p.maestras].map(x => [x.id, x]));
   return [...p.equipos[i].falladas].reverse()
-    .map(f => ({ item: todos.get(f.id)!, gemela: f.gemela, k: f.k }))
+    .map(f => ({ item: todos.get(f.id)!, gemela: f.gemela, k: f.k, regla: f.regla, cuantas: f.cuantas }))
     .filter(x => !!x.item).slice(0, max);
 }
 
 export const dificilesDePartida = (p: PartidaPuzle): string[] => [...p.equipos[0].falladas, ...p.equipos[1].falladas].map(f => f.id);
 export const dadosDePartida = (p: PartidaPuzle): string[] => [...p.equipos[0].dados, ...p.equipos[1].dados];
 
-/** El bloqueo de la mesa tras un fallo, en este tramo (ESO, más corto). */
-export const bloqueoDe = (t: Tramo): number => (esEso(t) ? BLOQUEO.e12 : BLOQUEO[t]);
+

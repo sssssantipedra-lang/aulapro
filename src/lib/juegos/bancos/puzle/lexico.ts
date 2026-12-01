@@ -9,16 +9,16 @@
  * añaden al inventario de piezas, para que una gemela como «ce» o «can» exista escrita en otra palabra de la lengua.
  */
 export const LEXICO_ES = `
-auto barba bicolor boca bolo burro cabello cabo caro casita casona cava cero chica chico choque coro corro corta
+auto barba bicolor boca bolo burro cabello cabo caro casita casona cero chica chico choque coro corro corta
 crecer cuco deshacer duda esta euro florería florista frutero girasol goma hilo hombre icono jardinería lana lava lave
 lavo lila limpio lupa macaco mano mico mono musa odio pala para parasol paro pastelero pastelería pela pelotero pepita
 pera pero pie pino pipa pipeta poco popa porque porrazo receta recorre redes rehacer relojero relojería reordenar repara
 reparo retira reto rifa roba robar roca ropa rota saca series seso sota tarta toga tomo topa torta trata tratar tricolor
 tutor vio zapatero zapatería librero librazo hipermercado multicolor pasamanos portapapeles sacamanchas salvaguarda
-recalentar remontar descargar reconocido biciclo cascos raro rape tito
+recalentar remontar descargar reconocido biciclo cascos raro tito inutilizar antihéroe reatar cazamoscas cartería
 `;
 export const LEXICO_VA = `
-aula auto barba bassa cala caro cava cola coma cuca cuco ella figuera foguera illa llaura llauro llebre lliure mapa
+aula auto barba bassa cala caro cola coma cuca cuco ella figuera foguera illa llaura llebre lliure mapa
 manto ou pala paleta pela penya pipa pipeta popa rei resina reto riu roca roure saca salto sense sorra tala teula vaca
 viva xai xicot ranura riera rigor rebut raresa
 `;

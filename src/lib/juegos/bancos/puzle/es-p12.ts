@@ -16,7 +16,6 @@ ca-sa @lug-casa ~
 va-ca @ani-vaca ~
 pe-ra @com-pera ~
 mo-to @tra-moto ~
-co-po @nat-copo ~
 ma-go @cue-mago ~
 ca-ma @hog-cama ~
 pa-to @ani-pato ~
@@ -54,8 +53,7 @@ me-da-lla @esc-medalla
 cu-bo @mat-cubo
 co-no @mat-cono
 lla-ve @obj-llave
-ve-la @obj-vela
-pi-la @cie-bateria
+ve-la @obj-vela ~
 se-má-fo-ro @seg-semaforo !
 me-sa @hog-mesa
 o-lla @hog-olla
@@ -94,7 +92,6 @@ prin-ce-sa @cue-princesa
 co-fre @obj-cofre
 li-bro @esc-libro
 es-tu-che @esc-estuche
-es-fe-ra @mat-esfera
 mi-cró-fo-no @obj-microfono !
 es-co-ba @hog-escoba
 gri-fo @hog-grifo
@@ -116,7 +113,6 @@ tor-tu-ga @ani-tortuga
 ca-ra-col @ani-caracol
 hor-mi-ga @ani-hormiga
 pul-po @ani-pulpo
-cas-co @seg-casco
 cas-ti-llo @his-castillo
 fan-tas-ma @cue-fantasma
 cas-ca-da @nat-cascada

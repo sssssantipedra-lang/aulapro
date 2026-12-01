@@ -1,39 +1,39 @@
 /**
- * La partició ortogràfica del valencià (1-12-2026, docs/JUEGOS_DISENO.md, apartat 15.10), per a «Puzlabras»: com es
- * parteix una paraula **en escriure-la** (GNV de l'AVL, «La divisió sil·làbica»), que no sempre coincideix amb com es
- * diu. És pur i sense dades: tot es calcula de la paraula **ben escrita**. **El joc no silabeja mai sol**: la columna
- * de síl·labes dels bancs s'escriu a mà i aquesta funció la comprova (com `silabear` en «Saltasílabas»).
+ * La partición ortográfica del valenciano (1-12-2026, docs/JUEGOS_DISENO.md, apartado 15.10), para «Puzlabras»: cómo
+ * se parte una palabra **al escribirla** (GNV de la AVL, «La divisió sil·làbica»), que no siempre coincide con cómo se
+ * dice. Es puro y sin datos: todo se calcula de la palabra **bien escrita**. **El juego nunca silabea solo**: la columna
+ * de sílabas de los bancos se escribe a mano y esta función la comprueba (como `silabear` en «Saltasílabas»).
  *
- * Regles (una prova per regla en `silabesVa.test.ts`):
- * - Grups que no es separen: pl, bl, cl, gl, fl, pr, br, tr, dr, cr, gr, fr (po-ble, ca-bra).
- * - Dígrafs que no es separen: ll, ny, qu i gu davant de e o i (que, gui), ig final (es-toig) i ix després de vocal,
- *   que va amb la vocal (cai-xa: la i és semivocal del diftong).
- * - Dígrafs que es separen: rr, ss, l·l (amb el punt volat), sc, xc, tz, tg, tj i tx (ter-ra, pas-sar, col-le-gi,
- *   pis-ci-na, dot-ze, met-ge, plat-ja, cot-xe). La l·l es torna dues l: el punt volat el posa qui uneix les peces.
- * - Diftongs decreixents en una síl·laba: ai, ei, oi, ui, au, eu, iu, ou (cai-xa, ciu-tat, bou).
- * - Diftongs creixents només després de q o g: qua, gua, quo, guo, qüe, güe, qüi, güi (qua-dern, ai-gua, pin-güí).
- * - La i o la u entre vocals va amb la vocal que ve darrere (jo-ia, no-ia), i a principi de paraula davant de vocal,
- *   també (io-gurt).
- * - La dièresi separa (ra-ïm, cre-ï-lla), com la vocal tancada amb accent (ve-í, pa-ís).
- * - La resta de vocals juntes, hiat: sín-dri-a, his-tò-ri-a, lle-ó, pi-a-no.
- * No sap de prefixos (des-a-mor, sub-ur-bà) ni de les terminacions que perden la dièresi (lluir, egoisme): aquestes
- * paraules no van als bancs, i la prova dels bancs ho vigila.
+ * Reglas (una prueba por regla en `silabesVa.test.ts`):
+ * - Grupos que no se separan: pl, bl, cl, gl, fl, pr, br, tr, dr, cr, gr, fr (po-ble, ca-bra).
+ * - Dígrafos que no se separan: ll, ny, qu y gu delante de e o i (que, gui), ig final (es-toig) e ix tras vocal, que va
+ *   con la vocal (cai-xa: la i es semivocal del diptongo).
+ * - Dígrafos que se separan: rr, ss, l·l (con el punt volat), sc, xc, tz, tg, tj y tx (ter-ra, pas-sar, col-le-gi,
+ *   pis-ci-na, dot-ze, met-ge, plat-ja, cot-xe). La l·l se vuelve dos l: el punt volat lo pone quien une las piezas.
+ * - Diptongos decrecientes en una sílaba: ai, ei, oi, ui, au, eu, iu, ou (cai-xa, ciu-tat, bou).
+ * - Diptongos crecientes solo tras q o g: qua, gua, quo, guo, qüe, güe, qüi, güi (qua-dern, ai-gua, pin-güí).
+ * - La i o la u entre vocales va con la vocal de detrás (jo-ia, no-ia), y a principio de palabra delante de vocal,
+ *   también (io-gurt).
+ * - La diéresis separa (ra-ïm, cre-ï-lla), como la vocal cerrada con acento (ve-í, pa-ís).
+ * - Las demás vocales juntas, hiato: sín-dri-a, his-tò-ri-a, lle-ó, pi-a-no.
+ * No sabe de prefijos (des-a-mor, sub-ur-bà) ni de las terminaciones que pierden la diéresis (lluir, egoisme): esas
+ * palabras no van a los bancos, y la prueba de los bancos lo vigila.
  */
 
 const VOCALS = 'aeiouàèéíòóúïü';
 const AMB_ACCENT = 'àèéíòóú';
 const INSEPARABLES = new Set(['pl', 'bl', 'cl', 'gl', 'fl', 'pr', 'br', 'tr', 'dr', 'cr', 'gr', 'fr']);
 
-/** Una lletra o un dígraf de la paraula: vocal o consonant, amb on comença i on acaba dins de la paraula. */
+/** Una letra o un dígrafo de la palabra: vocal o consonante, con dónde empieza y dónde acaba dentro de la palabra. */
 interface Unitat { v: boolean; desde: number; fins: number; txt: string }
 
 const esVocal = (c: string): boolean => c !== '' && VOCALS.includes(c);
-/** i o u sense accent ni dièresi: pot ser semivocal. */
+/** i o u sin acento ni diéresis: puede ser semivocal. */
 const esFeble = (c: string): boolean => c === 'i' || c === 'u';
 
 /**
- * Les unitats de la paraula (en minúscula, sense el punt volat): la u de qu i gu (muda o pronunciada abans de vocal)
- * va amb la consonant; ll i ny són una sola consonant; la l·l són dues l.
+ * Las unidades de la palabra (en minúscula, sin el punt volat): la u de qu y gu (muda o pronunciada delante de vocal)
+ * va con la consonante; ll y ny son una sola consonante; la l·l son dos l.
  */
 function unitats(paraula: string): Unitat[] {
   const p = paraula.toLowerCase();
@@ -42,7 +42,7 @@ function unitats(paraula: string): Unitat[] {
   while (i < p.length) {
     const c = p[i], d = p[i + 1] ?? '', e = p[i + 2] ?? '';
     if (c === '·') { i++; continue; }
-    // qu i gu (també qü i gü) davant de vocal: la u forma part de l'atac
+    // qu y gu (también qü y gü) delante de vocal: la u forma parte del ataque
     if ((c === 'q' || c === 'g') && (d === 'u' || d === 'ü') && esVocal(e)) { out.push({ v: false, desde: i, fins: i + 2, txt: c + d }); i += 2; continue; }
     if ((c === 'l' && d === 'l') || (c === 'n' && d === 'y')) { out.push({ v: false, desde: i, fins: i + 2, txt: c + d }); i += 2; continue; }
     out.push({ v: esVocal(c), desde: i, fins: i + 1, txt: c });
@@ -51,7 +51,7 @@ function unitats(paraula: string): Unitat[] {
   return out;
 }
 
-/** Si la vocal de la unitat `k` és una i o una u que fa de consonant (entre vocals o a principi davant de vocal). */
+/** Si la vocal de la unidad `k` es una i o una u que hace de consonante (entre vocales o al principio delante de vocal). */
 function semiconsonant(u: readonly Unitat[], k: number): boolean {
   if (!u[k].v || !esFeble(u[k].txt)) return false;
   const seg = u[k + 1];
@@ -61,15 +61,15 @@ function semiconsonant(u: readonly Unitat[], k: number): boolean {
 }
 
 /**
- * Parteix en síl·labes ortogràfiques. Les síl·labes, unides, són la paraula sense el punt volat (`unir` dels bancs el
- * torna a posar entre dues l).
+ * Parte en sílabas ortográficas. Las sílabas, unidas, son la palabra sin el punt volat (`unir` de los bancos lo vuelve a
+ * poner entre dos l).
  */
 export function silabesVa(paraula: string): string[] {
   const neta = paraula.replace(/·/g, '');
   const u = unitats(paraula);
-  // Les vocals que fan de consonant passen a ser consonants
+  // Las vocales que hacen de consonante pasan a ser consonantes
   const marca = u.map((x, k) => ({ ...x, v: x.v && !semiconsonant(u, k) }));
-  // Els nuclis: grups de vocals de la mateixa síl·laba (vocal + semivocal decreixent)
+  // Los núcleos: grupos de vocales de la misma sílaba (vocal + semivocal decreciente)
   const nuclis: number[][] = [];
   let actual: number[] = [];
   for (let k = 0; k < marca.length; k++) {
@@ -77,7 +77,7 @@ export function silabesVa(paraula: string): string[] {
     if (actual.length === 0) { actual = [k]; continue; }
     const prev = marca[actual[actual.length - 1]].txt;
     const ara = marca[k].txt;
-    // Diftong decreixent: vocal (sense ser ella mateixa semivocal) + i/u febles que no van davant de vocal
+    // Diptongo decreciente: vocal (que no sea ella misma semivocal) + i/u débiles que no van delante de vocal
     const decreixent = actual.length === 1 && esFeble(ara) && !(prev === ara) && !AMB_ACCENT.includes(ara) && prev !== 'ï' && prev !== 'ü' && !marca[k + 1]?.v;
     if (decreixent) actual.push(k);
     else { nuclis.push(actual); actual = [k]; }
@@ -85,7 +85,7 @@ export function silabesVa(paraula: string): string[] {
   if (actual.length) nuclis.push(actual);
   if (nuclis.length <= 1) return [neta];
 
-  // On es talla entre un nucli i el següent: en quina unitat comença la síl·laba següent
+  // Dónde se corta entre un núcleo y el siguiente: en qué unidad empieza la sílaba siguiente
   const talls: number[] = [];
   for (let n = 0; n + 1 < nuclis.length; n++) {
     const fi = nuclis[n][nuclis[n].length - 1];
@@ -98,7 +98,7 @@ export function silabesVa(paraula: string): string[] {
     else abans = INSEPARABLES.has(cons[k - 2].txt + cons[k - 1].txt) ? k - 2 : k - 1;
     talls.push(marca[fi + 1 + abans]?.desde ?? marca[ini].desde);
   }
-  // Les posicions són de la paraula amb el punt volat: es talla sobre ella i se'l lleva després
+  // Las posiciones son de la palabra con el punt volat: se corta sobre ella y se quita después
   const out: string[] = [];
   let desde = 0;
   for (const t of talls) { out.push(paraula.slice(desde, t).replace(/·/g, '')); desde = t; }

@@ -9,7 +9,7 @@ import { bancoPuzle, existe, palabrasPuzle } from './index';
 import { REGLAS } from './reglas';
 import { glosaDe } from './glosas';
 import { LEXICO_ES, LEXICO_VA } from './lexico';
-import { comprobar, letrasDe, mesaDe, silabasDe, unir, type LenguaPuzle, type PalabraPuzle } from '../../puzlePiezas';
+import { MALSONANTES, comprobar, esCorte, esDirecta, letrasDe, mesaDe, sinInventario, silabasDe, unir, type LenguaPuzle, type PalabraPuzle } from '../../puzlePiezas';
 import { firmasSinPareja, idsRepetidos, itemsDe } from '../../bancos';
 import { dibujoPorId } from '../../dibujos';
 import { quitarTildes } from '../../silabas';
@@ -62,7 +62,7 @@ describe('el banco de Puzlabras', () => {
       for (const g of x.gemelas) {
         expect(buenas.has(g.texto.toLowerCase()), `${x.palabra}: ${g.texto}`).toBe(false);
         const imitada = x.piezas[g.imita];
-        if (!/^corte|^(ny|ll|diptongo|hiato|diftong|hiat|dieresi|ix)$/.test(g.regla)) {
+        if (!esCorte(g.regla)) {
           expect(quitarTildes(g.texto.toLowerCase()) === quitarTildes(imitada.toLowerCase()), `${x.palabra}: ${g.texto}`).toBe(false);
         }
       }
@@ -75,8 +75,14 @@ describe('el banco de Puzlabras', () => {
       for (const g of x.gemelas) grupos.set(g.grupo, [...(grupos.get(g.grupo) ?? []), g.texto]);
       for (const g of x.gemelas) {
         if (x.clase === 'morfemas') continue;
-        const corte = /^corte|^(ny|ll|diptongo|hiato|diftong|hiat|dieresi|ix)$/.test(g.regla);
-        if (corte) {
+        const ordenadas = (t: string) => [...letrasDe(t)].sort().join('');
+        if (g.regla === 'trabada' || g.regla === 'mixta') {
+          // Las mismas letras de la pieza que imita, en otro orden
+          expect(ordenadas(g.texto), `${x.palabra}: ${g.texto}`).toBe(ordenadas(x.piezas[g.imita]));
+        } else if (g.regla === 'coda') {
+          // La pieza que imita sin su consonante final
+          expect(x.piezas[g.imita].toLowerCase().slice(0, -1), `${x.palabra}: ${g.texto}`).toBe(g.texto);
+        } else if (sinInventario(g.regla) || x.gemelas.some(y => y.grupo === g.grupo && esCorte(y.regla))) {
           // Las piezas del grupo usan letras de la palabra, en su orden
           const letras = letrasDe(x.palabra);
           expect(letras.includes(letrasDe(grupos.get(g.grupo)!.join(''))) || grupos.get(g.grupo)!.every(t => letras.includes(letrasDe(t))), `${x.palabra}: ${g.texto}`).toBe(true);
@@ -90,6 +96,18 @@ describe('el banco de Puzlabras', () => {
         if (x.lengua === 'es') expect(g.texto).not.toMatch(/k/i);
       }
     }
+  });
+
+  it('la mitad de un corte sin su pareja es una pieza fuera de su sitio, no el corte ni el orden', () => {
+    const perro = palabrasPuzle('es', 'p34').find(x => x.palabra === 'perro')!;
+    expect(perro.gemelas.some(g => g.texto === 'per'), 'perro: la gemela de corte per').toBe(true);
+    expect(comprobar(perro, ['per', 'rro'], w => existe('es', w))).toMatchObject({ bien: false, k: 0, regla: 'sitio' });
+    const gallina = palabrasPuzle('va', 'p34').find(x => x.palabra === 'gallina')!;
+    const li = gallina.gemelas.find(g => g.texto === 'li' && esCorte(g.regla));
+    expect(li, 'gallina: la gemela de corte li').toBeTruthy();
+    expect(comprobar(gallina, ['ga', 'li', 'na'], w => existe('va', w))).toMatchObject({ bien: false, k: 1, regla: 'sitio' });
+    // Con la palabra entera y una gemela detrás, sobra una pieza
+    expect(comprobar(gallina, ['ga', 'lli', 'na', 'li'], w => existe('va', w))).toMatchObject({ bien: false, regla: 'sobra' });
   });
 
   it('las combinaciones de la mesa que forman otra palabra del léxico lo dicen al comprobar', () => {
@@ -140,7 +158,7 @@ describe('el banco de Puzlabras', () => {
       const [l, r] = u.split('|') as [LenguaPuzle, keyof typeof REGLAS.es];
       const t = REGLAS[l][r];
       expect(t, u).toBeTruthy();
-      for (const s of [t!.uno, t!.dos]) {
+      for (const s of [t!.uno, t!.dos, t!.fin]) {
         expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(15);
         expect(s).not.toMatch(/[—–]/);
       }
@@ -171,10 +189,13 @@ describe('el banco de Puzlabras', () => {
         else expect(x.palabra.replace(/au|eu/g, 'a'), x.palabra).not.toMatch(/[aeiouàèéíòóúïü]{2}/);
       }
     }
-    for (const r of Object.values(REGLAS.va)) for (const s of [r!.uno, r!.dos]) expect(s.replace(/\{\w+\}/g, ''), s).not.toMatch(CASTELLANO);
+    for (const r of Object.values(REGLAS.va)) for (const s of [r!.uno, r!.dos, r!.fin]) expect(s.replace(/\{\w+\}/g, ''), s).not.toMatch(CASTELLANO);
   });
 
   it('en 1.º y 2.º de castellano, las directas solo tienen sílabas directas y salen con dibujo, sin ambiguas', () => {
+    for (const l of ['es', 'va'] as const) {
+      for (const x of palabrasPuzle(l, 'p12').filter(y => y.foco === 'directas')) expect(x.piezas.every(esDirecta), x.palabra).toBe(true);
+    }
     for (const x of palabrasPuzle('es', 'p12')) {
       expect(x.dibujo, x.palabra).toBeTruthy();
       expect(dibujoPorId(x.dibujo!)!.es.ambigua, x.palabra).toBeFalsy();
@@ -191,5 +212,61 @@ describe('el banco de Puzlabras', () => {
         expect(/^(ao|oa|ae|ea|oe|eo)$/.test(cambio), `${x.palabra}: ${g.texto}`).toBe(false);
       }
     }
+  });
+
+  it('ninguna gemela es la palabra entera (la mesa no da la respuesta) y todas las que no son anagramas tienen alguna', () => {
+    for (const x of TODAS) {
+      for (const g of x.gemelas) expect(letrasDe(g.texto), `${x.palabra}: ${g.texto}`).not.toBe(letrasDe(x.palabra));
+      if (!x.anagrama) expect(x.gemelas.length, x.palabra).toBeGreaterThan(0);
+    }
+  });
+
+  it('ninguna mesa deja montar una palabra malsonante con una gemela (de una a tres piezas seguidas)', () => {
+    for (const x of TODAS) {
+      const mesa = mesaDe(x, 3, 1, false);
+      const limpia = (s: string) => letrasDe(s).replace(/ï/g, 'i').replace(/ü/g, 'u');
+      const malas: string[] = [];
+      for (const a of mesa) {
+        const seq = (pre: typeof mesa) => {
+          if (pre.some(m => m.gemela >= 0) && MALSONANTES[x.lengua].has(limpia(unir(pre.map(m => m.texto), x.lengua)))) malas.push(pre.map(m => m.texto).join('·'));
+          if (pre.length === 3) return;
+          for (const b of mesa) if (!pre.includes(b)) seq([...pre, b]);
+        };
+        seq([a]);
+      }
+      expect(malas, x.palabra).toEqual([]);
+    }
+  });
+
+  it('en las compuestas hay gemelas de las dos palabras, y en la ortografía cada palabra tiene la trampa de su familia', () => {
+    for (const x of palabrasPuzle('es', 'p56').filter(y => y.foco === 'compuestas')) {
+      expect(new Set(x.gemelas.map(g => g.imita)).size, x.palabra).toBe(2);
+    }
+    for (const l of ['es', 'va'] as const) {
+      const orto = palabrasPuzle(l, 'p34').filter(y => y.foco === 'ortografia');
+      const sinTrampa = orto.filter(y => !y.gemelas.some(g => g.grupo === 0 && g.regla !== 'vocal'));
+      expect(sinTrampa.length / orto.length, `${l}: ${sinTrampa.map(y => y.palabra).join(' ')}`).toBeLessThan(0.1);
+    }
+  });
+
+  it('las trabadas de 1.º y 2.º llevan su trampa (la trabada, la mixta, la inversa o la coda) en el primer grupo casi siempre', () => {
+    for (const l of ['es', 'va'] as const) {
+      const xs = palabrasPuzle(l, 'p12').filter(y => y.foco === 'trabadas');
+      const deVocal = xs.filter(y => y.gemelas.find(g => g.grupo === 0)?.regla === 'vocal');
+      expect(deVocal.length / xs.length, `${l}: ${deVocal.map(y => y.palabra).join(' ')}`).toBeLessThan(0.25);
+    }
+  });
+
+  it('las de sílabas no tienen lo que el código no sabe partir (sub + r, h entre vocales que harían diptongo)', () => {
+    for (const x of TODAS.filter(y => y.clase === 'silabas')) {
+      expect(x.palabra, x.palabra).not.toMatch(/^sub[rl]|[aeo]h[iu](?![áéíóú])/);
+    }
+  });
+
+  it('en valenciano, la «ig» final no es un diptongo y los ejemplos de los focos van con guion', () => {
+    for (const x of TODAS.filter(y => y.lengua === 'va')) {
+      for (const g of x.gemelas.filter(y => y.regla === 'diftong')) expect(g.texto, x.palabra).not.toMatch(/^ig$|ig$/);
+    }
+    for (const fs of Object.values(FOCOS_PUZLE.va)) for (const f of fs!) expect(f.ejemplo, f.nombre).not.toContain('·');
   });
 });

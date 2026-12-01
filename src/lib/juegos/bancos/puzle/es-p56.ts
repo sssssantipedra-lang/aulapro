@@ -2,8 +2,8 @@
  * «Puzlabras», castellano, 5.º y 6.º de Primaria (docs/JUEGOS_DISENO.md, apartado 15.6), con definición (y el dibujo
  * si lo hay). «Prefijos y sufijos»: solo derivación transparente, sin interfijos ni cambios en la raíz (panadero y
  * cafetera, fuera); la gemela es otro prefijo u otro sufijo, y su glosa (`glosas.ts`) dice por qué no va. «Palabras
- * compuestas»: solo las que se unen sin cambio (paraguas, arcoíris y pelirrojo, para ESO); la gemela es otra primera
- * palabra. «Diptongos e hiatos»: la gemela es el corte equivocado, el diptongo partido o el hiato juntado.
+ * compuestas»: solo las que se unen sin cambio, ni siquiera de tilde (paraguas, arcoíris, pelirrojo y cortaúñas, fuera); las
+ * gemelas son otra primera palabra (corta+) o otra segunda (+corchos), así que hay que leer la definición entera. «Diptongos e hiatos»: la gemela es el corte equivocado, el diptongo partido o el hiato juntado.
  */
 import type { GrupoBanco } from './tipos';
 
@@ -17,7 +17,7 @@ in>justo [im> des>] = Que no es justo.
 in>cómodo [des> im>] = Que no es cómodo.
 im>paciente [in> des>] = Que no sabe esperar.
 im>perfecto [in> super>] = Que tiene algún fallo.
-im>par [in> bi>] = Número que no se puede partir en dos iguales.
+im>par [in> bi>] = Número entero que no se puede dividir exactamente entre dos.
 des>hacer [re> in>] = Lo contrario de hacer.
 des>atar [re> in>] = Soltar lo que estaba atado.
 des>ordenar [re> sub>] = Quitar el orden de algo.
@@ -34,7 +34,7 @@ re>utilizar ! [des> in>] = Volver a usar.
 re>cargar [des> pre>] = Volver a cargar.
 sub>marino [super> inter>] @tra-submarino = Barco que navega bajo el agua.
 sub>rayar [super> re>] = Poner una raya debajo de lo escrito.
-sub>terráneo ! [super> inter>] = Que está debajo de la tierra.
+sub>suelo ! [super> inter>] = Capa de tierra que está debajo de la superficie.
 super>mercado ! [sub> hiper>] = Tienda muy grande donde se vende de todo.
 super>héroe [sub> anti>] = Personaje de cómic con poderes extraordinarios.
 pre>historia ! [re> sub>] = Época anterior a la escritura.
@@ -45,9 +45,9 @@ tri>color [bi> multi>] = De tres colores.
 multi>color [bi> tri>] = De muchos colores.
 semi>círculo ! [bi> tri>] = La mitad de un círculo.
 co>piloto [sub> anti>] = Persona que ayuda a quien pilota.
-anti>niebla [sub> pre>] = Faro que alumbra cuando hay niebla.
+anti>niebla [sub> pre>] = Que alumbra o sirve cuando hay niebla.
 ex>alumno [pre> co>] = Persona que estudió antes en un centro.
-mini>bús [super> multi>] = Autobús pequeño.
+semi>final [bi> tri>] = Partido anterior a la final de un campeonato.
 inter>nacional ! [sub> super>] = Que es de varias naciones.
 zapat<ero [<ería <ista] = Persona que hace o arregla zapatos.
 zapat<ería [<ero <ista] = Tienda donde venden zapatos.
@@ -90,42 +90,40 @@ pleg<able [<oso <ero] = Que se puede doblar.
 ` },
   {
     lengua: 'es', tramo: 'p56', foco: 'compuestas', palabras: `
-gira+sol [para+ pasa+ corta+] = Flor grande y amarilla que mira hacia el sol.
-saca+puntas [lava+ corta+ pasa+] = Sirve para afilar los lápices.
-abre+latas [saca+ corta+ lava+] = Sirve para abrir las latas.
-lava+platos [abre+ saca+ corta+] = Máquina que friega los platos.
-cumple+años [pasa+ saca+ lava+] = Día en que se celebra que naciste.
-rasca+cielos [para+ toca+ saca+] = Edificio altísimo.
-salva+vidas [rasca+ cuenta+ saca+] = Flotador para no hundirse en el agua.
-para+caídas [rasca+ salva+ saca+] = Tela que frena al saltar desde un avión.
-mata+moscas [saca+ caza+ lava+] = Pala para aplastar moscas.
-corta+uñas [saca+ abre+ lava+] = Tijera pequeña para las uñas.
-pasa+montañas [saca+ quita+ lava+] = Gorro que tapa la cabeza y la cara.
-guarda+bosques [salva+ corta+ saca+] = Persona que cuida un bosque.
-porta+aviones [salva+ pasa+ saca+] = Barco grande donde aterrizan aviones.
-corta+césped [saca+ lava+ pasa+] = Máquina para cortar la hierba.
-pisa+papeles [saca+ porta+ lava+] = Objeto pesado que sujeta los papeles.
-saca+corchos [abre+ corta+ lava+] = Sirve para quitar el corcho de una botella.
-rompe+cabezas ! [saca+ lava+ corta+] = Juego de piezas que encajan para formar una imagen.
-cuenta+gotas [saca+ pasa+ lava+] = Tubo para echar un líquido gota a gota.
-caza+mariposas ! [mata+ saca+ lava+] = Red para atrapar mariposas.
-espanta+pájaros ! [caza+ mata+ saca+] = Muñeco del campo que asusta a los pájaros.
-quita+nieves [saca+ lava+ corta+] = Máquina que aparta la nieve de la carretera.
-quita+manchas [lava+ saca+ corta+] = Producto para limpiar las manchas.
-pasa+tiempo [mata+ cuenta+ saca+] = Juego o afición para entretenerse.
-para+sol [gira+ saca+ lava+] = Sombrilla grande para dar sombra.
-para+brisas [corta+ saca+ lava+] = Cristal de delante del coche.
-toca+discos [saca+ pasa+ lava+] = Aparato que hace sonar los discos.
-porta+minas [saca+ lava+ corta+] = Lápiz al que se le ponen minas.
-salva+manteles [saca+ lava+ corta+] = Pieza que protege la mesa de las ollas calientes.
-lava+manos [saca+ corta+ pasa+] = Lavabo pequeño para lavarse las manos.
-tira+chinas [saca+ lanza+ lava+] = Juguete con una goma para lanzar piedras pequeñas.
+gira+sol [para+ +brisas pasa+] = Flor grande y amarilla que mira hacia el sol.
+saca+puntas [corta+ +corchos pisa+] = Sirve para afilar los lápices.
+abre+latas [lava+ +platos quita+] = Sirve para abrir las latas.
+lava+platos [abre+ +manos quita+] = Máquina que friega los platos.
+cumple+años [pasa+ +tiempo cuenta+] = Día en que se celebra que naciste.
+rasca+cielos [para+ +papeles toca+] = Edificio altísimo.
+salva+vidas [rasca+ +manteles cuenta+] = Flotador para no hundirse en el agua.
+para+caídas [rasca+ +brisas salva+] = Tela que frena al saltar desde un avión.
+mata+moscas [caza+ +manchas espanta+] = Pala para aplastar moscas.
+pasa+montañas [quita+ +tiempo saca+] = Gorro que tapa la cabeza y la cara.
+guarda+bosques [salva+ +nieves corta+] = Persona que cuida un bosque.
+porta+aviones [salva+ +minas pasa+] = Barco grande donde aterrizan aviones.
+corta+césped [quita+ +puntas pisa+] = Máquina para cortar la hierba.
+pisa+papeles [porta+ +manos saca+] = Objeto pesado que sujeta los papeles.
+saca+corchos [abre+ +puntas quita+] = Sirve para quitar el corcho de una botella.
+rompe+cabezas ! [saca+ +discos corta+] = Juego de piezas que encajan para formar una imagen.
+cuenta+gotas [saca+ +minas pasa+] = Tubo para echar un líquido gota a gota.
+caza+mariposas ! [mata+ +moscas espanta+] = Red para atrapar mariposas.
+espanta+pájaros ! [caza+ +moscas mata+] = Muñeco del campo que asusta a los pájaros.
+quita+nieves [saca+ +manchas lava+] = Máquina que aparta la nieve de la carretera.
+quita+manchas [lava+ +nieves saca+] = Producto para limpiar las manchas.
+pasa+tiempo [mata+ +montañas cuenta+] = Juego o afición para entretenerse.
+para+sol [gira+ +brisas pisa+] = Sombrilla grande para dar sombra.
+para+brisas [corta+ +caídas lava+] = Cristal de delante del coche.
+toca+discos [saca+ +gotas pasa+] = Aparato que hace sonar los discos.
+porta+minas [saca+ +aviones lava+] = Lápiz al que se le ponen minas.
+salva+manteles [quita+ +vidas lava+] = Pieza que protege la mesa de las ollas calientes.
+lava+manos [saca+ +platos corta+] = Lavabo pequeño para lavarse las manos.
 ` },
   {
     lengua: 'es', tramo: 'p56', foco: 'vocales', palabras: `
 a-vión @tra-avion = Vehículo con alas que vuela.
 ca-mión @tra-camion = Vehículo grande que lleva cargas pesadas.
-le-ón @ani-leon = Felino con melena, el rey de la selva.
+le-ón @ani-leon = Felino grande de África; el macho tiene melena.
 san-dí-a @com-sandia = Fruta grande, verde por fuera y roja por dentro.
 za-na-ho-ria @com-zanahoria = Hortaliza naranja y alargada.
 di-no-sau-rio @his-dinosaurio ! = Reptil enorme que vivió hace millones de años.
@@ -160,8 +158,8 @@ fue-go = Llamas que dan luz y calor.
 es-cue-la = Lugar donde se aprende.
 pie-dra = Trozo de roca.
 fies-ta = Celebración con música y alegría.
-bai-le = Moverse al ritmo de la música.
-pei-ne = Sirve para ordenar el pelo.
+bai-le = Movimientos que se hacen al ritmo de la música.
+vein-te = Número que va después del diecinueve.
 jau-la = Caja con barrotes para un pájaro.
 cuen-to = Historia corta e inventada.
 sue-ño = Ganas de dormir.

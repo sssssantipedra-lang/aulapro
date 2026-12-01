@@ -22,7 +22,7 @@ import { I18nContext, useI18n } from '../../i18n';
 import { nombreFinal } from '../../lib/juegos/equipos';
 import { tramoDeClase, type ClaseDelJuego } from '../../lib/juegos/tramos';
 import { CLAVE_LENGUA, idiomaDeLaPartida, langDe, lenguaDeAjustes, lenguaDePartida, type LenguaContenido } from '../../lib/juegos/lenguaContenido';
-import { guardarAjustesJuego, leerAjustesJuego, type AjustesJuego as Ajustes } from '../../lib/juegos/ajustes';
+import { focoParaTramo, guardarAjustesJuego, leerAjustesJuego, type AjustesJuego as Ajustes } from '../../lib/juegos/ajustes';
 import { semillaNueva } from '../../lib/juegos/azar';
 import { apuntarDificiles, dificilesDe, guardarVistos, itemsDe, leerVistos } from '../../lib/juegos/bancos';
 import {
@@ -31,7 +31,8 @@ import {
 } from '../../lib/juegos/puzle';
 import { apuntarRecordPuzle, defPuzle, gruposDeGemelas, type RecordPuzle } from '../../lib/juegos/puzleAjustes';
 import { existe, palabrasPuzle } from '../../lib/juegos/bancos/puzle';
-import { explicacionDe } from '../../lib/juegos/puzleTextos';
+import { explicacionDe, explicacionFinal } from '../../lib/juegos/puzleTextos';
+import { asiPone } from '../../lib/juegos/puzlePiezas';
 import type { AreaJuego } from '../../lib/juegos/catalogo';
 import { guardarSilencioJuegos, leerSilencioJuegos, sonarEfecto, type Efecto } from '../../lib/juegos/efectos';
 import { useVoz } from '../../lib/juegos/voz';
@@ -45,7 +46,7 @@ import { ESPERA_FIN, FinDePartida } from './FinDePartida';
 import { Repaso, type ItemRepaso } from './Repaso';
 import { ElegirPersonajes } from './ElegirPersonajes';
 import { Personaje } from './Personaje';
-import { MarcoMini, PanelPuzle } from './PuzlePanel';
+import { BotonSaltar, MarcoMini, PanelPuzle } from './PuzlePanel';
 import { FormaPieza } from './PiezaPuzle';
 import { useConfeti, useEleccionPersonajes, useHueco, useI18nDePartida, useJuegoAbierto, usePantallaCompleta, useSegundoToque, useVista } from './usoJuego';
 import '../../estilos/puzle.css';
@@ -76,18 +77,27 @@ const claveCursor = (p: PartidaPuzle | null, i: IndiceEquipo) => {
   return e?.item ? `${e.item.id}|${e.dados.length}` : '';
 };
 
-/* ── La franja de la carrera: los dos marcos en miniatura ── */
-function Carrera({ partida, solo }: { partida: PartidaPuzle; solo: boolean }) {
+/*
+ * ── La franja de la carrera: cuántos huecos lleva cada equipo y, al lado, «Saltar palabra», que es del docente: en el
+ * centro y no en la mitad de cada equipo, para que nadie se salte las difíciles (revisión del 1-12-2026) ──
+ */
+function Carrera({ partida, solo, quieta, onSaltar }: { partida: PartidaPuzle; solo: boolean; quieta: boolean; onSaltar: (i: IndiceEquipo) => void }) {
   const equipos = solo ? [0] as const : [0, 1] as const;
   return (
-    <span className="pzl-carrera" aria-hidden="true">
-      {equipos.map(i => (
-        <span key={i} className={`pzl-carril e${i}`}>
-          <span className={`eq-forma e${i}`}>{i === 0 ? '●' : '◆'}</span>
-          <span className="pzl-barra" style={{ '--f': huecosDe(partida.equipos[i]) / partida.objetivo } as CSSProperties} />
-          <b>{huecosDe(partida.equipos[i])}</b>
-        </span>
-      ))}
+    <span className="pzl-carrera">
+      {equipos.map(i => {
+        const e = partida.equipos[i];
+        return (
+          <span key={i} className={`pzl-carril e${i}`}>
+            <span className={`eq-forma e${i}`} aria-hidden="true">{i === 0 ? '●' : '◆'}</span>
+            <span className="pzl-barra" aria-hidden="true" style={{ '--f': huecosDe(e) / partida.objetivo } as CSSProperties} />
+            <b aria-hidden="true">{huecosDe(e)}</b>
+            {partida.fase === 'juego' && (
+              <BotonSaltar equipo={i} onSaltar={() => onSaltar(i)} disabled={quieta || e.fase !== 'montar' || !e.item} />
+            )}
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -150,11 +160,18 @@ export function Puzlabras({ onClose, clase, area }: { onClose: () => void; clase
   const tramoClase = useMemo(() => tramoDeClase(clase), [clase]);
   // La lengua de las palabras: la del área desde la que se abrió; si no, la recordada o la de la app
   const lenguaInicial = lenguaDePartida(idiomaApp);
-  const [ajustes, setAjustes] = useState<Ajustes>(() => {
+  // El foco tiene que existir en la lengua elegida: en 5.º y 6.º, «Prefijos y sufijos» solo está en castellano
+  const conFocoDeSuLengua = useCallback((a: Ajustes): Ajustes => {
+    const d = defPuzle({ lengua: lenguaDeAjustes(a, lenguaInicial), dePartida: lenguaInicial });
+    const foco = focoParaTramo(d, a.tramo, a.foco);
+    return foco === a.foco ? a : { ...a, foco };
+  }, [lenguaInicial]);
+  const [ajustes, setAjustesCrudos] = useState<Ajustes>(() => {
     const a = leerAjustesJuego(defPuzle({ dePartida: lenguaInicial }), tramoClase);
     const deArea: LenguaContenido | null = area === 'castellano' ? 'es' : area === 'valenciano' ? 'va' : null;
-    return deArea ? { ...a, propias: { ...a.propias, [CLAVE_LENGUA]: deArea } } : a;
+    return conFocoDeSuLengua(deArea ? { ...a, propias: { ...a.propias, [CLAVE_LENGUA]: deArea } } : a);
   });
+  const setAjustes = useCallback((a: Ajustes) => setAjustesCrudos(conFocoDeSuLengua(a)), [conFocoDeSuLengua]);
   const lengua = lenguaDeAjustes(ajustes, lenguaInicial);
   const vozLengua = useVoz(lengua);
   const def = useMemo(() => defPuzle({ lengua, dePartida: lenguaInicial, hayVoz: vozLengua.disponible }), [lengua, lenguaInicial, vozLengua.disponible]);
@@ -206,14 +223,17 @@ export function Puzlabras({ onClose, clase, area }: { onClose: () => void; clase
 
   const solo = ajustes.propias.modo === 'clase';
   function empezar(revancha = false) {
-    guardarAjustesJuego(def, ajustes);
+    const foco = focoParaTramo(def, ajustes.tramo, ajustes.foco);
     const todas = palabrasPuzle(lengua, ajustes.tramo);
-    const items = itemsDe(todas, ajustes.tramo, ajustes.foco);
+    const items = itemsDe(todas, ajustes.tramo, foco);
+    // Sin palabras (un foco que no está en esta lengua), no se empieza: se quedaría colgada
+    if (items.length < 2) { setFase('ajustes'); return; }
+    guardarAjustesJuego(def, { ...ajustes, foco });
     despachar({
       tipo: 'nueva',
       partida: nuevaPartidaPuzle({
         tramo: ajustes.tramo, items, maestras: maestrasDe(items), semilla: semillaNueva(), objetivo: ajustes.duracion,
-        minutos: Number(ajustes.propias.tiempo ?? 0), gemelas: gruposDeGemelas(ajustes.tramo, ajustes.foco, ajustes.propias.gemelas),
+        minutos: Number(ajustes.propias.tiempo ?? 0), gemelas: gruposDeGemelas(ajustes.tramo, foco, ajustes.propias.gemelas),
         bordes: ajustes.propias.bordes === true, solo, vistos: leerVistos(ID_PUZLE), revancha: revancha ? dificilesDe(ID_PUZLE) : [],
         existe: w => existe(lengua, w),
       }),
@@ -255,7 +275,7 @@ export function Puzlabras({ onClose, clase, area }: { onClose: () => void; clase
     if (!terminado || !partida?.solo) return;
     const e = partida.equipos[0];
     const ahora = { estrellas: e.estrellas, ms: e.completo ?? partida.ahora };
-    const antes = e.completo !== null ? apuntarRecordPuzle(`${lenguaPartida}|${ajustes.tramo}|${ajustes.foco}`, ahora) : null;
+    const antes = e.completo !== null ? apuntarRecordPuzle(`${lenguaPartida}|${ajustes.tramo}|${ajustes.foco}|${partida.objetivo}`, ahora) : null;
     const id = window.setTimeout(() => setRecord({ antes, ahora }), 0);
     return () => window.clearTimeout(id);
   }, [terminado]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -373,11 +393,11 @@ export function Puzlabras({ onClose, clase, area }: { onClose: () => void; clase
 
   const centro = partida && (
     <div className={`pzl-centro${partida.fase === 'desempate' ? ' desempate' : ''}`}>
-      <Carrera partida={partida} solo={partida.solo} />
+      <Carrera partida={partida} solo={partida.solo} quieta={quieta} onSaltar={i => despachar({ tipo: 'saltar', equipo: i })} />
       <span className="pzl-reloj-partida">
         {partida.fase === 'desempate'
           ? <span className="pzl-muerte">{t('¡Pieza de desempate! {n} de {m}', { n: partida.desempate, m: MAX_DESEMPATE })}</span>
-          : queda !== null && <span className={`pzl-tiempo${segundos !== null && segundos <= 10 ? ' ultimo' : ''}`} aria-label={t('Quedan {s} segundos', { s: segundos ?? 0 })}>{reloj(queda)}</span>}
+          : queda !== null && <span role="timer" className={`pzl-tiempo${segundos !== null && segundos <= 10 ? ' ultimo' : ''}`} aria-label={t('Quedan {s} segundos', { s: segundos ?? 0 })}>{reloj(queda)}</span>}
       </span>
       {barra}
     </div>
@@ -387,25 +407,26 @@ export function Puzlabras({ onClose, clase, area }: { onClose: () => void; clase
   const avisos = ([0, 1] as const).map(i => {
     if (!partida) return '';
     const e = partida.equipos[i];
-    const ultimo = [...partida.eventos].reverse().find(ev => ev.equipo === i && ['bien', 'fallo', 'nueva', 'maestra'].includes(ev.tipo));
+    const ultimo = [...partida.eventos].reverse().find(ev => ev.equipo === i && ['bien', 'repasada', 'fallo', 'nueva', 'maestra'].includes(ev.tipo));
     if (!ultimo || !e.item) return '';
     const it = e.item;
     const nombre = nombreDe(i);
     if (ultimo.tipo === 'nueva' || ultimo.tipo === 'maestra') {
       return t('{nombre}: palabra nueva de {n} piezas.', { nombre, n: it.piezas.length }) + (it.definicion ? ` ${it.definicion}` : '');
     }
-    if (ultimo.tipo === 'bien') return t('{nombre}: encaja, {p}. Llevas {h} de {m}.', { nombre, p: it.piezas.join('·'), h: huecosDe(e), m: partida.objetivo });
+    if (ultimo.tipo === 'bien') return t('{nombre}: encaja, {p}. Lleváis {h} de {m}.', { nombre, p: asiPone(it.piezas, it.lengua), h: huecosDe(e), m: partida.objetivo });
+    if (ultimo.tipo === 'repasada') return t('{nombre}: encaja, {p}. Para repasar: esta no suma.', { nombre, p: asiPone(it.piezas, it.lengua) });
     return t('{nombre}: no encaja. {regla}', { nombre, regla: e.veredicto ? explicacionDe(it, e.veredicto, e.montado, e.fallos >= 2) : '' });
   }) as [string, string];
 
   const itemRepaso = useCallback((p: PartidaPuzle, i: IndiceEquipo): ItemRepaso[] => falladasDe(p, i).map(f => {
     const it = f.item;
-    const v = { bien: false, k: f.k, regla: f.gemela ? it.gemelas.find(g => g.texto === f.gemela)?.regla ?? 'orden' : 'orden', otra: null, gemela: it.gemelas.find(g => g.texto === f.gemela) ?? null } as const;
+    const v = { bien: false, k: f.k, regla: f.regla, otra: null, gemela: it.gemelas.find(g => g.texto === f.gemela) ?? null, cuantas: f.cuantas };
     return {
       id: it.id,
       texto: <PiezasRepaso piezas={it.piezas} k={Math.min(f.k, it.piezas.length - 1)} gemela={f.gemela} lang={langDe(it.lengua)} />,
       etiqueta: it.palabra,
-      regla: explicacionDe(it, { ...v }, it.piezas, true),
+      regla: explicacionFinal(it, v),
     };
   }), []);
   const repaso = useMemo<[ItemRepaso[], ItemRepaso[]] | undefined>(() => {
@@ -413,7 +434,7 @@ export function Puzlabras({ onClose, clase, area }: { onClose: () => void; clase
     return [itemRepaso(partida, 0), itemRepaso(partida, 1)];
   }, [terminado]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const datos = partida ? ([0, 1] as const).map(i => t('{nombre}: {n} piezas · {e} con estrella', { nombre: nombreDe(i), n: huecosDe(partida.equipos[i]), e: partida.equipos[i].estrellas })) : [];
+  const datos = partida ? ([0, 1] as const).map(i => t(huecosDe(partida.equipos[i]) === 1 ? '{nombre}: {n} pieza · {e} con estrella' : '{nombre}: {n} piezas · {e} con estrella', { nombre: nombreDe(i), n: huecosDe(partida.equipos[i]), e: partida.equipos[i].estrellas })) : [];
   const enCuenta = fase === 'cuenta';
   const enJuego = (fase === 'juego' || enCuenta) && partida;
   const vistaJuego = solo ? 'columnas' : vista;
@@ -438,7 +459,7 @@ export function Puzlabras({ onClose, clase, area }: { onClose: () => void; clase
       )}
       {terminado && partida.ganador && !partida.solo && (
         <FinDePartida
-          className="pzl-fin" vista={vistaJuego} ganador={partida.ganador} nombres={nombresAmbos} personajes={personajes}
+          className="pzl-fin" vista={vistaJuego} ganador={partida.ganador} nombres={nombresAmbos} personajes={personajes} titulo="¡Gana {nombre}!"
           trofeo={trofeo ? <img className="pzl-trofeo" src={trofeo} alt="" draggable={false} /> : undefined}
           datos={datos} repaso={repaso} idiomaRepaso={lenguaPartida} vozRepaso={ajustes.voz} barra={barra} reducir={reducirMov}
           onOtraVez={() => empezar()} onRevancha={() => empezar(true)}

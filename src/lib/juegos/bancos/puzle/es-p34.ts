@@ -108,13 +108,13 @@ ho-gue-ra = Fuego grande que se hace al aire libre.
 man-gue-ra = Tubo largo de goma para regar.
 gue-par-do = Felino muy rápido con manchas negras.
 á-gui-la = Ave grande que vuela muy alto y caza.
-gui-ño = Cerrar un ojo para hacer una señal.
+gui-ño = Gesto de cerrar un ojo un momento para avisar.
 hor-mi-gue-ro ! = Lugar donde viven las hormigas.
 cam-pa-na @obj-campana
 bom-be-ro @pro-bombero
 tam-bor @mus-tambor
 trom-pe-ta @mus-trompeta
-com-ba @dep-cuerda
+com-ba = Cuerda para saltar.
 am-bu-lan-cia @tra-ambulancia !
 cam-bio = Dinero que te devuelven al pagar.
 cam-pa-men-to ! = Lugar con tiendas de campaña para pasar unos días.
@@ -152,9 +152,9 @@ ma-rrón = Color de la tierra y del chocolate.
 te-rre-mo-to ! = Movimiento fuerte del suelo.
 ca-rre-ra = Competición para ver quién corre más.
 bo-rra-dor = Lo que sirve para borrar.
-ce-rra-du-ra ! = Agujero donde se mete la llave.
+ce-rra-du-ra ! = Mecanismo de la puerta que se abre con la llave.
 co-rre-o = Servicio que lleva las cartas.
-pe-rra = Hembra del perro.
+ba-rri-ga = Tripa, parte del cuerpo donde está el ombligo.
 he-la-do @com-helado
 hor-mi-ga @ani-hormiga
 ha-da @cue-hada
@@ -167,13 +167,13 @@ ha-ri-na = Polvo blanco con el que se hace el pan.
 ho-ra = Cada una de las veinticuatro partes del día.
 hu-mo = Lo que sale cuando algo se quema.
 ha-cha = Herramienta para cortar madera.
-her-ma-no = Hijo de los mismos padres que tú.
+her-ma-no = Persona que tiene los mismos padres que tú.
 hor-no = Aparato de la cocina para asar.
 ha-bi-ta-ción ! = Cada parte de una casa con su puerta.
 hu-ra-cán = Viento muy fuerte que gira.
 ha-ma-ca = Red que se cuelga para descansar.
 ho-tel = Edificio donde se duerme cuando se va de viaje.
-hon-go = Seta.
+hon-go = Ser vivo como la seta o el moho.
 ho-yo = Agujero en la tierra.
 hi-gue-ra = Árbol que da higos.
 ` },

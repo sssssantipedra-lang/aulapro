@@ -28,8 +28,8 @@ export type ClasePuzle = 'silabas' | 'morfemas';
 export type ParteMorfema = 'prefijo' | 'raiz' | 'sufijo' | 'palabra';
 
 export type IdRegla =
-  | 'existe' | 'orden' | 'falta' | 'sobra'
-  | 'vocal' | 'inversa' | 'trabada'
+  | 'existe' | 'orden' | 'falta' | 'sobra' | 'sitio'
+  | 'vocal' | 'inversa' | 'trabada' | 'mixta' | 'coda'
   | 'qu' | 'qua' | 'gu' | 'gu-dieresis' | 'm-pb' | 'h' | 'rr-vocales' | 'corte-rr-es'
   | 'corte-rr-va' | 'corte-ss' | 'corte-tx' | 'corte-tg' | 'ny' | 'll'
   | 'diptongo' | 'hiato' | 'diftong' | 'hiat' | 'dieresi' | 'ix'
@@ -96,7 +96,7 @@ export interface LineaBanco {
   maestra: boolean;
   anagrama: boolean;
   /** Las gemelas escritas a mano: su texto, si es de prefijo (`im>`), de sufijo (`<ista`) o de compuesta (`lava+`). */
-  manuales: { texto: string; parte?: ParteMorfema; sentido?: string; imita?: number }[];
+  manuales: { texto: string; parte?: ParteMorfema; sentido?: string; imita?: number; segunda?: boolean }[];
 }
 
 /** Una línea del banco: `gui-ta-rra @mus-guitarra ! [gi] = Instrumento de cuerda.` */
@@ -112,7 +112,10 @@ export function leerLinea(linea: string): LineaBanco {
       const parte: ParteMorfema | undefined = cuerpo.endsWith('>') ? 'prefijo' : cuerpo.startsWith('<') ? 'sufijo' : cuerpo.endsWith('+') ? 'palabra' : cuerpo.startsWith('+') ? 'palabra' : undefined;
       const limpio = cuerpo.replace(/[<>+]/g, '');
       const [texto, sentido] = limpio.split('*');
-      manuales.push({ texto, ...(parte ? { parte } : {}), ...(limpio.includes('*') ? { sentido: `${texto}*${sentido}` } : {}), ...(imita !== undefined ? { imita: Number(imita) } : {}) });
+      manuales.push({
+        texto, ...(parte ? { parte } : {}), ...(limpio.includes('*') ? { sentido: `${texto}*${sentido}` } : {}),
+        ...(imita !== undefined ? { imita: Number(imita) } : {}), ...(cuerpo.startsWith('+') ? { segunda: true } : {}),
+      });
     }
     return ' ';
   });
@@ -180,8 +183,11 @@ const VOCALES_CAMBIO = ['a', 'e', 'i', 'o', 'u'];
 const CON_TILDE: Record<string, string> = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' };
 const TILDE_VA: Record<string, string> = { a: 'à', e: 'è', i: 'í', o: 'ò', u: 'ú' };
 
-/** Una propuesta de gemela antes de elegir: el grupo de piezas y su regla. */
-export interface Propuesta { piezas: { texto: string; imita: number }[]; regla: IdRegla }
+/**
+ * Una propuesta de gemela antes de elegir: el grupo de piezas y su regla. Una pieza del grupo puede llevar su propia
+ * regla (la «ro» de per + ro: sola, con pe, es la de la rr entre vocales).
+ */
+export interface Propuesta { piezas: { texto: string; imita: number; regla?: IdRegla }[]; regla: IdRegla }
 
 /** Un número estable a partir de un texto (para ordenar las propuestas sin azar). */
 function huella(s: string): number {
@@ -224,12 +230,16 @@ export function propuestasDe(piezas: readonly string[], lengua: LenguaPuzle): Pr
   const n = low.length;
   for (let j = 0; j < n; j++) {
     const s = low[j], sig = low[j + 1], ant = low[j - 1];
-    // Trabada desordenada: pla → pal (solo trabada con una vocal y sin coda)
+    // Trabada desordenada: pla → pal (solo trabada con una vocal y sin coda); el error típico, con las mismas letras
     const pt = partesDeSilaba(s);
     if (esTrabada(s) && pt.nucleo.length === 1 && pt.coda === '') out.push({ piezas: [{ texto: s[0] + pt.nucleo + s[1], imita: j }], regla: 'trabada' });
-    // Mixta al revés: car → cra, tor → tro (la confusión de la trabada, del otro lado)
+    // Mixta al revés: car → cra, tor → tro (la r o la l va detrás de la vocal, no pegada a la consonante)
     if (pt.coda.length === 1 && /^[lr]$/.test(pt.coda) && pt.nucleo.length === 1 && pt.ataque.length === 1 && GRUPOS.has(pt.ataque + pt.coda)) {
-      out.push({ piezas: [{ texto: pt.ataque + pt.coda + pt.nucleo, imita: j }], regla: 'trabada' });
+      out.push({ piezas: [{ texto: pt.ataque + pt.coda + pt.nucleo, imita: j }], regla: 'mixta' });
+    }
+    // Sílaba mixta sin su consonante final: bot → bo, lot → lo (se oye; hay que escribirla)
+    if (pt.coda.length === 1 && /^[bcdfgjklmnprstxz]$/.test(pt.coda) && pt.nucleo.length === 1 && pt.ataque.length > 0) {
+      out.push({ piezas: [{ texto: s.slice(0, -1), imita: j }], regla: 'coda' });
     }
     // Inversa: is → si
     if (esInversa(s)) out.push({ piezas: [{ texto: s[1] + s[0], imita: j }], regla: 'inversa' });
@@ -244,9 +254,9 @@ export function propuestasDe(piezas: readonly string[], lengua: LenguaPuzle): Pr
     // h que no suena: he → e (solo en castellano)
     if (lengua === 'es' && j === 0 && /^h[aeiouáéíóú]/.test(s)) out.push({ piezas: [{ texto: s.slice(1), imita: j }], regla: 'h' });
     if (lengua === 'es' && /^rr/.test(s) && ant) {
-      // pe-rro: ro (sale «pero»); y el corte per-ro
+      // pe-rro: el corte per + ro, en un grupo (las dos mitades a la vista); la «ro», con pe, da «pero»
+      out.push({ piezas: [{ texto: `${ant}r`, imita: j - 1 }, { texto: s.slice(1), imita: j, regla: 'rr-vocales' }], regla: 'corte-rr-es' });
       out.push({ piezas: [{ texto: s.slice(1), imita: j }], regla: 'rr-vocales' });
-      out.push({ piezas: [{ texto: `${ant}r`, imita: j - 1 }], regla: 'corte-rr-es' });
     }
     if (lengua === 'va' && sig) {
       // Los dígrafos que se separan: tar-ra → ta-rra, bas-sa → ba-ssa, cot-xe → co-txe, met-ge → me-tge, plat-ja → pla-tja
@@ -261,15 +271,17 @@ export function propuestasDe(piezas: readonly string[], lengua: LenguaPuzle): Pr
       if (/^ny/.test(sig) && !/[^aeiouàèéíòóú]$/.test(s)) out.push({ piezas: [{ texto: `${s}n`, imita: j }, { texto: sig.slice(1), imita: j + 1 }], regla: 'ny' });
       if (/^ll/.test(sig) && !/[^aeiouàèéíòóú]$/.test(s)) out.push({ piezas: [{ texto: `${s}l`, imita: j }, { texto: sig.slice(1), imita: j + 1 }], regla: 'll' });
     }
-    // Diptongo partido: vión → vi + ón (castellano); tau → ta + u, ai → a + i (valenciano)
+    // Diptongo partido: vión → vi + ón (castellano); tau → ta + u, ai → a + i (valenciano). En valenciano, la «ig» final
+    // es un dígrafo (es-toig: un solo so), no un diptongo: no se parte
     const nuc = pt.nucleo;
-    if (nuc.length === 2) {
+    if (nuc.length === 2 && !(lengua === 'va' && /i$/.test(nuc) && pt.coda === 'g')) {
       const corteEn = s.indexOf(nuc) + 1;
-      const regla: IdRegla = lengua === 'es' ? 'diptongo' : sig?.startsWith('x') && /i$/.test(nuc) ? 'ix' : 'diftong';
+      const regla: IdRegla = lengua === 'es' ? 'diptongo' : /i$/.test(nuc) && (sig?.startsWith('x') || /^x/.test(pt.coda)) ? 'ix' : 'diftong';
       out.push({ piezas: [{ texto: s.slice(0, corteEn), imita: j }, { texto: s.slice(corteEn), imita: j }], regla });
     }
-    // Hiato juntado: le + ón → león; dri + a → dria; cre + ï → creï
-    if (sig && esV(s[s.length - 1]) && esV(sig[0]) && !(lengua === 'va' && /^[iu]$/.test(sig[0]) && false)) {
+    // Hiato juntado: le + ón → león; dri + a → dria; cre + ï → creï. Nunca en una palabra de dos piezas (le-ón, rí-o,
+    // ve-í): la pieza juntada sería la palabra entera bien escrita, y la mesa daría la respuesta
+    if (sig && n > 2 && esV(s[s.length - 1]) && esV(sig[0])) {
       const regla: IdRegla = lengua === 'es' ? 'hiato' : /^[ïü]/.test(sig) ? 'dieresi' : 'hiat';
       out.push({ piezas: [{ texto: s + sig, imita: j }], regla });
     }
@@ -284,21 +296,75 @@ export function propuestasDe(piezas: readonly string[], lengua: LenguaPuzle): Pr
 /** Las familias de regla que trabaja cada foco: las gemelas de esas reglas van primero. */
 export const FAMILIAS: Readonly<Record<string, readonly IdRegla[]>> = {
   directas: ['vocal'],
-  trabadas: ['trabada', 'inversa', 'vocal'],
-  largas: ['trabada', 'inversa', 'vocal'],
-  ortografia: ['qu', 'qua', 'gu', 'gu-dieresis', 'm-pb', 'h', 'rr-vocales', 'corte-rr-es', 'corte-rr-va', 'corte-ss', 'corte-tx', 'corte-tg', 'ny', 'll', 'vocal'],
+  trabadas: ['trabada', 'mixta', 'inversa', 'coda', 'vocal'],
+  largas: ['trabada', 'mixta', 'inversa', 'vocal'],
+  ortografia: ['qu', 'qua', 'gu', 'gu-dieresis', 'm-pb', 'h', 'corte-rr-es', 'rr-vocales', 'corte-rr-va', 'corte-ss', 'corte-tx', 'corte-tg', 'ny', 'll', 'vocal'],
   vocales: ['diptongo', 'hiato', 'diftong', 'hiat', 'dieresi', 'ix', 'vocal'],
 };
 
 /** Si la pieza «existe» en la lengua: está en el inventario (sílabas o morfemas de otras palabras). */
 export type Inventario = ReadonlySet<string>;
 
+/** Las reglas cuyas gemelas son un corte de las mismas letras (gui-tar-ra, pe-on, vi-ón): no se mira el inventario. */
+export const esCorte = (r: IdRegla): boolean => /^corte|^(ny|ll|diptongo|hiato|diftong|hiat|dieresi|ix)$/.test(r);
+/**
+ * Las que no necesitan existir en otra palabra: los cortes, la trabada o la mixta desordenadas (las mismas letras) y la
+ * sílaba sin su consonante final (bot y bo: siempre se puede decir).
+ */
+export const sinInventario = (r: IdRegla): boolean => esCorte(r) || r === 'trabada' || r === 'mixta' || r === 'coda';
+
+/**
+ * Las palabras malsonantes que una mesa nunca puede formar (revisión del 1-12-2026, castellano y valenciano): con las
+ * gemelas de vocal se podían montar MA·RI·CAS (maracas), PU·TOS (zapatos), PE·NE (peine), ZO·RRA (pizarra) o CO-NYA
+ * (canya). Se comparan sin tildes y en minúscula con cada tramo seguido de piezas (de una a tres).
+ */
+export const MALSONANTES: Readonly<Record<LenguaPuzle, ReadonlySet<string>>> = {
+  es: new Set(`porro porros porra porras zorra zorras puto puta putos putas puton marica maricas maricon pene penes teta
+    tetas culo culos pedo pedos mierda mierdas cono conos polla pollas cojon cojones cojone cabron cabrona capullo idiota
+    imbecil gilipollas subnormal caga cago cagar meo mear follar`.split(/\s+/).filter(Boolean)),
+  va: new Set(`conya cony conys cul culs merda merdes puta puto putes putos polla pollas collons collo pet pets cagar caga
+    cague pixa pixar pixo fotre cabro cabrona idiota imbecil gilipolles`.split(/\s+/).filter(Boolean)),
+};
+
+const sinMarcas = (s: string): string => letrasDe(s).replace(/ï/g, 'i').replace(/ü/g, 'u');
+
+/** Si alguna secuencia seguida de piezas (de una a tres) forma una palabra malsonante. */
+export function tieneMalsonante(piezas: readonly string[], lengua: LenguaPuzle): boolean {
+  const lista = MALSONANTES[lengua];
+  for (let a = 0; a < piezas.length; a++) {
+    for (let b = a + 1; b <= Math.min(piezas.length, a + 3); b++) {
+      if (lista.has(sinMarcas(piezas.slice(a, b).join('')))) return true;
+    }
+  }
+  return false;
+}
+
+/** Si con estas piezas, en cualquier orden y de una a tres seguidas, se puede montar una malsonante con alguna de `nuevas`. */
+export function formaMalsonante(todas: readonly string[], nuevas: readonly string[], lengua: LenguaPuzle): boolean {
+  const lista = MALSONANTES[lengua];
+  const n = todas.length;
+  const usa = (xs: readonly string[]) => xs.some(x => nuevas.includes(x));
+  for (let a = 0; a < n; a++) {
+    if (usa([todas[a]]) && lista.has(sinMarcas(todas[a]))) return true;
+    for (let b = 0; b < n; b++) {
+      if (b === a) continue;
+      if (usa([todas[a], todas[b]]) && lista.has(sinMarcas(todas[a] + todas[b]))) return true;
+      for (let c = 0; c < n; c++) {
+        if (c === a || c === b) continue;
+        if (usa([todas[a], todas[b], todas[c]]) && lista.has(sinMarcas(todas[a] + todas[b] + todas[c]))) return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Elige las gemelas de una palabra de sílabas: primero las de la familia de su foco, después las de vocal; solo las
- * que existen en otra palabra (salvo las de corte, que son las mismas letras), sin repetir pieza ni pisar una buena,
- * y como mucho `max` grupos.
+ * que existen en otra palabra (salvo las de las mismas letras: cortes, trabadas y mixtas desordenadas), sin repetir
+ * pieza ni pisar una buena, sin que con las de la mesa se pueda montar una palabra malsonante, y como mucho `max`
+ * grupos.
  */
-export function gemelasPorRegla(piezas: readonly string[], lengua: LenguaPuzle, foco: string, inventario: Inventario, propias: ReadonlySet<string>, max = 3): Gemela[] {
+export function gemelasPorRegla(piezas: readonly string[], lengua: LenguaPuzle, foco: string, inventario: Inventario, max = 3): Gemela[] {
   const familia = FAMILIAS[foco] ?? ['vocal'];
   const buenas = new Set(piezas.map(p => p.toLowerCase()));
   const buenasSinTilde = new Set(piezas.map(p => letrasDe(p)));
@@ -308,7 +374,6 @@ export function gemelasPorRegla(piezas: readonly string[], lengua: LenguaPuzle, 
   const usadas = new Set<string>();
   const posiciones = new Set<number>();
   let grupo = 0;
-  const esCorte = (r: IdRegla) => /^corte|^(ny|ll|diptongo|hiato|diftong|hiat|dieresi|ix)$/.test(r);
   // Primero, una por posición; después, lo que quede
   for (const vuelta of [0, 1]) {
     for (const p of orden) {
@@ -316,20 +381,18 @@ export function gemelasPorRegla(piezas: readonly string[], lengua: LenguaPuzle, 
       const textos = p.piezas.map(x => x.texto);
       if (textos.some(t => buenas.has(t) || usadas.has(t))) continue;
       if (p.piezas.some(x => buenasSinTilde.has(letrasDe(x.texto)) && !buenas.has(x.texto) && x.texto.length > 1 && !esCorte(p.regla))) continue;
-      // Que exista en otra palabra de la lengua (las de corte, que son las mismas letras, no hace falta)
-      if (!esCorte(p.regla) && textos.some(t => !inventario.has(t) || (propias.has(t) && !otraPalabraLaTiene(inventario, t)))) continue;
+      // Que exista en otra palabra de la lengua (las de las mismas letras, no hace falta)
+      if (!sinInventario(p.regla) && textos.some(t => !inventario.has(t))) continue;
+      if (formaMalsonante([...buenas, ...usadas, ...textos], textos, lengua)) continue;
       const pos = p.piezas[0].imita;
       if (vuelta === 0 && posiciones.has(pos) && p.regla === 'vocal') continue;
       posiciones.add(pos);
-      for (const x of p.piezas) { out.push({ texto: x.texto, regla: p.regla, imita: x.imita, grupo }); usadas.add(x.texto); }
+      for (const x of p.piezas) { out.push({ texto: x.texto, regla: x.regla ?? p.regla, imita: x.imita, grupo }); usadas.add(x.texto); }
       grupo++;
     }
   }
   return out;
 }
-
-/** El inventario ya excluye las piezas de la propia palabra cuando hace falta (ver `inventarioDe`). */
-const otraPalabraLaTiene = (inv: Inventario, t: string) => inv.has(t);
 
 /* ── La mesa ── */
 
@@ -354,8 +417,8 @@ export const MAX_MESA = 8;
 
 /**
  * La mesa de una palabra: las buenas y las gemelas de los primeros `grupos` grupos (las que quepan en 8), barajadas
- * con la semilla. Con `bordes`, la primera buena y lo que la imita llevan el borde izquierdo recto, y la última y lo
- * que la imita, el derecho.
+ * con la semilla. Con `bordes`, solo la primera buena y lo que la imita llevan el borde izquierdo recto: con el derecho
+ * de la última también recto, en las palabras de dos y tres piezas el orden saldría de la forma, sin leer.
  */
 export function mesaDe(item: Pick<PalabraPuzle, 'piezas' | 'gemelas' | 'anagrama'>, grupos: number, semilla: number, bordes: boolean): PiezaMesa[] {
   const n = item.piezas.length;
@@ -369,7 +432,7 @@ export function mesaDe(item: Pick<PalabraPuzle, 'piezas' | 'gemelas' | 'anagrama
   }
   // Sin gemelas (un anagrama), los bordes darían la respuesta: no se ponen
   const conBordes = bordes && elegidas.length > 0 && !item.anagrama;
-  const borde = (pos: number): [Borde, Borde] => [conBordes && pos === 0 ? 'recto' : 'encaje', conBordes && pos === n - 1 ? 'recto' : 'encaje'];
+  const borde = (pos: number): [Borde, Borde] => [conBordes && pos === 0 ? 'recto' : 'encaje', 'encaje'];
   const piezas: Omit<PiezaMesa, 'id' | 'giro'>[] = [
     ...item.piezas.map((t, k) => { const [izq, der] = borde(k); return { texto: t, buena: k, gemela: -1, izq, der }; }),
     ...elegidas.map(k => { const g = item.gemelas[k]; const [izq, der] = borde(g.imita); return { texto: g.texto, buena: -1, gemela: k, izq, der }; }),
@@ -395,11 +458,19 @@ export interface Veredicto {
   otra: string | null;
   /** La gemela que se puso en `k`, si fue una gemela. */
   gemela: Gemela | null;
+  /** Con `falta` o `sobra`: cuántas piezas faltan o sobran. */
+  cuantas?: number;
 }
 
 /**
  * Comprueba la tira (los textos de sus piezas, en orden) contra las buenas: la secuencia, no las letras. `existe`
  * dice si una palabra (en minúscula) existe en la lengua.
+ *
+ * - Una gemela en el sitio que imita da la regla de su etiqueta; en otro sitio, la regla `sitio` (TI·LO·TA por
+ *   PE·LO·TA: «ahí va PE», no la vocal de TA).
+ * - La mitad de un corte sin su pareja al lado no es el corte: es una pieza fuera de su sitio, regla `sitio` (PER·RRO
+ *   no ha separado ninguna rr: «ahí va PE, no PER»; GA-LI-NA: «ací va LLI, no LI»).
+ * - Una pieza de más detrás de la palabra entera es la sobra, aunque sea una gemela.
  */
 export function comprobar(item: Pick<PalabraPuzle, 'piezas' | 'gemelas' | 'lengua' | 'palabra'>, tira: readonly string[], existe: (p: string) => boolean): Veredicto {
   const buenas = item.piezas;
@@ -409,19 +480,36 @@ export function comprobar(item: Pick<PalabraPuzle, 'piezas' | 'gemelas' | 'lengu
   if (k === n && tira.length === n) return { bien: true, k: n, regla: null, otra: null, gemela: null };
   const unida = unir(tira, item.lengua).toLowerCase();
   const otra = tira.length > 0 && unida !== item.palabra.toLowerCase() && existe(unida) ? unida : null;
+  const cuantas = Math.abs(tira.length - n);
+  /** Si la gemela de un corte tiene a su pareja al lado, en su orden (las demás, siempre). */
+  const conPareja = (g: Gemela, en: number): boolean => {
+    if (!esCorte(g.regla)) return true;
+    const grupo = item.gemelas.filter(x => x.grupo === g.grupo);
+    if (grupo.length < 2) return true;
+    const desde = en - grupo.indexOf(g);
+    return grupo.every((x, j) => tira[desde + j] === x.texto);
+  };
   const gemela = k < tira.length ? item.gemelas.find(g => g.texto === tira[k]) ?? null : null;
-  if (gemela) return { bien: false, k, regla: gemela.regla, otra, gemela };
-  // Las mismas letras con otro corte (gui-tar-ra): la regla de una gemela de corte que esté en la tira
+  if (gemela && k < n) {
+    if (!conPareja(gemela, k)) return { bien: false, k, regla: otra ? 'existe' : 'sitio', otra, gemela };
+    if (gemela.imita !== k && !esCorte(gemela.regla)) return { bien: false, k, regla: 'sitio', otra, gemela };
+    return { bien: false, k, regla: gemela.regla, otra, gemela };
+  }
+  // Las mismas letras con otro corte (gui-tar-ra): la regla de una gemela de corte que esté en la tira con su pareja
   if (tira.length !== n || k < tira.length) {
-    const corte = tira.slice(k).map(t => item.gemelas.find(g => g.texto === t)).find(Boolean);
+    const j = tira.findIndex((t, jj) => jj >= k && item.gemelas.some(g => g.texto === t && esCorte(g.regla) && conPareja(g, jj)));
+    const corte = j >= 0 ? item.gemelas.find(g => g.texto === tira[j]) ?? null : null;
     if (corte) return { bien: false, k, regla: corte.regla, otra, gemela: corte };
   }
-  if (tira.length < n && k === tira.length) return { bien: false, k, regla: 'falta', otra, gemela: null };
-  if (tira.length > n && k === n) return { bien: false, k, regla: 'sobra', otra, gemela: null };
-  if (tira.length < n && tira.every(t => buenas.includes(t)) && otra === null) return { bien: false, k, regla: 'falta', otra, gemela: null };
-  if (tira.length > n && otra === null) return { bien: false, k, regla: 'sobra', otra, gemela: null };
+  if (tira.length < n && k === tira.length) return { bien: false, k, regla: 'falta', otra, gemela: null, cuantas };
+  if (tira.length > n && k === n) return { bien: false, k, regla: 'sobra', otra, gemela: null, cuantas };
+  if (tira.length < n && tira.every(t => buenas.includes(t)) && otra === null) return { bien: false, k, regla: 'falta', otra, gemela: null, cuantas };
+  if (tira.length > n && otra === null) return { bien: false, k, regla: 'sobra', otra, gemela: null, cuantas };
   return { bien: false, k, regla: otra ? 'existe' : 'orden', otra, gemela: null };
 }
 
-/** Lo que se ve en «Así pone»: las piezas separadas por puntos medios (PAL·TA·NO). */
-export const asiPone = (tira: readonly string[]): string => tira.join('·');
+/**
+ * Lo que se ve en «Así pone»: las piezas separadas por puntos medios (PAL·TA·NO) en castellano y por guiones en
+ * valenciano (PA-PA-LLO-NA), donde el punt volat es ortográfico: solo forma la ela geminada (pel·lícula).
+ */
+export const asiPone = (tira: readonly string[], lengua: LenguaPuzle = 'es'): string => tira.join(lengua === 'va' ? '-' : '·');

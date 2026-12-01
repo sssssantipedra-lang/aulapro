@@ -29,9 +29,10 @@ export const FOCOS_PUZLE: Readonly<Record<LenguaContenido, Partial<Record<Tramo,
     ],
   },
   va: {
-    p12: [{ id: 'directas', nombre: 'Síl·labes directes', ejemplo: 'VA·CA' }, { id: 'trabadas', nombre: 'Trabades i inverses', ejemplo: 'ZE·BRA' }],
-    p34: [{ id: 'largas', nombre: 'Paraules llargues', ejemplo: 'pa·pa·llo·na' }, { id: 'ortografia', nombre: 'Ortografia de la síl·laba', ejemplo: 'cot·xe' }],
-    p56: [{ id: 'vocales', nombre: 'Diftongs, hiats i dièresi', ejemplo: 'ai·gua' }, { id: 'largas', nombre: 'Paraules llargues', ejemplo: 'ca·len·da·ri' }],
+    // En valenciano, el punt volat solo forma la ela geminada: las sílabas se separan con guion
+    p12: [{ id: 'directas', nombre: 'Síl·labes directes', ejemplo: 'VA-CA' }, { id: 'trabadas', nombre: 'Grups consonàntics i síl·labes inverses', ejemplo: 'ZE-BRA' }],
+    p34: [{ id: 'largas', nombre: 'Paraules llargues', ejemplo: 'pa-pa-llo-na' }, { id: 'ortografia', nombre: 'Ortografia de la síl·laba', ejemplo: 'cot-xe' }],
+    p56: [{ id: 'vocales', nombre: 'Diftongs, hiats i dièresi', ejemplo: 'ai-gua' }, { id: 'largas', nombre: 'Paraules llargues', ejemplo: 'ca-len-da-ri' }],
   },
 };
 
@@ -54,7 +55,7 @@ export function defPuzle({ lengua = 'es', dePartida = 'es', hayVoz = false }: { 
       deTramo: t => (t === 'p12' ? 6 : 8),
     },
     propias: [
-      { ...opcionLengua({ dePartida, ejemplos: { es: 'PLÁ·TA·NO', va: 'PLÀ·TAN' } }), titulo: 'Lengua de las palabras' },
+      { ...opcionLengua({ dePartida, ejemplos: { es: 'PLÁ·TA·NO', va: 'PLÀ-TAN' } }), titulo: 'Lengua de las palabras' },
       {
         clave: 'tiempo', titulo: 'Tiempo',
         opciones: [{ id: 0, nombre: 'Sin límite' }, { id: 4, nombre: '4 min' }, { id: 6, nombre: '6 min' }, { id: 8, nombre: '8 min' }],
@@ -79,7 +80,8 @@ export function defPuzle({ lengua = 'es', dePartida = 'es', hayVoz = false }: { 
       {
         clave: 'bordes', titulo: 'Bordes que ayudan',
         opciones: [{ id: true, nombre: 'Sí@@juego' }, { id: false, nombre: 'No@@juego' }],
-        deTramo: t => t === 'p12',
+        // De partida, no: con los bordes, el orden de las palabras cortas sale de la forma, sin leer (revisión del 1-12-2026)
+        deTramo: () => false,
       },
       {
         clave: 'letra', titulo: 'Letra',
@@ -93,7 +95,7 @@ export function defPuzle({ lengua = 'es', dePartida = 'es', hayVoz = false }: { 
   };
 }
 
-/* ── El récord de «Toda la clase»: piezas con ★ y el tiempo en completar el marco, por lengua, tramo y foco ── */
+/* ── El récord de «Toda la clase»: piezas con ★ y el tiempo en completar el marco, por lengua, tramo, foco y marco ── */
 const CLAVE_RECORD = 'aulapro_puzle_record';
 
 export interface RecordPuzle { estrellas: number; ms: number }

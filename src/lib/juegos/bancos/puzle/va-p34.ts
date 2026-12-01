@@ -53,7 +53,7 @@ va-re-ta @cue-varita
 pi-lo-ta @jue-pelota
 làm-pa-da @hog-lampara
 ma-te-mà-ti-ques ! = Àrea de l'escola amb nombres, comptes i figures.
-xo-co-la-ta = Dolç de cacau que es menja en rajola o es beu.
+xo-co-la-te = Dolç de cacau que es menja en rajola o es beu.
 ca-ra-mel = Llepolia dolça i xicoteta que es xucla.
 pri-ma-ve-ra ! = Estació de l'any en què ixen les flors.
 dis-sab-te = Dia de la setmana que va abans del diumenge.
@@ -68,18 +68,18 @@ qua-dern @esc-cuaderno
 ma-ra-ques @mus-maracas
 es-qui-rol @ani-ardilla
 ta-qui-lla = Finestreta on es compren les entrades.
-ra-que-ta = Pala amb xarxa per a jugar a tennis.
-mà-qui-na = Aparell que fa una faena tot sol.
+ra-que-ta = Pala amb xarxa per a jugar al tennis.
+mà-qui-na = Aparell que fa una feina tot sol.
 e-ti-que-ta = Paper enganxat que diu el preu o el nom.
 ba-que-ta = Pal prim per a tocar el tambor.
 qua-dre = Pintura posada en un marc.
-qua-tre = Número que va després del tres.
+qua-tre = Nombre que va després del tres.
 a-qua-ri = Depòsit d'aigua amb peixos.
-qua-drat = Figura amb quatre costats iguals.
+qua-drat = Figura amb quatre costats iguals i quatre angles rectes.
 qui-lo = Mil grams.
 ma-qui-llat-ge = Pintures que es posen a la cara.
 pin-güí @ani-pinguino
-gui-neu = Animal salvatge de cua llarga, com la rabosa.
+gui-neu = Animal salvatge de cua peluda i morro punxegut, també dit rabosa.
 fo-gue-ra = Foc gran que es fa a l'aire lliure.
 jo-gui-na = Objecte per a jugar.
 for-mi-guer = Lloc on viuen les formigues.
@@ -93,7 +93,7 @@ tam-bor @mus-tambor
 trom-pe-ta @mus-trompeta
 am-bu-làn-ci-a @tra-ambulancia !
 om-bra = Zona fosca que deixa una cosa que tapa la llum.
-tim-bre = Botó que fa sonar la porta.
+tim-bre = Aparell que sona per a avisar que algú crida a la porta.
 cam-pi-ó = Qui guanya una competició.
 tem-pes-ta = Pluja forta amb trons i llamps.
 bom-be-ta = Peça de vidre que fa llum.
@@ -116,7 +116,7 @@ ca-ra-bas-sa @fes-calabaza !
 pis-sar-ra @esc-pizarra
 tas-sa = Got amb nansa per al café o la llet.
 bos-sa = Sac per a portar coses.
-clas-se = Lloc de l'escola on s'aprén.
+clas-se = Sala on el mestre o la mestra fa lliçó.
 pas-seig = Camí per a anar a peu per gust.
 mis-sat-ge = Notícia que s'envia a algú.
 pes-sic = Pressió amb dos dits sobre la pell.
@@ -137,7 +137,7 @@ met-ge @pro-medico
 re-llot-ge @mat-reloj
 for-mat-ge @com-queso
 plat-ja @lug-playa
-mit-jó = Peça de roba per al peu.
+mit-jó = Peça de punt que cobrix el peu i part de la cama.
 vi-at-ge = Anada a un lloc llunyà.
 pai-sat-ge = Tot allò que es veu d'un lloc.
 ga-rat-ge = Lloc on es guarda el cotxe.

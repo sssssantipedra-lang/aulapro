@@ -4,9 +4,10 @@
  * y «¡Ya está!»; la tira de montaje con «Así pone» debajo, y la mesa con las piezas sueltas.
  *
  * - **Tocar** una pieza de la mesa la engancha al final de la tira; tocar una de la tira la devuelve. **Arrastrar** la
- *   mete entre otras o cambia el orden: cada pieza atiende a su propio dedo (`useArrastre`, con `setPointerCapture`) y
- *   mientras se arrastra sobre la tira se abre el hueco donde caerá (el imán); al soltar, encaja con un clic y una nota
- *   que sube con su sitio. Nada se juzga hasta «¡Ya está!».
+ *   mete entre otras o cambia el orden: cada pieza atiende a su propio dedo (`useArrastre`, con `setPointerCapture`), y
+ *   varios dedos del mismo equipo arrastran piezas distintas a la vez (un arrastre por pieza); mientras se arrastra sobre
+ *   la tira se abre el hueco donde caerá (el imán); al soltar, encaja con un clic y una nota que sube con su sitio. Lo
+ *   soltado fuera de la mitad del equipo vuelve a la mesa. Nada se juzga hasta «¡Ya está!».
  * - Las piezas se mueven de la mesa a la tira con una transición (FLIP) y, al acertar, las costuras se borran, cada
  *   pieza se enciende con su nota y el dibujo pasa de gris a color. Al fallar, el personaje lee la tira hasta la pieza
  *   que no va, que tiembla, y sale la regla (la primera vez, sin la solución).
@@ -17,13 +18,13 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type C
 import { Check, SkipForward, Volume2 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import {
-  BLOQUEO, LEER_PIEZA, MODELO_PIEZA, ARPEGIO, brillaDe, huecosDe, leidas, ordenTeclado, puedeComprobar, puedeMontar,
+  LEER_PIEZA, MODELO_PIEZA, ARPEGIO, bloqueoTras, brillaDe, huecosDe, leidas, ordenTeclado, puedeComprobar, puedeMontar,
   type AccionPuzle, type EquipoPuzle, type IndiceEquipo, type PartidaPuzle,
 } from '../../lib/juegos/puzle';
 import { rutaDibujo } from '../../lib/juegos/dibujos';
 import { langDe } from '../../lib/juegos/lenguaContenido';
 import type { Efecto } from '../../lib/juegos/efectos';
-import { asiPone, type PiezaMesa } from '../../lib/juegos/puzlePiezas';
+import { asiPone, tieneMalsonante, type PiezaMesa } from '../../lib/juegos/puzlePiezas';
 import { explicacionDe, glosasDePiezas, tarjetaTrampa } from '../../lib/juegos/puzleTextos';
 import { puntoEnZona, useArrastre } from '../../hooks/useArrastre';
 import { Boton } from './Boton';
@@ -87,7 +88,9 @@ export function MarcoMini({ e, partida, grande = false }: { e: EquipoPuzle; part
         const dib = palabra?.dibujo ?? null;
         return (
           <span key={j} className={`pzl-hueco${c.maestra ? ' maestra' : ''}${c.h ? ' lleno' : ''}${c.h?.estrella ? ' estrella' : ''}${c.h?.doble ? ' doble' : ''}`}>
-            {c.h && (dib ? <img src={rutaDibujo(dib)} alt="" draggable={false} /> : <span className="pzl-hueco-txt">{palabra?.palabra ?? ''}</span>)}
+            {c.h && (dib
+              ? <img src={rutaDibujo(dib)} alt="" draggable={false} />
+              : <span className="pzl-hueco-txt" title={palabra?.palabra}>{(palabra?.palabra ?? '').slice(0, 1).toLocaleUpperCase()}</span>)}
             {c.h?.estrella && <span className="pzl-hueco-est">★</span>}
             {c.h?.doble && c.parte === 0 && <span className="pzl-hueco-x2">×2</span>}
           </span>
@@ -101,6 +104,17 @@ export function MarcoMini({ e, partida, grande = false }: { e: EquipoPuzle; part
 interface Efectos { chispas: number; combo: number; maestra: number; remontada: number; temblor: number; nueva: { id: number; n: number } | null }
 
 interface Arrastre { id: number; x0: number; y0: number; dx: number; dy: number; movido: boolean; hueco: number | null }
+
+/** Lo que la mitad de un equipo necesita de la partida: si nada de eso cambia, no se vuelve a pintar (60 veces por segundo). */
+function mismoPanel(a: PropsPanelPuzle, b: PropsPanelPuzle): boolean {
+  for (const k of Object.keys(b) as (keyof PropsPanelPuzle)[]) if (k !== 'partida' && a[k] !== b[k]) return false;
+  const [p, q] = [a.partida, b.partida];
+  const [e, f] = [p.equipos[a.equipo], q.equipos[b.equipo]];
+  if (e !== f || p.fase !== q.fase || p.nEvento !== q.nEvento || p.objetivo !== q.objetivo || p.items !== q.items) return false;
+  if (p.ahora === q.ahora) return true;
+  // El tiempo solo importa mientras algo se mueve: leer, acertar, el bloqueo, el modelado y los carteles de 2,2 s
+  return f.fase === 'espera' || (f.fase === 'montar' && q.ahora - f.desde > 2400 && p.ahora - e.desde > 2400);
+}
 
 export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
   const { equipo: i, partida: p, girada, personaje, nombre, reducirMov, quieta, oculta, cursor, letra, pista, efecto, decir, on, teclas } = props;
@@ -120,7 +134,14 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
   const [fx, setFx] = useState<Efectos>({ chispas: 0, combo: 0, maestra: 0, remontada: 0, temblor: 0, nueva: null });
   const visto = useRef(0);
   const notas = useRef<number[]>([]);
-  useEffect(() => () => notas.current.forEach(x => window.clearTimeout(x)), []);
+  const programar = useCallback((f: () => void, ms: number) => {
+    const id = window.setTimeout(() => { notas.current = notas.current.filter(x => x !== id); f(); }, ms);
+    notas.current.push(id);
+  }, []);
+  const callar = useCallback(() => { notas.current.forEach(x => window.clearTimeout(x)); notas.current = []; }, []);
+  useEffect(() => callar, [callar]);
+  // En pausa, los sonidos y la voz que quedaban se callan
+  useEffect(() => { if (quieta) callar(); }, [quieta, callar]);
   useLayoutEffect(() => { if (p.nEvento < visto.current) visto.current = 0; }, [p.nEvento]);
   useEffect(() => {
     const nuevos = p.eventos.filter(ev => ev.equipo === i && ev.n > visto.current);
@@ -133,13 +154,13 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
         case 'quita': efecto('pop'); break;
         case 'comprobar':
           // El personaje lee: un golpecito por pieza
-          for (let k = 0; k < e.leido.length; k++) notas.current.push(window.setTimeout(() => efecto('tic'), k * LEER_PIEZA));
+          for (let k = 0; k < e.leido.length; k++) programar(() => efecto('tic'), k * LEER_PIEZA);
           break;
-        case 'bien':
+        case 'bien': case 'repasada':
           // Cada pieza se enciende con su nota, y la palabra entera
-          for (let k = 0; k < n; k++) notas.current.push(window.setTimeout(() => efecto('encaje', 4 + k * 3), k * ARPEGIO));
-          notas.current.push(window.setTimeout(() => { efecto('arpegio'); if (decir && item) decir(item.palabra); }, n * ARPEGIO));
-          cambio.chispas = ev.n;
+          for (let k = 0; k < n; k++) programar(() => efecto('encaje', 4 + k * 3), k * ARPEGIO);
+          programar(() => { efecto(ev.tipo === 'bien' ? 'arpegio' : 'pop'); if (decir && item) decir(item.palabra); }, n * ARPEGIO);
+          if (ev.tipo === 'bien') cambio.chispas = ev.n;
           break;
         case 'fallo': efecto('fallo'); cambio.temblor = ev.n; break;
         case 'combo': efecto('punto'); cambio.combo = ev.n; break;
@@ -154,15 +175,23 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
   }, [p.nEvento]); // eslint-disable-line react-hooks/exhaustive-deps
   // Con «Dibujo y voz» o «Solo voz», la palabra se dice una vez al salir (las piezas, nunca antes de acertar)
   const idPalabra = item ? `${item.id}|${e.dados.length}` : '';
+  // Una palabra nueva: lo que quedaba por sonar de la anterior, fuera
+  useEffect(() => { callar(); }, [idPalabra, callar]);
   useEffect(() => {
     if (!item || oculta || pista === 'dibujo' || !decir) return;
     const id = window.setTimeout(() => decir(item.palabra), 350);
     return () => window.clearTimeout(id);
   }, [idPalabra, oculta]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* ── Arrastrar: cada pieza con su dedo, dentro de la mitad del equipo ── */
-  const [arr, setArr] = useState<Arrastre | null>(null);
-  const arrRef = useRef<Arrastre | null>(null);
+  /* ── Arrastrar: cada pieza con su dedo, dentro de la mitad del equipo (varios dedos, varias piezas a la vez) ── */
+  const [arrs, setArrs] = useState<ReadonlyMap<number, Arrastre>>(() => new Map());
+  const arrRef = useRef(new Map<number, Arrastre>());
+  const ponerArr = (id: number, a: Arrastre | null) => {
+    const m = new Map(arrRef.current);
+    if (a) m.set(id, a); else m.delete(id);
+    arrRef.current = m;
+    setArrs(m);
+  };
   const centrosTira = useCallback((sin: number): { id: number; x: number }[] => {
     const z = panelRef.current;
     if (!z) return [];
@@ -195,26 +224,21 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
     alEmpezar: (id, pt) => {
       const ya = e.tira.indexOf(id);
       if (ya >= 0 && ya < e.fijas) return false;
-      const a = { id, x0: pt.x, y0: pt.y, dx: 0, dy: 0, movido: false, hueco: null };
-      arrRef.current = a;
-      setArr(a);
+      ponerArr(id, { id, x0: pt.x, y0: pt.y, dx: 0, dy: 0, movido: false, hueco: null });
       return true;
     },
     alMover: (id, pt) => {
-      const a = arrRef.current;
-      if (!a || a.id !== id) return;
+      const a = arrRef.current.get(id);
+      if (!a) return;
       const dx = pt.x - a.x0, dy = pt.y - a.y0;
       const movido = a.movido || Math.hypot(dx, dy) > UMBRAL;
-      const hueco = movido && sobreTira(pt.y, pt.x) ? huecoEn(pt.x, id) : null;
-      const nuevo = { ...a, dx, dy, movido, hueco };
-      arrRef.current = nuevo;
-      setArr(nuevo);
+      const hueco = movido && pt.dentro && sobreTira(pt.y, pt.x) ? huecoEn(pt.x, id) : null;
+      ponerArr(id, { ...a, dx, dy, movido, hueco });
     },
     alSoltar: (id, pt, cancelado) => {
-      const a = arrRef.current;
-      arrRef.current = null;
-      setArr(null);
-      if (!a || a.id !== id || cancelado) return;
+      const a = arrRef.current.get(id);
+      ponerArr(id, null);
+      if (!a || cancelado) return;
       const enTira = e.tira.includes(id);
       // El vuelo de encaje sale de donde la ha dejado el dedo (el imán la lleva a su sitio)
       const el = piezasRef.current.get(id);
@@ -223,14 +247,23 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
         on(enTira ? { tipo: 'quitar', equipo: i, pieza: id } : { tipo: 'poner', equipo: i, pieza: id });
         return;
       }
-      if (sobreTira(pt.y, pt.x)) on({ tipo: 'poner', equipo: i, pieza: id, en: huecoEn(pt.x, id) });
+      // Soltada fuera de la mitad del equipo (sobre la tira del otro, por ejemplo): a la mesa, nunca a la tira
+      if (pt.dentro && sobreTira(pt.y, pt.x)) on({ tipo: 'poner', equipo: i, pieza: id, en: huecoEn(pt.x, id) });
       else if (enTira) on({ tipo: 'quitar', equipo: i, pieza: id });
     },
   });
+  // El hueco del imán: el del último dedo que se mueve sobre la tira
+  const conHueco = [...arrs.values()].reverse().find(a => a.movido && a.hueco !== null) ?? null;
 
-  /* ── FLIP: cada pieza vuela desde donde estaba hasta su sitio nuevo (solo cuando cambia la tira) ── */
+  /*
+   * ── FLIP: cada pieza vuela desde donde estaba hasta su sitio nuevo (cuando cambia la tira). Con una palabra nueva,
+   * solo se mide (los ids de las piezas se repiten de una palabra a otra): ninguna vuela desde la anterior.
+   */
   const vuelos = useRef(new Map<number, Animation>());
+  const palabraFlip = useRef('');
   useLayoutEffect(() => {
+    const nueva = palabraFlip.current !== idPalabra;
+    palabraFlip.current = idPalabra;
     const antes = rects.current;
     const ahora = new Map<number, DOMRect>();
     for (const [id, el] of piezasRef.current) {
@@ -241,7 +274,7 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
       const r = el.getBoundingClientRect();
       ahora.set(id, r);
       const v = antes.get(id);
-      if (!v || reducirMov || arrRef.current?.id === id || typeof el.animate !== 'function') continue;
+      if (nueva || !v || reducirMov || arrRef.current.has(id) || typeof el.animate !== 'function') continue;
       let dx = v.left - r.left, dy = v.top - r.top;
       if (Math.abs(dx) < 2 && Math.abs(dy) < 2) continue;
       if (girada) { dx = -dx; dy = -dy; }
@@ -249,9 +282,7 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
       vuelos.current.set(id, an);
     }
     rects.current = ahora;
-  }, [e.tira, e.mesa, girada, reducirMov]);
-  // Al cambiar de palabra, ninguna pieza vuela desde la anterior
-  useLayoutEffect(() => { rects.current = new Map(); }, [idPalabra]);
+  }, [e.tira, e.mesa, girada, reducirMov, idPalabra]);
 
   /* ── Lo que se ve ── */
   const brilla = brillaDe(e);
@@ -265,18 +296,21 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
   const modelo = e.fase === 'modelo';
   const enModelo = modelo ? Math.min(n, Math.floor(tFase / MODELO_PIEZA) + 1) : 0;
   const desmontando = modelo && tFase > n * MODELO_PIEZA + 300;
-  const nTira = Math.max(n, e.tira.length) + (arr?.hueco !== null && arr?.hueco !== undefined && !e.tira.includes(arr.id) ? 1 : 0);
+  const nTira = Math.max(n, e.tira.length) + (conHueco && !e.tira.includes(conHueco.id) ? 1 : 0);
   const largo = Math.max(3, ...(e.mesa.map(x => x.texto.length)));
   const glosas = item && item.clase === 'morfemas' ? glosasDePiezas(item) : [];
 
   const pieza = (m: PiezaMesa, enTira: boolean, k: number): ReactNode => {
-    const arrastrada = arr?.id === m.id && arr.movido;
+    const arr = arrs.get(m.id);
+    const arrastrada = !!arr?.movido;
     const leida = e.fase === 'leer' && enTira && k < leyendo;
     const mala = leida && v && !v.bien && k === v.k;
     const buenaLeida = leida && !mala;
     const fija = enTira && k < e.fijas;
     const encendida = bien && enTira && k < lit;
-    const estilo: CSSProperties = arrastrada ? { transform: `translate(${arr.dx}px, ${arr.dy}px) rotate(0deg)`, zIndex: 30 } : enTira ? {} : { '--giro': `${m.giro}deg` } as CSSProperties;
+    // Fundida en valenciano, l + l entre dos piezas se lee con el punt volat: PEL·LÍCULA, nunca PELLÍCULA
+    const geminada = fundida && enTira && k > 0 && item?.lengua === 'va' && /l$/i.test(e.mesa[e.tira[k - 1]]?.texto ?? '') && /^l/i.test(m.texto);
+    const estilo: CSSProperties = arrastrada && arr ? { transform: `translate(${arr.dx}px, ${arr.dy}px) rotate(0deg)`, zIndex: 30 } : enTira ? {} : { '--giro': `${m.giro}deg` } as CSSProperties;
     const etiqueta = enTira
       ? t('Pieza {texto}, en la tira, en el sitio {n}', { texto: m.texto, n: k + 1 })
       : t('Pieza {texto}, en la mesa', { texto: m.texto });
@@ -299,9 +333,8 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
         onClick={ev => { if (ev.detail === 0 && jugando && !fija) on(enTira ? { tipo: 'quitar', equipo: i, pieza: m.id } : { tipo: 'poner', equipo: i, pieza: m.id }); }}
       >
         <FormaPieza izq={m.izq} der={m.der} />
-        <span className="pzl-txt jg-contenido" lang={lang}>{verTexto(m.texto, letra, item?.lengua ?? 'es')}</span>
-        {fija && <span className="pzl-ok" aria-hidden="true"><Check size={14} strokeWidth={4} /></span>}
-        {buenaLeida && !fija && <span className="pzl-ok" aria-hidden="true"><Check size={14} strokeWidth={4} /></span>}
+        <span className="pzl-txt jg-contenido" lang={lang}>{geminada ? '·' : ''}{verTexto(m.texto, letra, item?.lengua ?? 'es')}</span>
+        {(fija || buenaLeida) && <span className="pzl-ok" aria-hidden="true"><Check size="70%" strokeWidth={4} /></span>}
         {bien && enTira && glosas[k] && fundida && <span className="pzl-glosa">{glosas[k]}</span>}
       </button>
     );
@@ -313,11 +346,11 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
     ? [] // en el modelado, la tira enseña la palabra montándose (abajo)
     : e.tira;
   tiraVista.forEach((id, k) => {
-    if (arr?.hueco === k && arr.movido && arr.id !== id) enTiraNodos.push(<span key="hueco" className="pzl-iman" aria-hidden="true" />);
+    if (conHueco?.hueco === k && conHueco.id !== id) enTiraNodos.push(<span key="hueco" className="pzl-iman" aria-hidden="true" />);
     const m = e.mesa[id];
     if (m) enTiraNodos.push(pieza(m, true, k));
   });
-  if (arr?.movido && arr.hueco !== null && arr.hueco >= tiraVista.length) enTiraNodos.push(<span key="hueco" className="pzl-iman" aria-hidden="true" />);
+  if (conHueco && conHueco.hueco !== null && conHueco.hueco >= tiraVista.length) enTiraNodos.push(<span key="hueco" className="pzl-iman" aria-hidden="true" />);
 
   const mesaNodos = e.mesa.map(m => (e.tira.includes(m.id) && !(modelo && !reducirMov)
     ? <span key={m.id} className="pzl-sitio" aria-hidden="true" />
@@ -338,36 +371,42 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
     : null;
 
   // Lo que dice debajo de la tira: «Así pone», la regla del fallo o la tarjeta del acierto
-  const asi = asiPone((e.fase === 'leer' || e.fase === 'fallo' ? e.montado : e.tira.map(id => e.mesa[id]?.texto ?? '')).map(x => verTexto(x, letra, item?.lengua ?? 'es')));
+  const lenguaItem = item?.lengua ?? 'es';
+  const montadoAhora = e.fase === 'leer' || e.fase === 'fallo' ? e.montado : e.tira.map(id => e.mesa[id]?.texto ?? '');
+  // Lo que formaría una palabra malsonante no se repite en grande
+  const asi = tieneMalsonante(montadoAhora, lenguaItem) ? '' : asiPone(montadoAhora.map(x => verTexto(x, letra, lenguaItem)), lenguaItem);
   const mostrarRegla = item && v && !v.bien && (e.fase === 'fallo' || e.fase === 'modelo' || (e.fase === 'montar' && e.fallos > 0));
   const regla = mostrarRegla ? explicacionDe(item, v, e.montado, e.fallos >= 2) : '';
-  const trampa = bien && item && e.fallos === 0 && item.trampa ? tarjetaTrampa(item) : null;
-  const bloqueo = e.fase === 'fallo' ? Math.max(0, 1 - tFase / BLOQUEO[p.tramo]) : 0;
+  // La tarjeta del acierto trampa, solo si la gemela trampa estaba en la mesa (con «Pocas» puede no estar)
+  const trampaEnMesa = !!item && e.mesa.some(m => m.gemela >= 0 && item.gemelas[m.gemela]?.grupo === 0 && item.gemelas[m.gemela]?.regla !== 'vocal');
+  const trampa = bien && item && e.fallos === 0 && item.trampa && trampaEnMesa ? tarjetaTrampa(item) : null;
+  const bloqueo = e.fase === 'fallo' ? Math.max(0, 1 - tFase / bloqueoTras(p.tramo, e.fallos)) : 0;
 
   // El personaje: quieto mientras se monta, corre mientras lee y al acertar, triste un momento al fallar
   const pose: PosePersonaje = e.fase === 'leer' ? 'carrera'
-    : bien ? (tFase < n * ARPEGIO ? 'quieto' : 'carrera')
-    : e.fase === 'fallo' && tFase < 600 ? 'triste'
-    : (fx.combo && p.nEvento - fx.combo < 4 && bien) ? 'celebra'
+    : bien && e.vale2 ? (tFase < n * ARPEGIO ? 'quieto' : 'celebra')
+    : bien ? (tFase < n * ARPEGIO ? 'quieto' : e.sinHueco ? 'quieto' : 'carrera')
+    : e.fase === 'fallo' && tFase < 600 && e.veredicto ? 'triste'
     : e.fase === 'espera' && e.exito ? 'celebra' : 'quieto';
   const conDibujo = !!item?.dibujo && pista !== 'solo-voz';
-  const enColor = bien || (e.fase === 'espera' && e.exito);
+  const enColor = bien || (e.fase === 'espera' && !!e.exito);
+  // El dibujo vuela al marco cuando ha terminado el arpegio (y la palabra se ha dicho), nunca por encima de la tira
+  const vuela = bien && !!item && !reducirMov && !e.sinHueco && tFase > n * ARPEGIO + 500;
   const tamTira = Math.max(4, nTira, n + 1);
 
   return (
     <div
       ref={panelRef}
-      className={`pzl-panel e${i}${e.maestra ? ' maestra' : ''}${e.vale2 ? ' doble' : ''}${quieta ? ' quieta' : ''}`}
+      className={`pzl-panel e${i}${e.maestra ? ' maestra' : ''}${e.vale2 ? ' doble' : ''}${quieta ? ' quieta' : ''}${p.solo ? ' solo' : ''}`}
       data-fase={e.fase} data-girada={girada || undefined}
       style={{ '--pzl-n': tamTira, '--pzl-l': largo, '--pzl-m': Math.min(4, Math.max(3, Math.ceil(e.mesa.length / 2))) } as CSSProperties}
     >
       <div className="pzl-cab">
         <span className="pzl-equipo">{!p.solo && <MarcaEquipo equipo={i} />}<span className="pzl-nombre">{nombre}</span></span>
         <MarcoMini e={e} partida={p} />
-        <span className="pzl-cuenta" aria-label={t('{n} de {m} piezas en el marco, {e} con estrella', { n: huecosDe(e), m: p.objetivo, e: e.estrellas })}>
+        <span className="pzl-cuenta" role="img" aria-label={t('{n} de {m} piezas en el marco, {e} con estrella', { n: huecosDe(e), m: p.objetivo, e: e.estrellas })}>
           <b>{huecosDe(e)}</b><small>/{p.objetivo}</small>{e.estrellas > 0 && <span className="pzl-est">★{e.estrellas}</span>}
         </span>
-        {p.fase === 'juego' && item && e.fase !== 'bien' && e.fase !== 'leer' && <BotonSaltar onSaltar={() => on({ tipo: 'saltar', equipo: i })} disabled={quieta || oculta} />}
       </div>
 
       <div className="pzl-escena">
@@ -375,7 +414,7 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
           <span className={`pzl-pj${bien && tFase > n * ARPEGIO ? ' lleva' : ''}`} aria-hidden="true">
             <Personaje id={personaje} pose={pose} alto="100%" reducir={reducirMov} />
           </span>
-          <div className={`pzl-pista${enColor ? ' color' : ''}${conDibujo ? ' dibujo' : ' texto'}`}>
+          <div className={`pzl-pista${enColor ? ' color' : ''}${conDibujo ? ' dibujo' : ' texto'}${vuela ? ' volando' : ''}`}>
             {!oculta && item && (conDibujo
               ? <img src={rutaDibujo(item.dibujo!)} alt={t('El dibujo de la palabra')} draggable={false} />
               : pista === 'solo-voz' || (!item.definicion && !item.dibujo)
@@ -387,7 +426,7 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
             )}
             {fx.chispas > 0 && bien && !reducirMov && <Chispas key={fx.chispas} n={14} alcance={90} />}
             {/* La palabra montada vuela al marco del equipo */}
-            {bien && item && !reducirMov && tFase > n * ARPEGIO + 300 && (
+            {vuela && item && (
               <span key={`vuela-${idPalabra}`} className="pzl-vuela" aria-hidden="true">
                 {item.dibujo ? <img src={rutaDibujo(item.dibujo)} alt="" draggable={false} /> : <b>{item.palabra}</b>}
               </span>
@@ -414,7 +453,7 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
             )}
             <span className="pzl-tira-in">
               {modeloNodos ?? enTiraNodos}
-              {!modelo && e.tira.length === 0 && !arr?.movido && !oculta && !e.ranuras && <span className="pzl-tira-vacia">{t('Toca las piezas para montar la palabra')}</span>}
+              {!modelo && e.tira.length === 0 && !conHueco && !oculta && !e.ranuras && <span className="pzl-tira-vacia">{t('Toca las piezas para montar la palabra')}</span>}
             </span>
             {e.fase === 'leer' && !reducirMov && (
               <span className="pzl-lupa" aria-hidden="true" style={{ '--k': Math.max(0, leyendo - 1), '--c': e.tira.length } as CSSProperties}>▲</span>
@@ -427,6 +466,7 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
             {bien && item && (
               <span className="pzl-asi-pone bien"><b className="jg-contenido" lang={lang}>{verTexto(item.palabra, letra, item.lengua)}</b>{e.fallos === 0 && <span className="pzl-estrella-g">★</span>}</span>
             )}
+            {bien && e.sinHueco && <span className="pzl-repasada">{t('Para repasar: esta no suma')}</span>}
           </div>
           {regla && (
             <div className={`pzl-regla${e.fallos >= 2 ? ' con-solucion' : ''}`} lang={lang}>
@@ -449,12 +489,21 @@ export const PanelPuzle = memo(function PanelPuzle(props: PropsPanelPuzle) {
       {!oculta && jugando && (
         <p className="pzl-teclas" aria-hidden="true">{teclas.mover} · {teclas.elegir} · {teclas.orden} · {teclas.ya}</p>
       )}
+      {/* Con el teclado, lo que hay bajo el cursor, para el lector de pantalla */}
+      <span className="sr-only" role="status" aria-live="polite">
+        {cursorId !== null && e.mesa[cursorId] ? (e.tira.includes(cursorId)
+          ? t('Pieza {texto}, en la tira, en el sitio {n}', { texto: e.mesa[cursorId].texto, n: e.tira.indexOf(cursorId) + 1 })
+          : t('Pieza {texto}, en la mesa', { texto: e.mesa[cursorId].texto })) : ''}
+      </span>
     </div>
   );
-});
+}, mismoPanel);
 
-/** «Saltar palabra»: del docente, con el dedo, dos toques (para no saltar una palabra difícil sin querer). */
-function BotonSaltar({ onSaltar, disabled }: { onSaltar: () => void; disabled: boolean }) {
+/**
+ * «Saltar palabra»: del docente, en la franja del centro, con el dedo y dos toques (para no saltar una palabra difícil
+ * sin querer). Solo mientras el equipo monta, y la palabra nueva llega con la mesa bloqueada lo de un fallo.
+ */
+export function BotonSaltar({ onSaltar, disabled, equipo }: { onSaltar: () => void; disabled: boolean; equipo: IndiceEquipo }) {
   const { t } = useI18n();
   const [armado, setArmado] = useState(false);
   useEffect(() => {
@@ -464,8 +513,9 @@ function BotonSaltar({ onSaltar, disabled }: { onSaltar: () => void; disabled: b
   }, [armado]);
   return (
     <Boton
-      alSoltar className={`pzl-mini${armado ? ' armada' : ''}`} disabled={disabled}
-      aria-label={t('Saltar palabra (sin pieza)')} title={armado ? t('Toca otra vez para saltar la palabra') : t('Saltar palabra (sin pieza)')}
+      alSoltar className={`pzl-mini e${equipo}${armado ? ' armada' : ''}`} disabled={disabled}
+      aria-label={t('Saltar palabra (sin pieza): {nombre}', { nombre: t(equipo === 0 ? 'Equipo rojo' : 'Equipo azul') })}
+      title={armado ? t('Toca otra vez para saltar la palabra') : t('Saltar palabra (sin pieza)')}
       onPulsar={porTeclado => {
         if (!porTeclado && !armado) { setArmado(true); return; }
         setArmado(false);
