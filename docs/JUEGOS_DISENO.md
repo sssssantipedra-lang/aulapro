@@ -20,6 +20,7 @@ Lo que pide el dueño: «súper interactivo, muy visual, al menos en Primaria, q
 12. Orden de construcción y piezas comunes que hay que sacar antes
 13. Lo que tiene que decidir el dueño
 14. Anexo: errores de contenido corregidos en las propuestas
+15. Lengua castellana y Valenciano: «Puzlabras» (pedido por el dueño el 1-12-2026)
 
 ---
 
@@ -59,6 +60,7 @@ Puestas una al lado de otra, las ocho propuestas tenían cuatro choques:
 | El avión de las frases | Inglés | **Pilotar y comprometerse** palabra a palabra, sin deshacer | Cada equipo a su paso | El combustible: cada globo mal cogido gasta | Viento a favor; vuelo final doble |
 | ¡Al cajón! | Ciencias | **Clasificar un flujo** que acelera, con **cambio de criterio** | Tres rondas de 60 s | La caída no espera; las mismas tarjetas cambian de caja | Desafío al rival; turbo final |
 | Efecto dominó | Ciencias | **Ordenar una cadena causal** y dispararla | Una cadena cada 75 a 100 s | El reloj de arena; la cadena se para donde falla | Ficha dorada; Gran cadena doble |
+| Puzlabras (1-12-2026, apartado 15) | Castellano y Valenciano | **Componer** la palabra con piezas, entre buenas y gemelas casi iguales | Cada equipo a su paso | La imagen que se revela; el combo de palabras perfectas | Bordes que ayudan al que va detrás |
 
 Las dos parejas que quedan parecidas, y por qué se aceptan:
 - **El tren y el dominó** son los dos de «colocar y lanzar». En el tren se elige *qué forma* de cada palabra (las fichas trampa son casi iguales: «los perros come / comen»); en el dominó todas las fichas son correctas y lo que se decide es *el orden*. Escenario, ritmo y saber son distintos.
@@ -1262,6 +1264,10 @@ Mientras tanto, las demás mejoras de matemáticas (3 a 11) se pueden ir interca
 
 Un juego se publica con los tramos cuyo banco ya está revisado; los demás salen en sus ajustes y en la galería como «Próximamente en este tramo», sin poderse elegir (decisión del dueño, apartado 13). Así la tanda 1 llega a Primaria sin esperar a ESO.
 
+### 12.4. Juegos pedidos por el dueño fuera de las tandas
+
+- **Puzlabras** (castellano y valenciano, apartado 15), pedido el 1-12-2026: «Crea uno que sea tipo un puzzle. Que tengan que unir fichas para crear palabras (tipo sílabas)». Se construye aparte de las tandas, en su propia rama. Primera versión: Primaria entera en las dos lenguas (en valenciano, 5.º y 6.º solo con sílabas); ESO, «Próximamente en este tramo». Necesita antes el cambio del catálogo para que un juego salga en dos áreas (15.11). Reutiliza `useArrastre`, `dibujos.ts` y `silabas.ts`, y estrena `silabesVa.ts`, que podrá usar después «Encaixa!».
+
 ---
 
 ## 13. Lo que tiene que decidir el dueño
@@ -1274,6 +1280,8 @@ Seis cosas, por orden de urgencia (las tres primeras hacen falta antes de la tan
 4. **Lengua del contenido de Ciencias.** Propuesta: castellano al principio, con el campo `va` preparado para una segunda redacción en valenciano (que es el doble de trabajo y de revisión). **Decidido por el dueño el 1-12-2026: Ciencias va en castellano y en valenciano** («Ciencias que se pueda poner en valencià también»): «¡Al cajón!» tiene el ajuste «Lengua de las tarjetas» (de partida, valenciano con la app en catalán) y su banco entero en valenciano de la AVL, y «Efecto dominó» se hará en las dos lenguas desde el principio, con la misma pieza (`lib/juegos/lenguaContenido.ts`). Tras la revisión del mismo día (norma de la AVL, terminología de los libros y código), de la cuenta atrás al final la pantalla entera va en la lengua de las tarjetas, y no queda ninguna palabra dudosa en el banco. Detalle en `docs/JUEGOS.md`, «¡Al cajón!».
 5. **Los riesgos de las apuestas.** Propuesta, de partida: en Saltasílabas, el Turbo fallado resta una orilla solo en ESO; en Caça l'error, sin apuesta en 1.º y 2.º; en «¡Al cajón!», el Desafío encendido desde 3.º y apagable. Las tres se pueden cambiar en los ajustes.
 6. **Las dos mejoras de matemáticas que cambian reglas**: puntos por precisión en la recta (mejora 4) y «Último tirón» con partida por tiempo en la cuerda (mejora 7). Las demás no cambian las reglas y se pueden hacer sin preguntar.
+
+Lo que tiene que decidir sobre Puzlabras está en su apartado (15.16).
 
 Y una confirmación: **los menús de pronunciación de -ed en inglés solo salen si el navegador tiene voz inglesa** (sin voz, sería aprender una regla escrita sobre sonidos, que no es lo que se busca).
 
@@ -1294,3 +1302,335 @@ Y una confirmación: **los menús de pronunciación de -ed en inglés solo salen
 | Encaixa! | «ho és?» como distractor | Se cambia por «l'». |
 | Encaixa! | Modo «Síl·labes» en 1.º y 2.º | Repetía Saltasílabas: pasa a «Dígrafs» (ll, ny, ix, tx). |
 | Cruza el río (ahora Dominó) | Erupción: «el magma asciende \| cámara magmática \| chimenea…» | El magma se acumula en la cámara magmática antes de ascender por la chimenea: cámara \| chimenea \| cráter \| lava y cenizas. |
+
+---
+
+## 15. Lengua castellana y Valenciano: «Puzlabras» (pedido por el dueño el 1-12-2026)
+
+Petición del dueño, literal: «Crea uno que sea tipo un puzzle. Que tengan que unir fichas para crear palabras (tipo sílabas)». No estaba en las tandas del apartado 12: es un juego pedido fuera de ellas (12.4). Tres diseñadores lo propusieron desde tres ángulos (aprendizaje, diversión e identidad propia); este apartado toma la tercera como base e injerta lo mejor de las otras dos (15.1).
+
+**Nombre:** Puzlabras (es) · Trencaparaules (ca) · Word Jigsaw (en). Id `puzle`, ajustes en `aulapro_puzle`, récord en `aulapro_puzle_record`, prefijo de clases `pzl-` (`pz-` ya es de la pizarra, `--pz-rgb`). «Trencaparaules» se forma como «trencaclosques» (DNV): lo da por bueno el dueño o, si no, «El trencaclosques de les paraules» (apartado 15.14).
+
+**Áreas:** Lengua castellana (principal) y Valenciano, un solo juego y un solo componente. La lengua de las palabras es el ajuste común «Lengua de las tarjetas» (`lenguaContenido.ts`) y, de la cuenta atrás al final, la pantalla entera va en esa lengua (`idiomaDeLaPartida`, `useI18nDePartida`), como «¡Al cajón!».
+
+**Mecánica central:** componer. Con piezas de puzle sueltas sobre su mesa, cada equipo monta la palabra del dibujo (o de la definición) encajándolas una con otra, eligiendo entre las piezas buenas y unas **gemelas** casi iguales que engañan (PLA y PAL, QUE y CE, CAM y CAN, PE·RRO y PER·RO, COT·XE y CO·TXE, IM y IN, -ERO y -ERÍA).
+
+**Gancho:** las piezas hacen clic al juntarse, cada una con una nota; al acertar, las costuras se borran, la palabra suena entera como un arpegio, el dibujo pasa de gris a color y el personaje lleva la pieza grande corriendo al marco del equipo, que se va llenando hasta completar el puzle grande.
+
+**Por qué es divertido:** el tacto de encajar (clic, nota, chispas), la imagen que se revela, el combo de palabras perfectas, la pieza maestra del centro del marco, la carrera de marcos a la vista y que nadie espera a nadie.
+
+**Por qué la mecánica es el saber:** juntar sílabas para formar la palabra del dibujo **es** la síntesis silábica, que es escribir; el orden de las piezas **es** el orden de los sonidos. Elegir QUE o CE, GUI o GI, CAM o CAN **es** aplicar la regla de ortografía de la sílaba en el momento de decidir. Elegir entre PE·RRO y PER·RO (castellano) o entre TER·RA y TE·RRA (valenciano) **es** saber dónde se corta una palabra al escribir, sin que nadie lo pregunte. En 5.º y 6.º, elegir entre -ERO y -ERÍA por lo que dice la definición **es** entender que las palabras se construyen con piezas que significan. Lo que se aprende de Saltasílabas es lo contrario: allí se parte la palabra (análisis); aquí se construye (síntesis).
+
+### 15.1. Puntuación de las tres propuestas
+
+De 1 a 10 (en coste, más alto es más barato de escribir y revisar).
+
+| Propuesta | Aprendizaje | Diversión | Identidad | Viabilidad | Coste del contenido | Total |
+|---|---|---|---|---|---|---|
+| «Pieza a pieza» (aprendizaje) | 9 | 6 | 6 | 6 | 4 | 31 |
+| «Montapalabras» (diversión) | 7 | 9 | 7 | 6 | 6 | 35 |
+| «Puzlabras» (identidad) | 8 | 7 | 9 | 8 | 7 | **39** |
+
+- **«Pieza a pieza»** es la mejor en lo pedagógico: piezas idénticas para que la forma no delate, comprobación solo al pulsar, «Así pone» debajo del molde, trampas de anagrama (LOBO y BOLO), la regla elegida por la etiqueta de la pieza de sobra, las glosas de cada morfema escritas una vez y el cambio compatible de la galería. Pierde por coste (unas 500 definiciones por lengua y morfología en todos los tramos altos), por un nombre poco propio y porque su remontada y su cruce final añaden reglas sin añadir mucha diversión.
+- **«Montapalabras»** es la más divertida (arpegio, combo de palabras perfectas, pieza dorada compartida, el mural que se junta al final) y trae dos ideas de contenido excelentes: las **gemelas de corte** (las mismas letras, otro corte: PE·RRO frente a PER·RO) con el contraste castellano y valenciano, y el principio de que una gemela es siempre una sílaba que existe, nunca una falta inventada ni una diferencia solo de tilde. Pierde porque **comprueba cada pieza al soltarla**: así se puede probar hueco por hueco sin leer, y la dorada compartida repite la carrera de dedos de «Encaixa!».
+- **«Puzlabras»** tiene la identidad más clara (piezas que encajan entre ellas, imagen que se revela, pieza maestra), la ayuda progresiva mejor pensada (lo bueno se queda, ranuras, modelado y práctica guiada), el alcance de publicación más sensato y el valenciano más prudente (fuera de 1.º y 2.º lo que se dice y se escribe distinto). Se corrige que dejara fijo todo lo bien colocado tras un fallo (delataba posiciones) y que en 1.º no hubiera ranuras.
+
+**Injertos.** De «Pieza a pieza»: piezas del mismo ancho y sin color por tipo hasta acertar, comprobación solo con el botón, «Así pone» con las piezas separadas, anagramas con la pista como juez, regla por la etiqueta de la gemela, glosas, la prueba de combinaciones contra un léxico y el cambio del catálogo. De «Montapalabras»: las gemelas de corte y el contraste entre lenguas, el principio de las gemelas reales, el arpegio y el combo, y el 5.º y 6.º de valenciano con diptongos, hiatos y dièresi, que es «tipo sílabas» y lo puede comprobar el código. **Descartado:** la pieza dorada compartida (esa carrera es de «Encaixa!»), la palabra secreta, el cruce final, la pieza doble para el que va detrás, gemelas que no existen (ÑA en valenciano, KE en castellano) y que una palabra real que no es la de la pista no cuente como fallo (premiaría probar).
+
+### 15.2. Pantallas propias
+
+Ajustes (`aulapro_puzle`), en el orden común:
+
+1. **Tramo**, de la clase activa (`tramoDeClase`).
+2. **Lengua de las palabras**: castellano o valenciano (`opcionLengua`). Si se abre desde el filtro «Lengua castellana» de la galería, de partida castellano; desde «Valenciano», valenciano; con «Todas» o desde la pizarra, lo recordado o `lenguaDePartida` (valenciano con la app en catalán). **Un tramo sin banco en esa lengua sale como «Próximamente en este tramo» y no se puede elegir**: no se juega en la otra lengua con un aviso, como en «¡Al cajón!», porque en un juego de lengua eso cambiaría la materia.
+3. **Qué se trabaja**: los focos de ese tramo y esa lengua (15.6), cada uno con su ejemplo, y «Mezcla».
+4. **Tamaño del marco**: 6, 8 o 10 piezas (6 de partida en 1.º y 2.º; 8 en el resto).
+5. **Tiempo**: sin límite (de partida en Primaria), 4, 6 u 8 min.
+6. **Quién juega**: dos equipos o «Toda la clase».
+
+Propios:
+
+- **Piezas que engañan**: pocas, normales (de partida) o muchas (15.6 dice cuántas en cada tramo).
+- **Pista** (1.º a 4.º): «Dibujo» (de partida), «Dibujo y voz» o «Solo voz» (estas dos, solo con voz del idioma de las palabras). Con «Solo voz» no salen gemelas de ortografía sin regla (b y v, ll e y, s, z y c), por el seseo y el yeísmo.
+- **Bordes que ayudan** (encendido de partida en 1.º y 2.º, apagado desde 3.º): ver 15.3.
+- **MAYÚSCULAS / minúsculas** (solo 1.º y 2.º; mayúsculas de partida).
+- Las casillas comunes: «Letra para dislexia» y «Leer en voz alta».
+
+### 15.3. Las piezas
+
+Las piezas son lo que hace que el juego se juegue leyendo y no mirando formas. Reglas, con su prueba:
+
+1. **Todas iguales.** Las dibuja el código (`PiezaPuzle.tsx`, un solo trazado SVG): muesca a la izquierda, lengüeta a la derecha, el mismo ancho para todas las piezas de una palabra (el texto se ajusta dentro; el ancho de la palabra entera no delata cuántas letras lleva cada pieza). Las gemelas, iguales. Nunca son imágenes.
+2. **Sin color por tipo hasta acertar.** Cartón claro con texto oscuro (7:1 o más) en Primaria; teselas planas en ESO. El prefijo no va de otro color. Al acertar, en las palabras de morfemas, cada pieza toma el color de su tipo (prefijo, raíz, sufijo) con su glosa debajo, y eso sí enseña.
+3. **Bordes que ayudan** (ajuste): la primera pieza tiene el borde izquierdo recto y la última, el derecho, como en un puzle de verdad; **cada gemela copia el borde de la pieza a la que imita** (PAL, que imita a PLA, también lleva el borde recto). Deja dos candidatas, nunca la respuesta.
+4. **Una gemela es siempre algo que existe**: una sílaba o un morfema bien escrito en otra palabra de la misma lengua, o el corte equivocado de las mismas letras (PER·RO, CO·TXE). Nunca una falta inventada (ÑA en valenciano, KE en castellano), **nunca una diferencia solo de tilde** (la tilde es de Saltasílabas) y nunca igual a una pieza buena.
+5. **Anagramas**: a veces las piezas buenas forman otra palabra real en otro orden (LO·BO y BO·LO, GA·TO y TO·GA, CA·SA y SA·CA, VA·CA y CA·VA). Solo la pista decide. Esas palabras no llevan gemelas: la trampa es el orden.
+
+### 15.4. La pantalla de juego
+
+Cada equipo, su mitad (`DosEquipos`; en horizontal, dos mitades; en vertical, cara a cara con el azul arriba y girado):
+
+- **El marco** con los huecos de la partida (6, 8 o 10) y la pieza maestra en el centro, con borde dorado. En Primaria es un álbum: cada hueco se llena con el dibujo, ya en color, de la palabra montada (o, sin dibujo, con la palabra escrita en una tesela). En ESO, una rejilla con las palabras y, al acabar, líneas doradas a la pieza maestra. Con los huecos de imagen del dueño, una escena de fondo que se descubre (15.14).
+- **La pista**: el dibujo en gris (catálogo de `public/ilustraciones/`, con `dibujosPara(lengua, { soloDibujo: true })`, sin palabras `ambigua` ni las valencianas `dubtosa`) o una definición corta escrita a mano. El altavoz la repite si hay voz.
+- **La tira de montaje**: donde se juntan las piezas. En 1.º y 2.º, con ranuras contadas (una por sílaba: contar es lo de Saltasílabas; aquí lo difícil es elegir). Desde 3.º, abierta: puede sobrar o faltar una pieza, y las ranuras salen tras el segundo fallo. Debajo, **«Así pone:»** con lo que hay en la tira tal cual, separado por puntos medios (PAL·TA·NO): el equipo se corrige leyendo antes de pulsar.
+- **La mesa**: las piezas buenas y las gemelas sueltas, un poco giradas, en posiciones al azar con semilla. Como mucho 8 (dos filas de 4 en el móvil).
+- **«¡Ya está!»**, el botón de comprobar (no se llama «¡Encaja!», para no confundirlo con «Encaixa!»). Se activa con alguna pieza en la tira (en 1.º y 2.º, con las ranuras llenas).
+- **El personaje** del equipo, grande junto a la mesa en Primaria; pequeño y con halo en ESO.
+- **La carrera**: en la franja central, los dos marcos en miniatura; se ve quién va delante.
+- **Controles del docente**, en el centro: pausa, «Saltar palabra» (sin pieza para ese equipo), sonido, vista y salir.
+
+### 15.5. Cómo se juega cada palabra
+
+1. **Sale la palabra**: la pista y la mesa. Con «Dibujo y voz», la palabra se dice una vez. **Las piezas nunca se leen en voz alta antes de acertar**: se emparejaría por sonido sin leer.
+2. **Montar**: tocar una pieza de la mesa la engancha al final de la tira; tocar una de la tira la devuelve a la mesa; arrastrar mete una pieza entre otras o cambia el orden. Al juntarse, clic y una nota que sube (el imán de la lengüeta es mecánico: no dice si está bien). Cualquier pieza encaja con cualquier otra: **no hay comprobación pieza a pieza**.
+3. **«¡Ya está!»**. Se comprueba **la secuencia de piezas, no la palabra unida**: GUI·TA·RRA y GUI·TAR·RA dan las mismas letras, y solo una es el corte de su lengua.
+4. **Acierto**: las costuras se borran, la palabra se lee pieza a pieza (cada una se enciende con su nota y la voz la dice si está activa) y después entera, el dibujo pasa de gris a color, el personaje la lleva al marco y encaja con un clic y chispas. Si salió sin ningún fallo, la pieza lleva una ★. Si la palabra tenía una gemela de las que suelen fallarse, sale la tarjeta pequeña («¡Bien! CAM·PA·NA: delante de p, m.»).
+5. **Fallo**: el personaje «lee» la tira de izquierda a derecha y se para en la **primera pieza que no va**, que tiembla. Lo de delante se queda fijo, con la costura verde y un ✓; esa pieza y todo lo de detrás vuelve a la mesa, sin delatar qué más estaba bien. Debajo, «Así pone: PAL·TA·NO» y la regla (15.7), **sin la solución**: la segunda vez la aplica el equipo. La mesa de ese equipo se bloquea 2,5 s en 1.º y 2.º, 2 s de 3.º a 6.º y 1,5 s en ESO.
+6. **Ayuda progresiva** (nadie se atasca más de unos segundos):
+
+   | Fallos en la misma palabra | Qué pasa |
+   |---|---|
+   | 1.º | Lo de delante se queda fijo; la regla sin la solución |
+   | 2.º | Salen las ranuras con el número de piezas y la siguiente pieza buena brilla en la mesa, con la regla y la forma buena |
+   | 3.º | El código monta la palabra despacio, a la vista (2,5 s), la desmonta y el equipo la vuelve a montar con las ranuras y la buena brillando. La pieza cuenta, sin ★ |
+
+7. **Una palabra real que no es la de la pista** es fallo, como cualquier otro, pero el mensaje lo dice: «BOLO existe, pero el dibujo es un LOBO.» Así se aprende que la combinación existe y no se premia probar.
+
+**Ritmo de la partida**: cada equipo va a su paso; no hay rondas ni nadie espera. Gana quien completa antes su marco; con tiempo, quien lleve más piezas al acabar; si empatan, más ★; si siguen empatados, la **pieza de desempate**: una palabra a la vez para los dos, del mismo molde, y gana el primero que acierte (hasta tres; después, empate).
+
+- **Combo**: tres palabras seguidas con ★ dan «¡Combo!» (chispas, el personaje hace su acción de celebrar, un acorde) y la siguiente vale 2 huecos del marco, con cartel. Un fallo lo corta.
+- **Pieza maestra**: la última del marco es siempre la del centro, con la misma regla para los dos equipos: la palabra más larga del molde (en 1.º y 2.º, 4 sílabas; de 3.º a 6.º, 5 o más, o un compuesto) con una gemela más. Si se falla, se repite otra maestra. Al encajarla, el marco cobra vida (animación de código) y suena la campana.
+- **Remontada amable**: el equipo que va 3 piezas por detrás recibe su siguiente palabra con «Bordes que ayudan» aunque estén apagados, con un cartel pequeño. Solo ayuda, nunca quita nada al otro (regla 2.3).
+- Una partida de 8 piezas dura de 4 a 6 minutos y gasta de 10 a 14 palabras por equipo.
+
+### 15.6. Contenido por tramo
+
+Saberes del bloque de reflexión sobre la lengua del RD 157/2022 y del RD 217/2022, y de los Decretos 106 y 107/2022 (Castellano: Lengua y Literatura; Valenciano: Llengua i Literatura). Entre corchetes, las gemelas. La cita exacta de cada saber se coteja con el texto antes de escribirla en `docs/JUEGOS.md`.
+
+**Alcance de la primera versión: Primaria entera en las dos lenguas, con focos de sílabas en valenciano.** ESO, en las dos lenguas, sale como «Próximamente en este tramo».
+
+| Tramo | Castellano | Valenciano | Pista | Gemelas (pocas · normales · muchas) |
+|---|---|---|---|---|
+| 1.º y 2.º | **Sí**: «Sílabas directas», «Trabadas e inversas» | **Sí**: «Síl·labes directes», «Trabades i inverses» | Dibujo | 0 · 1 · 2 (en 1.º, como mucho 1) |
+| 3.º y 4.º | **Sí**: «Palabras largas», «Ortografía de la sílaba» | **Sí**: «Paraules llargues», «Ortografia de la síl·laba» | Dibujo o definición | 1 · 2 · 3 |
+| 5.º y 6.º | **Sí**: «Prefijos y sufijos», «Palabras compuestas», «Diptongos e hiatos» | **Sí, solo sílabas**: «Diftongs, hiats i dièresi», «Paraules llargues». «Prefixos i sufixos», próximamente | Definición, con dibujo si lo hay | 1 · 2 · 3 |
+| 1.º y 2.º de ESO | Próximamente | Próximamente | Definición | |
+| 3.º y 4.º de ESO | Próximamente | Próximamente | Definición | |
+
+**1.º y 2.º de Primaria: síntesis silábica.** Sílabas directas en 1.º; trabadas, inversas y mixtas en 2.º. Gemelas: la vocal cambiada (GO por GA), la inversa (AL por LA, IS por SI), la trabada desordenada (PAL por PLA, BUR por BRU, BAR por BRA, GOL por GLO) y, solo con minúsculas y en 2.º, b y d.
+
+| Castellano | Valenciano |
+|---|---|
+| GA·TO [GO] (`ani-gato`) | VA·CA [VO] (`ani-vaca`) |
+| LU·NA [LO] (`esp-luna`) | PO·MA [PE] (`com-manzana`) |
+| CO·NE·JO [NA] (`ani-conejo`) | GA·LLI·NA [LLA] (`ani-gallina`) |
+| MA·RI·PO·SA [PE] (`ani-mariposa`) | PA·PA·LLO·NA [PO] (`ani-mariposa`) |
+| TO·MA·TE [TA] (`com-tomate`) | PI·LO·TA [LA] (`jue-pelota`) |
+| PLÁ·TA·NO [PAL] (`com-platano`), 2.º | PLÀ·TAN [PAL] (`com-platano`), 2.º |
+| CE·BRA [BAR] (`ani-cebra`), 2.º | ZE·BRA [BAR] (`ani-cebra`), 2.º |
+| GLO·BO [GOL] (`tra-globo`), 2.º | GLO·BUS [GOL] (`tra-globo`), 2.º |
+| LI·BRO [BOR] (`esc-libro`), 2.º | LLI·BRE [BER] (`esc-libro`), 2.º |
+| IS·LA [SI] (`nat-isla`), 2.º | GRA·NO·TA [GAR] (`ani-rana`), 2.º |
+| LO·BO, anagrama de BO·LO (`cue-lobo`) | CA·SA, anagrama de SA·CA (`lug-casa`; «saca», a comprobar con el DNV) |
+
+**Regla del valenciano en este tramo:** solo palabras en las que la sílaba que se dice y la que se escribe coinciden. Fuera los dígrafos que se separan (rr, ss, l·l, tx, tg, tj, tz, sc, xc: pis·sar·ra, cot·xe, for·mat·ge), la «ix» (brui·xa, ai·xe·ta) y, en 1.º, las vocales juntas (lle·ó, ca·mi·ó); en 2.º, solo los diptongos decrecientes frecuentes (au, eu: flau·ta). Ll y ny sí entran: son un solo sonido y no se parten. Así no hay que decidir con 6 años entre la sílaba oral y la ortográfica, y no se pisa el modo «Dígrafs» de «Encaixa!» (15.15, riesgo 9).
+
+**3.º y 4.º: palabras largas y ortografía dentro de la sílaba.** «Palabras largas»: 3 a 5 sílabas, con diptongos que no se parten. «Ortografía de la sílaba»: la gemela es la misma sílaba con otra grafía o el otro corte. Solo reglas con regla de verdad: fuera s, z y c (seseo), ll e y (yeísmo), b y v, y, en valenciano, s, ss y z sonoras (el apitxat no las distingue), salvo como gemela de corte.
+
+| Regla | Castellano | Valenciano |
+|---|---|---|
+| c y qu | QUE·SO [CE] (`com-queso`), ES·QUE·LE·TO [CE] (`cue-esqueleto`), PAR·QUE [CE] (`lug-parque`) | QUA·DERN [CUA] (`esc-cuaderno`), ES·QUE·LET [CE] (`cue-esqueleto`) |
+| g, gu y gü | GUI·TA·RRA [GI] (`mus-guitarra`), PIN·GÜI·NO [GUI] (`ani-pinguino`) | PIN·GÜÍ [GUÍ] (`ani-pinguino`) |
+| m antes de p y b | CAM·PA·NA [CAN] (`obj-campana`), BOM·BE·RO [BON] (`pro-bombero`), TAM·BOR [TAN] (`mus-tambor`), TROM·PE·TA [TRON] (`mus-trompeta`) | CAM·PA·NA [CAN], BOM·BER [BON], TAM·BOR [TAN] |
+| r y rr | PE·RRO [RO] (sale PERO, otra palabra) y el corte PER·RO (`ani-perro`), ZO·RRO [RO] (`ani-zorro`), PI·ZA·RRA [RA] y el corte PI·ZAR·RA (`esc-pizarra`): «la rr no se separa» | GUI·TAR·RA y PIS·SAR·RA con el corte GUI·TA·RRA, PI·SSA·RRA (`mus-guitarra`, `esc-pizarra`): «la rr es parteix» |
+| h inicial | HUE·VO [UE] (`com-huevo`), HE·LA·DO [E] (`com-helado`), HOR·MI·GA [OR] (`ani-hormiga`) | (no se trabaja: en valenciano la h no tiene regla de sílaba) |
+| Dígrafs que es parteixen | | COT·XE [CO·TXE] (`tra-coche`), MOT·XI·LLA (`esc-mochila`), RE·LLOT·GE (`mat-reloj`), MET·GE (`pro-medico`), PLAT·JA [PLA·TJA] (`lug-playa`), FOR·MAT·GE (`com-queso`), CA·RA·BAS·SA [BA·SSA] (`fes-calabaza`) |
+| Dígrafs que no es parteixen | | MUN·TA·NYA [TAN·YA] (`nat-montana`), CAS·TA·NYES [TAN·YES] (`fes-castanas`), U·LLE·RES [UL·LE] (`tie-gafas`: partida, la ll se lee como ela geminada, ul·leres, que no existe), CAS·TELL (`his-castillo`) |
+
+El contraste vale oro en el aula bilingüe: en castellano pe·**rro** (la rr no se separa); en valenciano ter·**ra**. Con las dos lenguas en la misma clase, el docente puede jugar la misma regla en las dos y comentarlo.
+
+**5.º y 6.º de castellano: piezas que significan, y diptongos e hiatos.** La pista es una definición de 12 palabras como mucho, con dibujo si lo hay, que nunca contiene la palabra entera.
+
+- «Prefijos y sufijos» (solo derivación transparente, sin interfijos; panadero y cafetera, fuera; la parte de dentro se llama «raíz»): «Que no se puede ver», IN·VISIBLE [IM, DES]; «Que no puede ser», IM·POSIBLE [IN]; «Lo contrario de hacer», DES·HACER [RE]; «Volver a leer», RE·LEER [DES]; «Barco que navega bajo el agua», SUB·MARINO [SUPER] (`tra-submarino`); «Persona que hace o arregla zapatos», ZAPAT·ERO [ERÍA]; «Tienda donde venden zapatos», ZAPAT·ERÍA [ERO]; «Recipiente para poner flores», FLOR·ERO [ISTA]; «Persona que vende flores», FLOR·ISTA [ERO]; «Casa pequeña», CAS·ITA [ONA]; «Tienda donde venden libros», LIBR·ERÍA [ERO].
+- «Palabras compuestas» (solo las que se unen sin cambio): GIRA·SOL, SACA·PUNTAS [LAVA], ABRE·LATAS [SACA], LAVA·PLATOS [ABRE], CUMPLE·AÑOS, RASCA·CIELOS, SALVA·VIDAS. PARAGUAS, ARCOÍRIS y PELIRROJO, con cambio en la unión, quedan para ESO.
+- «Diptongos e hiatos» (sílabas): A·VIÓN [VI, ÓN] (`tra-avion`), CA·MIÓN [MI, ÓN] (`tra-camion`), LE·ÓN [LEÓN] (`ani-leon`), SAN·DÍ·A [DÍA] (`com-sandia`), ZA·NA·HO·RIA [RI, A] (`com-zanahoria`), DI·NO·SAU·RIO [SA, U] (`his-dinosaurio`), BI·BLIO·TE·CA [BLI, O] (`lug-biblioteca`), AU·RI·CU·LA·RES (`tec-auriculares`, maestra), HE·LI·CÓP·TE·RO (`tra-helicoptero`, maestra). La gemela es el corte equivocado: el diptongo partido o el hiato juntado. Es lo contrario de Saltasílabas: allí se busca la tónica, aquí dónde se corta.
+
+**5.º y 6.º de valenciano: diftongs, hiats i dièresi.** Lo calcula y lo comprueba `silabesVa.ts` (15.10): AI·GUA [A, I] (`com-agua`), PA·RAI·GUA [RA, I] (`tie-paraguas`), CRE·Ï·LLA [ILLA] (`com-patata`), RA·ÏM [IM] (`com-uvas`), BRUI·XA [BRU, I] (`cue-bruja`), MA·DUI·XA [DU, I] (`com-fresa`), AI·XE·TA [A, I] (`hog-grifo`), LLAU·RA·DOR [LLA, U] (`pro-agricultor`), ES·TOIG [TO, IG] (`esc-estuche`), TAU·RÓ [TA, U] (`ani-tiburon`), SÍN·DRI·A [DRIA] (`com-sandia`), SA·FA·NÒ·RI·A [RIA] (`com-zanahoria`), DI·NO·SAU·RE [SA, U] (`his-dinosaurio`), AU·RI·CU·LARS (`tec-auriculares`, maestra). Las palabras sin dibujo llevan su definició (col·legi, COL·LE·GI: al encajar aparece el punt volat entre las dos l). «Prefixos i sufixos» (IM·POSSIBLE, DES·FER, SABAT·ER, CAS·ETA, RENTA·PLATS, GRATA·CEL), próximamente: la segmentación la revisa antes un docente de valenciano.
+
+**ESO (próximamente, en las dos lenguas).** 1.º y 2.º: lexema y morfemas, derivación, composición y parasíntesis (EN·ROJ·ECER [ADO], A·TERR·IZAR [EN], EM·POBR·ECER [EN]; si se intenta con prefijo solo o con sufijo solo: «necesita las dos piezas a la vez»), con un segundo paso tras acertar, «¿Qué palabra es?» (derivada, compuesta o parasintética, tres botones y 6 s), y compuestas con cambio en la unión (PELI·RROJO, VEINTI·DÓS). 3.º y 4.º: formantes cultos (BIO·LOGÍA frente a GEO·LOGÍA, HIDRO·FOBIA [FILIA], TERMO·METRO [SCOPIO], MICRO·SCOPIO [MACRO]); las piezas sin tilde y la palabra fundida con la suya (termómetro, «al unirlas, esdrújula»); la pieza maestra es el formante común del marco. En valenciano, BIO·LOGIA (sin tilde, frente a biología), TERMÒ·METRE, EN·TRIST·IR. Mínimo para publicar, por lengua: 120 palabras en cada tramo de ESO.
+
+**Tamaño del banco para publicar** (mínimo y, entre paréntesis, objetivo; con él, tres partidas seguidas no repiten en un foco):
+
+| Tramo | Castellano | Valenciano |
+|---|---|---|
+| 1.º y 2.º | 80 con dibujo: directas 50, trabadas e inversas 30, 10 anagramas (110) | 70 con dibujo: directes 45, trabades i inverses 25 (90) |
+| 3.º y 4.º | 160: largas 60, ortografía 100 con 10 o más por regla (220) | 140: llargues 50, ortografia 90 amb 10 o més per regla (180) |
+| 5.º y 6.º | 150: prefijos y sufijos 70 (10 prefijos y 10 sufijos o más), compuestas 30, diptongos e hiatos 50 (200) | 100: diftongs, hiats i dièresi 60, llargues 40, 20 mestres (140) |
+
+Cada foco con 15 piezas maestras o más. En 1.º y 2.º castellano sale casi entero del diccionario de dibujos (sus sílabas ya están escritas y probadas); en valenciano hay que escribir a mano la columna de síl·labes de los dibujos no dudosos (unos 140 aprovechables) y comprobarla con el código.
+
+### 15.7. La respuesta que enseña
+
+Unas 25 reglas por lengua, con id, en la lengua de las palabras, de 15 palabras como mucho y sin rayas largas. **Las elige el código por la etiqueta de la gemela usada** (o por la falta o sobra de piezas), nunca una explicación por palabra (como `reglaDe` de `silabas.ts`). Cada regla tiene dos textos: el de la primera vez, sin solución, y el de la segunda, con la forma buena.
+
+| Id | Primera vez (sin solución) | Segunda vez (con la forma buena) |
+|---|---|---|
+| `orden` (anagrama) | «BOLO existe, pero el dibujo es otro. Lee de izquierda a derecha.» | «El dibujo es un LOBO: LO·BO.» |
+| `orden-sin-palabra` | «Así pone TO·GA·TO. Lee de izquierda a derecha.» | «El orden es GA·TO.» |
+| `vocal` | «Mira bien la vocal de cada pieza.» | «GA·TO: la primera es GA.» |
+| `inversa` | «En una sílaba inversa, la vocal va delante.» | «IS·LA, no SI·LA.» |
+| `trabada` | «En una trabada, la l o la r va pegada a la consonante, antes de la vocal.» | «PLÁ·TA·NO: la l va pegada a la p.» |
+| `qu` | «Para que suene /k/ delante de e o i, se escribe qu.» | «QUE·SO.» |
+| `qua-va` | «Quan la u sona i fa diftong amb la a, s'escriu qua.» | «QUA·DERN.» |
+| `gu`, `gu-dieresis` | «Delante de e o i, para que suene /g/, va gu.» / «Para que suene la u entre g e i, lleva diéresis.» | «GUI·TA·RRA.» / «PIN·GÜI·NO.» |
+| `m-pb` | «Delante de p y de b se escribe m.» | «CAM·PA·NA.» |
+| `rr-vocales` | «Entre vocales, el sonido fuerte se escribe rr.» | «PE·RRO. PERO es otra palabra.» |
+| `corte-rr-es` | «En castellano, la rr no se separa.» | «PE·RRO.» |
+| `h-hue` | «Las palabras que empiezan por hue- llevan h.» | «HUE·VO.» |
+| `diptongo`, `hiato` | «Dos vocales en diptongo van en la misma sílaba.» / «Estas dos vocales van en sílabas distintas.» | «A·VIÓN.» / «LE·ÓN.» |
+| `prefijo`, `sufijo` (glosa) | La glosa de la gemela frente a la de la buena: «-ero es la persona; mira la definición.» | «ZAPATERÍA: -ería es la tienda.» |
+| `im-pb` | «Delante de p y b, el prefijo es im-.» | «IMPOSIBLE.» |
+| `compuesta` | «Así pone LAVAPUNTAS. ¿Qué hace este objeto?» | «SACAPUNTAS: saca + puntas.» |
+| `falta`, `sobra` | «Falta una pieza.» / «Sobra una pieza.» | «MA·RI·PO·SA tiene cuatro.» |
+| `corte-rr-va` | «En valencià, la rr es parteix entre les dues síl·labes.» | «TER·RA, GUI·TAR·RA.» |
+| `corte-ss`, `corte-tx`, `corte-tg` | «La ss es parteix.» / «La tx es parteix.» / «La tg i la tj es parteixen.» | «CA·RA·BAS·SA.» / «COT·XE.» / «MET·GE, PLAT·JA.» |
+| `ny`, `ll` | «La ny no es parteix: és un sol so.» / «La ll no es parteix: partida, seria una ela geminada.» | «MUN·TA·NYA.» / «U·LLE·RES.» |
+| `ll-geminada` | «La ela geminada es parteix: cada l va a una síl·laba.» | «COL·LE·GI: col·legi, amb punt volat.» |
+| `diftong`, `hiat`, `dieresi`, `ix` | «Ai, ei, oi, ui, au, eu, iu, ou van en una síl·laba.» / «Aquestes vocals van en síl·labes diferents.» / «La dièresi separa la vocal: va en una altra síl·laba.» / «La i de ix va amb la vocal d'abans.» | «AI·GUA.» / «SÍN·DRI·A.» / «CRE·Ï·LLA.» / «CAI·XA.» |
+
+- **Tarjeta del acierto trampa**: si la palabra lleva una gemela marcada como de las que suelen fallarse, al acertar a la primera: «¡Bien! GUI·TA·RRA: gu delante de i, rr entre vocales.»
+- **En 1.º y 2.º** la regla va corta, con la pieza buena y la equivocada una al lado de la otra; con voz, se dice.
+- **«Repaso»** al final (`Repaso`): por equipo, hasta 5 palabras falladas, separadas en piezas, la que costó resaltada con la gemela que se puso al lado tachada, y su regla con la forma buena. **«Revancha con las difíciles»**, como en los demás.
+
+### 15.8. Personajes
+
+| Momento | Pose |
+|---|---|
+| Mientras se monta | `quieto` junto a la mesa |
+| Al pulsar «¡Ya está!» | `carrera` en el sitio mientras «lee» la tira |
+| Acierto | `carrera` hasta el marco con la pieza grande y vuelta |
+| Fallo | `triste` 0,6 s |
+| Combo y pieza maestra | `accion` (o `celebra` si no tiene acción) |
+| Final | `celebra` el que gana, `triste` y más pequeño el otro |
+
+Nunca actúan contra el otro equipo. En ESO, más pequeños y con halo.
+
+### 15.9. Controles, accesibilidad y pantallas
+
+- **Táctil**: piezas de 72 x 56 px o más (88 x 72 en 1.º y 2.º); «¡Ya está!» de 64 px o más. Tocar para enganchar y arrastrar para elegir el sitio (`useArrastre` con `setPointerCapture` por pieza, limitado a la mitad de su equipo; con `pointercancel` la pieza vuelve a donde estaba). Dos dedos del mismo equipo pueden mover dos piezas a la vez. «¡Ya está!» es tecla de juego (`pointerdown`); lo demás, al soltar (`alSoltar`). Salir en mitad de una partida pide un segundo toque.
+- **Teclado**:
+
+  | | Rojo | Azul |
+  |---|---|---|
+  | Mover el cursor por la mesa y la tira | A y D | ← y → |
+  | Enganchar o devolver la elegida | S | ↓ |
+  | Mover la elegida dentro de la tira | Q y E | O y P |
+  | «¡Ya está!» | W | ↑ |
+
+  Intro pasa de pantalla, Espacio pausa y Escape sale. En la mitad girada, izquierda y derecha siguen a lo que se ve.
+- **Lector de pantalla**: cada pieza es un botón («Pieza PLA, en la mesa»); la tira se anuncia («Montaje: PLA, TA»); una zona `aria-live` por equipo («Rojo: encaja, PLÁ·TA·NO, plátano. Llevas 4 de 8.» o «Rojo: no encaja. En una trabada, la l va pegada a la consonante.»). Las palabras en valenciano, con `lang="ca-ES-valencia"`.
+- **Reducir movimiento**: sin vuelos, temblores ni modelado animado; las piezas aparecen en su sitio con un fundido, la pieza que falla se marca con borde grueso y el modelado se enseña de una vez.
+- **Contraste**: 7:1 en el texto de las piezas, en claro y en oscuro; las costuras buenas, también con ✓, nunca solo con color.
+- **Pantallas**: en el móvil de 390 x 844 cara a cara, cada mitad lleva el marco como franja de miniaturas (unos 40 px), la pista de unos 96 px, la tira y la mesa en dos filas de 4; el marco entero se ve al final. En la tableta de 1024 x 768, dos mitades con el marco arriba. En la pantalla digital de 1920 x 1080, el marco grande al lado de fuera de cada mitad.
+- **Nada sale del dispositivo**; la privacidad no cambia.
+
+### 15.10. Piezas comunes y piezas nuevas
+
+**Comunes**: `DosEquipos` y `vista.ts`, `CuentaAtras`, `FinDePartida`, `Repaso`, `AjustesJuego` y `ajustes.ts`, `bancos.ts` (`itemsDe`, `nuevoReparto`, `siguienteItem` con `firma`, vistos, difíciles, `firmasSinPareja` e `idsRepetidos` en las pruebas), `dibujos.ts` (sin las `dubtosa`), `silabas.ts` (`silabear`, `quitarTildes`), `voz.ts`, `lenguaContenido.ts` con `idiomaDeLaPartida` y `useI18nDePartida`, `Personaje`, `ElegirPersonajes`, `useEleccionPersonajes`, `useArrastre`, `useBucle` (clave, el número de partida; da los `tick` del tiempo, de los bloqueos y del modelado), `Boton`, `useJuegoAbierto`, `usePantallaCompleta`, `useSegundoToque`, `useConfeti`, `useHueco`, `efectos.ts` (con el clic de encajar y el arpegio, nuevos) y `estilos/juegos.css` (`.jg-eso`).
+
+**Nuevas**:
+
+- `lib/juegos/puzle.ts`: el reductor puro con semilla (`{ tipo: 'tick', ahora }`), con la tira, los fallos y la ayuda progresiva, el combo, la maestra, la remontada y el desempate. Con pruebas.
+- `lib/juegos/puzlePiezas.ts`: la mesa de cada palabra (buenas y gemelas), la comprobación por secuencia de piezas, qué queda fijo, la regla que toca y cómo se unen las piezas (`unir`: en valenciano, l + l entre dos piezas da l·l). Con pruebas.
+- `lib/juegos/silabesVa.ts`: la partición ortográfica del valenciano, con una prueba por regla: grupos que no se separan (pl, bl, cl, gl, fl, pr, br, tr, dr, cr, gr, fr); dígrafos que no se separan (ll, ny, qu y gu delante de e o i, ig final, ix tras vocal, que va con la vocal: cai·xa); dígrafos que se separan (rr, ss, l·l con el punt volat, sc, xc, tz, tg, tj, tx: ter·ra, cot·xe, col·le·gi); diptongos decrecientes en una sílaba (ai, ei, oi, ui, au, eu, iu, ou); crecientes solo tras q o g (qua, gua, qüe, güe, qüi, güi); i o u entre vocales con la vocal siguiente (jo·ia, no·ia); la dièresi separa (ra·ïm, cre·ï·lla); el resto de vocales juntas, hiato (sín·dri·a, his·tò·ri·a). **El juego nunca silabea solo**: la columna escrita a mano manda y el código la comprueba, como en Saltasílabas.
+- Bancos en `lib/juegos/bancos/puzle/` (`es-p12.ts`, `es-p34.ts`, `es-p56.ts`, `va-p12.ts`, `va-p34.ts`, `va-p56.ts`), `reglas.ts` (los textos de 15.7 en las dos lenguas) y `glosas.ts` (cada prefijo y sufijo, una vez), cargados solo con el juego.
+- `components/juegos/Puzlabras.tsx`, `PuzlePanel.tsx` (la mitad de un equipo) y `PiezaPuzle.tsx` (el trazado único de la pieza).
+- `estilos/puzle.css` (prefijo `pzl-`).
+- `i18n/tanda/juegosPuzle.ts`, registrado en `core.ts` y `ca.ts`.
+- En `catalogo.ts`, el cambio de 15.11.
+
+### 15.11. La galería: un juego en dos áreas
+
+Hoy cada juego tiene un área y `POR_AREA` es 2. Cambio compatible:
+
+- `Juego.otrasAreas?: readonly AreaJuego[]`: Puzlabras es de `castellano` y sale también en `valenciano`; con «Todas», una sola vez.
+- `Juego.tramosEn?: Partial<Record<AreaJuego, readonly Tramo[]>>`: la tarjeta tacha los tramos sin banco en la lengua de ese área (en Valenciano, ESO; en Lengua castellana, ESO).
+- «Próximamente» cuenta solo los juegos de área principal contra `PREVISTOS` (castellano, 3: Saltasílabas, Puzlabras y el tren; las demás, 2; `POR_AREA` queda como valor por defecto). Así Puzlabras no tapa el hueco del tren en Lengua castellana ni los de «Caça l'error» y «Encaixa!» en Valenciano.
+- `PropsJuego.area?`: `JuegoAbierto` pasa el área desde la que se abrió, para la lengua de partida (15.2).
+- `GaleriaJuegos.test` y las pruebas del catálogo, al día.
+
+### 15.12. Modelo del banco y pruebas
+
+```ts
+interface PalabraPuzle extends ItemBanco {      // id, tramos, foco y firma, de bancos.ts
+  lengua: 'es' | 'va';
+  palabra: string;                              // bien escrita, como queda al final
+  piezas: readonly string[];                    // las buenas, en orden, como se ven
+  clase: 'silabas' | 'morfemas';
+  partes?: readonly ('prefijo' | 'raiz' | 'sufijo' | 'palabra')[];  // en morfemas
+  dibujo?: string;                              // id del catálogo
+  definicion?: string;                          // sin dibujo, y desde 5.º
+  gemelas: readonly { texto: string; regla: IdRegla; imita: number }[];
+  tambienExiste?: readonly { piezas: readonly string[]; palabra: string }[];
+  maestra?: boolean;
+  trampa?: boolean;                             // tarjeta al acertar a la primera
+  dudosa?: boolean;                             // no sale
+}
+```
+
+La `firma` la calcula el código: número de piezas buenas, número y familia de las gemelas (orden, sílaba, ortografía con su regla, corte, morfema), si es anagrama, si tiene dibujo y si es maestra. Las gemelas de las reglas de sílaba (inversa, trabada, vocal, corte) las propone una tabla de alternancias por regla en `puzlePiezas.ts`; la persona que escribe el banco elige y las de morfemas las escribe a mano.
+
+**Pruebas del banco** (además de las del reductor y de `silabesVa.ts`):
+
+1. `unir(piezas)` es la palabra, sin distinguir mayúsculas.
+2. En castellano, con piezas de sílabas, las piezas son `silabear(palabra)`; en valenciano, `silabesVa(palabra)`. Si no coinciden, la palabra no sale.
+3. Ninguna gemela es igual a una pieza buena ni se diferencia de la que imita solo en la tilde (`quitarTildes`).
+4. Cada gemela es una sílaba o un morfema que aparece escrito en otra palabra del banco o del diccionario de dibujos de su lengua, o es un corte de las mismas letras (las letras unidas son las mismas). Ni ÑA en valenciano ni KE en castellano.
+5. **Combinaciones**: con las piezas de la mesa de cada palabra, todas las secuencias de tantas piezas como las buenas, una más o una menos (como mucho 8 piezas en la mesa), que formen una palabra del léxico (el propio banco, `dibujos.ts` y un `lexico.ts` escrito a mano) están en `tambienExiste` o son la buena. Al construir el banco se pasa además un diccionario ortográfico fuera del repositorio, como en Saltasílabas.
+6. Cada regla usada tiene sus dos textos en las dos lenguas; cada morfema, su glosa.
+7. `firmasSinPareja` e `idsRepetidos` vacíos; cada foco con sus 15 maestras.
+8. Definiciones de 12 palabras como mucho, sin la palabra entera, sin rayas largas; reglas de 15 como mucho.
+9. Ninguna palabra valenciana `dudosa` ni `dubtosa` sale; `sinCastellano` en todo el texto valenciano; en 1.º y 2.º de valenciano, ningún dígrafo que se separa, ninguna «ix» y, en 1.º, ninguna vocal junta.
+10. Sin nombres de personas y nada con forma de clave (la prueba común del repositorio).
+
+### 15.13. Que nadie copie, toda la clase y aspecto
+
+- **Que nadie copie**: la palabra n.º k de cada equipo tiene la misma `firma` y nunca es la misma; las 40 últimas no vuelven (`bancos.ts`). Cara a cara no se ve la mesa del otro, y en horizontal verla no sirve.
+- **Toda la clase**: un solo marco de 10 y una mesa grande; la clase lee y decide en voz alta, y el docente o un portavoz mueve las piezas. Récord en el dispositivo por lengua, tramo y foco (`aulapro_puzle_record`): piezas con ★ y el tiempo en completar el marco. Nada del alumnado.
+- **Aspecto**: en Primaria, una mesa de madera cálida con un tapete y las piezas de cartón, el marco colgado detrás. En ESO, el tema sobrio `.jg-eso`: cuadrícula oscura, teselas planas con líneas finas y dorado al fundir la palabra.
+
+### 15.14. Huecos de imagen (`public/juegos/puzle/`)
+
+El juego funciona sin ellos: sin escena, el marco es el álbum de dibujos del catálogo sobre un fondo de código (cielo, colinas, suelo). **Las piezas y las costuras nunca son imagen**: se dibujan por código para que sean idénticas. Ninguna imagen lleva texto ni números.
+
+| Archivo | Qué es | Tamaño | Transparente |
+|---|---|---|---|
+| `portada.webp` | Portada | 1600 x 900 | No |
+| `fondo-mesa-ancho.webp` y `fondo-mesa-alto.webp` | Mesa de Primaria, con el centro despejado | 1600 x 1000 y 1000 x 1200 | No |
+| `fondo-eso-ancho.webp` y `fondo-eso-alto.webp` | Fondo sobrio de ESO | 1600 x 1000 y 1000 x 1200 | No |
+| `marco.webp` | Marco de madera del puzle grande | 1200 x 900 | Sí |
+| `escena-granja.webp`, `-mar`, `-bosque`, `-ciudad`, `-espacio`, `-castillo` | Escena que se descubre detrás del marco, sin objetos sueltos | 1200 x 900 | No |
+| `trofeo.webp` | Trofeo | 512 x 512 | Sí |
+
+### 15.15. Riesgos
+
+1. **Probar combinaciones a ciegas.** Lo frenan la comprobación solo con el botón, el bloqueo tras el fallo, que lo de detrás vuelva sin delatarse, la ★ (que desempata y es el récord) y pocas gemelas en 1.º. Hay que ajustar con un grupo real.
+2. **Que la forma delate la respuesta.** Piezas idénticas, mismo ancho, sin color por tipo hasta acertar y gemelas que copian bordes. Una prueba de componente comprueba que todas las piezas de una mesa tienen el mismo trazado y el mismo tamaño.
+3. **La partición del valenciano.** La escuela parte como se escribe (ter·ra, cot·xe, col·le·gi), y lo que se dice no siempre coincide. Medidas: fuera de 1.º y 2.º, columna escrita a mano comprobada por `silabesVa.ts` con una prueba por regla, lo dudoso fuera y la revisión de un docente de valenciano contra la GNV y el DNV antes de dar el banco por bueno.
+4. **Segmentación morfológica discutible** (interfijos, alomorfos, vocal temática): en 5.º y 6.º, solo casos transparentes y una lista de excluidos (panadero, cafetera), con la terminología del «Glosario de términos gramaticales» de la RAE y la ASALE. La revisa un maestro o una maestra de Lengua.
+5. **Palabras reales que el alumnado forma y nadie listó**: el léxico y el diccionario externo al construir. Si se cuela una, el mensaje es neutro («Así pone…»), nunca falso.
+6. **Seseo, yeísmo, b y v, apitxat**: sin gemelas de esas grafías salvo de corte, y ninguna con «Solo voz».
+7. **Motricidad fina a los 6 años**: tocar para enganchar, piezas de 88 px, ranuras contadas y «Bordes que ayudan».
+8. **Coste**: las definiciones de 3.º a 6.º (unas 250 por lengua) y la columna de síl·labes del valenciano son trabajo escrito a mano y revisado.
+9. **Choques**: con Saltasílabas, comparten dibujos pero la operación es la contraria y aquí la tilde nunca decide; con «Encaixa!», su modo «Dígrafs» de 1.º y 2.º (ll, ny, ix, tx como letras en un hueco) se queda allí, y los dígrafos que se parten viven aquí desde 3.º; con «El tren de las frases», el tren es la concordancia dentro de la frase y aquí todo pasa dentro de la palabra.
+10. **La voz catalana del navegador** suele ser de catalán central: en valenciano es solo una ayuda y nada depende de oír.
+11. **Dedos reales**: dos equipos arrastrando a la vez en una pantalla digital, un iPad y Safari, sin comprobar.
+
+### 15.16. Lo que tiene que decidir el dueño
+
+1. **El nombre**, sobre todo «Trencaparaules» en valenciano (o «El trencaclosques de les paraules»).
+2. **Que salga en Lengua castellana y en Valenciano**, con tres juegos previstos en Lengua castellana (15.11).
+3. **El alcance de la primera versión**: Primaria entera en castellano y en valenciano, con el 5.º y 6.º de valenciano solo de sílabas; ESO, próximamente.
+4. **Si la pieza regalada tras tres fallos cuenta** (propuesta: sí, sin ★ y cortando el combo).
+5. **Si «Bordes que ayudan» sigue encendido de partida en 2.º.**
+6. **Quién revisa los bancos**: un maestro o una maestra de Lengua y un docente de valenciano.

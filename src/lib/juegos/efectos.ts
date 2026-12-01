@@ -18,7 +18,8 @@ export function guardarSilencioJuegos(si: boolean): void {
 }
 
 export type Efecto = 'tic' | 'fijar' | 'caer' | 'punto' | 'empate' | 'nada' | 'fin'
-  | 'acierto' | 'fallo' | 'tambor' | 'salpicadura' | 'nam' | 'escupir' | 'pop' | 'campana' | 'silbato' | 'turbo';
+  | 'acierto' | 'fallo' | 'tambor' | 'salpicadura' | 'nam' | 'escupir' | 'pop' | 'campana' | 'silbato' | 'turbo'
+  | 'encaje' | 'arpegio';
 
 /** El ruido de un efecto: lo que dura (s), el filtro que le da el color y su volumen. */
 interface Ruido { dura: number; filtro: BiquadFilterType; hz: number; vol: number; desliza?: number }
@@ -48,6 +49,10 @@ export const NOTAS: Record<Efecto, { hz: number[]; paso: number; dura: number; o
   campana: { hz: [1319, 1976], paso: 0, dura: 0.9, onda: 'sine', vol: 0.09 },
   silbato: { hz: [2300, 2500, 2300], paso: 0.09, dura: 0.12, onda: 'sine', vol: 0.06 },
   turbo: { hz: [392, 523, 659, 784, 1047], paso: 0.05, dura: 0.12, onda: 'sawtooth', vol: 0.06 },
+  // «Puzlabras» (1-12-2026): el clic de dos piezas que encajan (un golpe seco y una nota corta, que sube con la
+  // posición: `sonarEfecto(e, silencio, semitonos)`) y el arpegio de la palabra formada
+  encaje: { hz: [523], paso: 0, dura: 0.11, onda: 'triangle', vol: 0.13, ruido: { dura: 0.025, filtro: 'highpass', hz: 3200, vol: 0.16 } },
+  arpegio: { hz: [523, 659, 784, 1047, 1319], paso: 0.09, dura: 0.32, onda: 'triangle', vol: 0.12 },
 };
 
 /** Todos los efectos, para quien quiera recorrerlos (las pruebas). */
@@ -55,7 +60,8 @@ export const EFECTOS = Object.keys(NOTAS) as Efecto[];
 
 let ctx: AudioContext | null = null;
 
-export function sonarEfecto(e: Efecto, silencio: boolean): void {
+/** `semitonos`: sube o baja todas las notas (la nota de cada pieza que encaja, según su sitio en la tira). */
+export function sonarEfecto(e: Efecto, silencio: boolean, semitonos = 0): void {
   if (silencio || typeof AudioContext === 'undefined') return;
   try {
     ctx ??= new AudioContext();
@@ -63,7 +69,9 @@ export function sonarEfecto(e: Efecto, silencio: boolean): void {
     const n = NOTAS[e];
     const t0 = ctx.currentTime;
     if (n.ruido) ruido(ctx, n.ruido, t0);
-    n.hz.forEach((hz, i) => {
+    const f = Math.pow(2, semitonos / 12);
+    n.hz.forEach((hz0, i) => {
+      const hz = hz0 * f;
       const osc = ctx!.createOscillator();
       const gain = ctx!.createGain();
       osc.type = n.onda;

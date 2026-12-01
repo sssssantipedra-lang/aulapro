@@ -6,7 +6,14 @@
  *
  * Añadir un juego es añadir una entrada aquí con su `cargar` (el componente, que se carga solo al abrirlo y recibe
  * `{ clase, onClose }`), sus textos en un archivo de `i18n/tanda/` y, si tiene portada dibujada, su caso en
- * `PortadaJuego`. Las áreas con menos de `POR_AREA` juegos enseñan los que faltan como «Próximamente».
+ * `PortadaJuego`. Las áreas con menos de `POR_AREA` juegos (o de los `PREVISTOS` para ese área) enseñan los que faltan
+ * como «Próximamente».
+ *
+ * Un juego puede salir en más de un área (1-12-2026, «Puzlabras», docs/JUEGOS_DISENO.md, apartado 15.11): su área
+ * principal (`area`) y `otrasAreas`, donde también sale con el filtro de ese área (con «Todas», una sola vez). Solo
+ * cuenta para los «Próximamente» de su área principal, así que no tapa el hueco de un juego previsto en las otras.
+ * `tramosEn` dice los tramos que tiene en cada área (en Valenciano, los de su banco en valenciano), y `JuegoAbierto`
+ * le pasa el área desde la que se abrió (`PropsJuego.area`), para la lengua de partida.
  */
 import type { ComponentType } from 'react';
 import type { ClaseDelJuego, Tramo } from './tramos';
@@ -21,10 +28,21 @@ export const AREAS: readonly { id: AreaJuego; nombre: string; color: string }[] 
   { id: 'ciencias', nombre: 'Ciencias', color: '#8b5cf6' },
 ];
 
-/** Cuántos juegos tendrá cada área. */
+/** Cuántos juegos tendrá cada área, si `PREVISTOS` no dice otra cosa. */
 export const POR_AREA = 2;
 
-export interface PropsJuego { clase?: ClaseDelJuego | null; onClose: () => void }
+/** Los juegos previstos en las áreas que no tienen `POR_AREA` (Lengua castellana: Saltasílabas, Puzlabras y el tren). */
+export const PREVISTOS: Partial<Record<AreaJuego, number>> = { castellano: 3 };
+
+/** Cuántos juegos tendrá un área. */
+export const previstosEn = (a: AreaJuego): number => PREVISTOS[a] ?? POR_AREA;
+
+export interface PropsJuego {
+  clase?: ClaseDelJuego | null;
+  onClose: () => void;
+  /** El área desde la que se abrió (el filtro de la galería), si era una sola. */
+  area?: AreaJuego | null;
+}
 
 export interface Juego {
   id: string;
@@ -32,6 +50,10 @@ export interface Juego {
   nombre: string;
   descripcion: string;
   tramos: readonly Tramo[];
+  /** Otras áreas en las que sale (además de la suya). */
+  otrasAreas?: readonly AreaJuego[];
+  /** Los tramos que tiene en cada área, si no son `tramos`. */
+  tramosEn?: Partial<Record<AreaJuego, readonly Tramo[]>>;
   /** El color de su tarjeta. */
   color: string;
   /** El componente del juego, que se pide al abrirlo. */
@@ -60,6 +82,12 @@ export const JUEGOS: readonly Juego[] = [
     cargar: () => import('../../components/juegos/Saltasilabas'),
   },
   {
+    id: 'puzle', area: 'castellano', otrasAreas: ['valenciano'], nombre: 'Puzlabras',
+    descripcion: 'Cada equipo monta la palabra de la pista encajando piezas. Cuidado con las gemelas: se parecen mucho y no van.',
+    tramos: ['p12', 'p34', 'p56'], tramosEn: { valenciano: ['p12', 'p34', 'p56'] }, color: '#d97706',
+    cargar: () => import('../../components/juegos/Puzlabras'),
+  },
+  {
     id: 'monstruos', area: 'ingles', nombre: 'Monstruos glotones',
     descripcion: 'Cada monstruo tiene un antojo en inglés: poned en su plato todo lo que le gusta y nada más. Lo que no, lo escupe.',
     tramos: TODOS, color: '#7c3aed',
@@ -75,8 +103,14 @@ export const JUEGOS: readonly Juego[] = [
 
 export const juegoPorId = (id: string): Juego | undefined => JUEGOS.find(j => j.id === id);
 
+/** Si el juego sale en el área (la suya o una de `otrasAreas`). */
+export const saleEn = (j: Juego, a: AreaJuego): boolean => j.area === a || !!j.otrasAreas?.includes(a);
+
+/** Los tramos del juego en un área (o los suyos, con «Todas»). */
+export const tramosDeJuego = (j: Juego, a: AreaJuego | 'todas'): readonly Tramo[] => (a === 'todas' ? j.tramos : j.tramosEn?.[a] ?? j.tramos);
+
 /** Una tarjeta de la galería: un juego o un hueco «Próximamente» de su área, con cuántos juegos le faltan. */
-export type TarjetaGaleria = { tipo: 'juego'; juego: Juego } | { tipo: 'pronto'; area: AreaJuego; faltan: number };
+export type TarjetaGaleria = { tipo: 'juego'; juego: Juego; area: AreaJuego } | { tipo: 'pronto'; area: AreaJuego; faltan: number };
 
 /**
  * Lo que enseña la galería con el filtro de un área (o de todas): primero los juegos y, detrás, una tarjeta
@@ -88,9 +122,11 @@ export function tarjetasDeGaleria(filtro: AreaJuego | 'todas'): TarjetaGaleria[]
   const juegos: TarjetaGaleria[] = [];
   const pronto: TarjetaGaleria[] = [];
   for (const a of areas) {
-    const suyos = JUEGOS.filter(j => j.area === a);
-    for (const j of suyos) juegos.push({ tipo: 'juego', juego: j });
-    if (suyos.length < POR_AREA) pronto.push({ tipo: 'pronto', area: a, faltan: POR_AREA - suyos.length });
+    // Con «Todas», cada juego una vez (en su área principal); con un área, también los que salen en ella
+    const suyos = JUEGOS.filter(j => (filtro === 'todas' ? j.area === a : saleEn(j, a)));
+    for (const j of suyos) juegos.push({ tipo: 'juego', juego: j, area: filtro === 'todas' ? j.area : a });
+    const principales = JUEGOS.filter(j => j.area === a).length;
+    if (principales < previstosEn(a)) pronto.push({ tipo: 'pronto', area: a, faltan: previstosEn(a) - principales });
   }
   return [...juegos, ...pronto];
 }

@@ -72,7 +72,7 @@ const ChallengePresenter = lazy(() => import('../components/live/ChallengePresen
 /** Los juegos para la clase (26-11-2026): la galería y el juego abierto, que se carga al abrirlo, encima de Recursos. */
 import { GaleriaJuegos } from '../components/juegos/GaleriaJuegos';
 import { JuegoAbierto } from '../components/juegos/JuegoAbierto';
-import type { Juego } from '../lib/juegos/catalogo';
+import type { AreaJuego, Juego } from '../lib/juegos/catalogo';
 
 interface Props {
   classes: Class[];
@@ -265,11 +265,11 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
    * El juego abierto y la clase de la que sale su nivel: la elegida aquí o, si no hay, la clase activa de la app
    * (la de ahora según el horario, la última usada…). `false`, cerrado.
    */
-  const [jugando, setJugando] = useState<{ juego: string; clase: Class | null } | null>(null);
+  const [jugando, setJugando] = useState<{ juego: string; clase: Class | null; area: AreaJuego | null } | null>(null);
   const ctxClase = useContext(ClaseActivaContexto);
-  function abrirJuego(juego: Juego) {
+  function abrirJuego(juego: Juego, area: AreaJuego | null) {
     const id = classId || (ctxClase && classes.length > 0 ? claseAlAbrirAhora(ctxClase, classes).id : '');
-    setJugando({ juego: juego.id, clase: classes.find(c => c.id === id) ?? null });
+    setJugando({ juego: juego.id, clase: classes.find(c => c.id === id) ?? null, area });
   }
   const sinClave = !hasApiKey();
 
@@ -1397,7 +1397,7 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
       {memory && (
         <TarjetasMemory onClose={() => setMemory(null)} titulo={memory.titulo} cards={memory.cards} />
       )}
-      {jugando && <JuegoAbierto id={jugando.juego} clase={jugando.clase} onClose={() => setJugando(null)} />}
+      {jugando && <JuegoAbierto id={jugando.juego} clase={jugando.clase} area={jugando.area} onClose={() => setJugando(null)} />}
     </section>
   );
 }
