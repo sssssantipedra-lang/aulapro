@@ -121,7 +121,7 @@ const ALIMENTOS = coleccion({
   id: 'p12-alimentos', tramo: 'p12', nombre: 'Los alimentos', ejemplo: '🍎🧀',
   criterios: [
     criterio('origen', '¿De dónde viene?', '¡Ahora, de dónde viene!', [
-      caja('planta', 'De una planta', '🌱', 'Sale de una planta: un fruto, una hoja, una raíz o una semilla'),
+      caja('planta', 'De una planta', '🌱', 'Sale de una planta: fruto, hoja, tallo, flor, raíz o semilla'),
       caja('animal', 'De un animal', '🐄', 'Nos lo da un animal'),
     ]),
     criterio('cuando', '¿Cada día o de vez en cuando?', '¡Ahora, cuándo lo tomamos!', [
@@ -151,7 +151,7 @@ const ALIMENTOS = coleccion({
     ['pan', 'origen', 'Se hace con harina, y la harina sale del trigo'],
     ['queso', 'origen', 'Se hace con leche de vaca, de cabra o de oveja'],
     ['miel', 'origen', 'La fabrican las abejas con el néctar de las flores'],
-    ['patata', 'origen', 'Es la parte de la planta que crece bajo la tierra'],
+    ['patata', 'origen', 'Es un tallo grueso que crece bajo la tierra'],
     ['patatas-fritas', 'cuando', 'Vienen de una planta, pero llevan mucho aceite y sal'],
     ['miel', 'cuando', 'Es natural, pero tiene mucho azúcar'],
     ['agua', 'cuando', 'La necesitamos todos los días para vivir'],

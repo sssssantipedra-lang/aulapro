@@ -3,7 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MEZCLA } from './ajustes';
-import { DEF_CAJON, coleccionDePartida } from './cajonAjustes';
+import { DEF_CAJON, coleccionDePartida, defCajon, lenguaDeTramo } from './cajonAjustes';
+import { pareceCastellano } from './bancos/ciencias/sinCastellano';
 import { dificilesDePartida, nuevaPartidaCajon, reducirCajon, delantera, criterioActual, ejemplarDe } from './cajon';
 import { COLECCIONES, coleccionPorId } from './bancos/ciencias';
 
@@ -14,9 +15,41 @@ describe('el nombre de cada colección en los ajustes', () => {
     expect(todos.find(f => f.id === 'p56-materiales')?.nombre).toBe('Materiales: la corriente y el imán');
     for (const f of todos) expect(f.nombre.split(':').length).toBeLessThanOrEqual(2);
   });
+
+  it('con las tarjetas en valenciano, el nombre va en valenciano, también los criterios, sin una palabra en castellano', () => {
+    const todos = Object.values(defCajon({ lengua: 'va' }).focos).flat();
+    expect(todos.find(f => f.id === 'p12-animales')?.nombre).toBe('Animals: què menja · com naix');
+    expect(todos.find(f => f.id === 'p12-seres')?.nombre).toBe('Éssers vius i coses: viu o no viu · natural o fet per persones');
+    expect(todos.find(f => f.id === 'p56-materiales')?.nombre).toBe('Materials: el corrent i l’imant');
+    for (const f of todos) {
+      expect(f.nombre.split(':').length).toBeLessThanOrEqual(2);
+      expect(pareceCastellano(f.nombre), f.nombre).toEqual([]);
+    }
+  });
+});
+
+describe('la lengua de las tarjetas en los ajustes', () => {
+  it('es un ajuste propio de todos los tramos, con la voz de su lengua; de partida, la que se le pida', () => {
+    const d = defCajon({ lengua: 'va', dePartida: 'va' });
+    const o = d.propias!.find(x => x.clave === 'lengua')!;
+    expect(o.soloEn).toEqual(['p12', 'p34', 'p56', 'e12', 'e34']);
+    expect(o.dePartida).toBe('va');
+    expect(d.idiomaVoz).toBe('va');
+    expect(DEF_CAJON.idiomaVoz).toBe('es');
+  });
 });
 
 describe('la colección de una partida nueva', () => {
+  it('la lengua que vale en cada tramo: la elegida si todas sus colecciones la tienen (hoy, los cinco)', () => {
+    for (const t of ['p12', 'p34', 'p56', 'e12', 'e34'] as const) {
+      expect(lenguaDeTramo(t, 'va'), t).toBe('va');
+      expect(lenguaDeTramo(t, 'es'), t).toBe('es');
+    }
+    // Los nombres de las colecciones son contenido: llevan su lang y no se traducen
+    expect(defCajon({ lengua: 'va' }).langFocos).toBe('ca-ES-valencia');
+    expect(defCajon({ lengua: 'es' }).langFocos).toBe('es-ES');
+  });
+
   it('con «Al azar», una del tramo; con una elegida, esa', () => {
     const vistas = new Set<string>();
     for (let k = 0; k < 20; k++) vistas.add(coleccionDePartida({ tramo: 'p34', foco: MEZCLA }, k / 20).id);

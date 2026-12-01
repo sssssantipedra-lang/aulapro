@@ -6,6 +6,8 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import type { CajaBanco, EjemplarBanco } from '../../lib/juegos/bancos/ciencias/tipos';
+import { nombreEjemplar } from '../../lib/juegos/bancos/ciencias/lengua';
+import { langDe, type LenguaContenido } from '../../lib/juegos/lenguaContenido';
 import { HUECO_CAJON, HUECO_CIENCIAS, esCatalogo, tieneDibujo } from '../../lib/juegos/cajonDibujos';
 import { useHueco } from './usoJuego';
 
@@ -22,11 +24,11 @@ export function DibujoEjemplar({ ejemplar, className }: { ejemplar: EjemplarBanc
 }
 
 /**
- * La tarjeta de un ejemplar: el dibujo grande y su nombre (en ESO, solo el nombre). `dorada`, `lupa` y `desafio`
- * cambian su borde y le ponen su distintivo.
+ * La tarjeta de un ejemplar: el dibujo grande y su nombre (en ESO, solo el nombre) en la lengua de las tarjetas
+ * (`lengua`, la de la colección de la partida). `dorada`, `lupa` y `desafio` cambian su borde y le ponen su distintivo.
  */
-export function TarjetaCajon({ ejemplar, eso, dorada, lupa, desafio, nombreDesafio, className, style, children }: {
-  ejemplar: EjemplarBanco; eso: boolean; dorada?: boolean; lupa?: boolean;
+export function TarjetaCajon({ ejemplar, eso, lengua = 'es', dorada, lupa, desafio, nombreDesafio, className, style, children }: {
+  ejemplar: EjemplarBanco; eso: boolean; lengua?: LenguaContenido; dorada?: boolean; lupa?: boolean;
   /** El equipo que la ha mandado como desafío. */
   desafio?: 0 | 1 | null; nombreDesafio?: string;
   className?: string; style?: CSSProperties; children?: ReactNode;
@@ -38,7 +40,7 @@ export function TarjetaCajon({ ejemplar, eso, dorada, lupa, desafio, nombreDesaf
       style={style}
     >
       {conDibujo && <DibujoEjemplar ejemplar={ejemplar} />}
-      <span className="cj-nombre jg-contenido" lang="es">{ejemplar.nombre.es}</span>
+      <span className="cj-nombre jg-contenido" lang={langDe(lengua)}>{nombreEjemplar(ejemplar, lengua)}</span>
       {dorada && <span className="cj-insignia oro" aria-hidden="true">★</span>}
       {lupa && <span className="cj-insignia lupa" aria-hidden="true">🔍</span>}
       {desafio != null && nombreDesafio && <span className="cj-cinta" aria-hidden="true">⚡ {nombreDesafio}</span>}

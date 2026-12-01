@@ -12,8 +12,9 @@
  * La raíz de cada juego lleva la clase `juego-abierto`: con ella la versión nueva de la app no se instala
  * (`docenteOcupado` en `platform/web.ts`).
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import confetti from 'canvas-confetti';
+import { LOCALES, translate, useI18n, type Ctx, type Lang } from '../../i18n';
 import { elegirPersonaje, guardarEleccion, leerEleccion, type EleccionPersonajes } from '../../lib/juegos/eleccion';
 import { vistaFinal, vistaPara, vistasPosibles, type Vista, type VistaElegida } from '../../lib/juegos/vista';
 
@@ -200,3 +201,15 @@ export function useVista(ancho: number, alto: number): { vista: Vista; puedeCamb
   return { vista, puedeCambiar, cambiar };
 }
 
+
+/**
+ * El traductor de la pantalla de la partida (1-12-2026): con `idioma`, el de ese idioma (la partida de «¡Al cajón!» con
+ * las tarjetas en valenciano sale en catalán, `lib/juegos/lenguaContenido.ts`); sin él, o si es el de la app, el de la
+ * app. Quien lo usa lo pone también en un `I18nContext.Provider` alrededor de la partida, para las piezas comunes.
+ */
+export function useI18nDePartida(idioma: Lang | null): Ctx {
+  const app = useI18n();
+  return useMemo<Ctx>(() => (!idioma || idioma === app.lang ? app : {
+    lang: idioma, setLang: app.setLang, locale: LOCALES[idioma], t: (k, v) => translate(idioma, k, v),
+  }), [app, idioma]);
+}

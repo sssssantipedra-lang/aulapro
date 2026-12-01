@@ -123,7 +123,7 @@ Es lo que separa un juego con sentido de un concurso con dibujos. Reglas para lo
 ### 2.7. Contenido
 
 - **Todo escrito a mano o generado por código desde datos escritos a mano**, dentro de la app, sin IA al jugar ni conexión. Bancos en `lib/juegos/bancos/<area>/`, con pruebas de forma (lo que el código puede comprobar) y una columna revisada a mano donde el código no llega.
-- **El idioma del contenido** es el del área: castellano, valenciano (AVL) o inglés, aunque la app esté en otra lengua. Las reglas de feedback de Lengua y Valenciano van en la lengua del área (es lo que se enseña); las de Inglés, en el idioma de la interfaz; las de Ciencias, en castellano (decisión del dueño, apartado 13). La interfaz (botones, ajustes, avisos), siempre en los tres idiomas, en `i18n/tanda/juegos<Area>.ts`.
+- **El idioma del contenido** es el del área: castellano, valenciano (AVL) o inglés, aunque la app esté en otra lengua. Las reglas de feedback de Lengua y Valenciano van en la lengua del área (es lo que se enseña); las de Inglés, en el idioma de la interfaz; las de Ciencias, en castellano o en valenciano, a elección del docente con el ajuste «Lengua de las tarjetas» (decisión del dueño del 1-12-2026, apartado 13). En los juegos de Ciencias, durante la partida, también la interfaz va en la lengua de las tarjetas, para que lo que ve el alumnado no mezcle lenguas (revisión del 1-12-2026; los ajustes, en el idioma de la app). La interfaz (botones, ajustes, avisos), siempre en los tres idiomas, en `i18n/tanda/juegos<Area>.ts`.
 - **Sin nombres de personas** en ningún banco (regla 7): «mi hermana», «the woman», «el entrenador».
 - **Dibujos**: los del catálogo de la app (`public/ilustraciones/`, 319 motivos) a través de un **diccionario de dibujos trilingüe** común (apartado 12): por id, la palabra en castellano (con sílabas), en valenciano (con género e inicio) y en inglés (con marca de ambigua). Lo que no está en el catálogo, en `public/juegos/<id>/` o `public/juegos/ciencias/` como hueco; sin dibujo, la tarjeta se queda en texto.
 
@@ -969,7 +969,7 @@ Cada globo es un botón con su palabra («globo: plays»); la región del equipo
 
 ## 9. Ciencias: «¡Al cajón!» (sale de «La cinta clasificadora»)
 
-**Nombre:** ¡Al cajón! (es) · Al calaix! (ca) · Box It! (en). Id `cajon`, área `ciencias`, los cinco tramos. Contenido en castellano (con un campo `va` preparado; apartado 13).
+**Nombre:** ¡Al cajón! (es) · Al calaix! (ca) · Box It! (en). Id `cajon`, área `ciencias`, los cinco tramos. Contenido en castellano y, desde el 1-12-2026, también en valenciano (apartado 13, decisión 4).
 
 **Mecánica central:** clasificar un flujo que acelera, y a media partida, **cambiar de criterio** con las mismas tarjetas.
 
@@ -1069,7 +1069,7 @@ Reducir movimiento: una cola de 3 tarjetas que avanzan a saltos con una barra de
 
 ## 10. Ciencias: «Efecto dominó» (sale de «Cruza el río»)
 
-**Nombre:** Efecto dominó (es) · Efecte dominó (ca) · Domino Effect (en). Id `domino`, área `ciencias`, los cinco tramos.
+**Nombre:** Efecto dominó (es) · Efecte dominó (ca) · Domino Effect (en). Id `domino`, área `ciencias`, los cinco tramos. Contenido en castellano y en valenciano desde el principio, con el ajuste común «Lengua de las tarjetas» (`lib/juegos/lenguaContenido.ts`; decisión del dueño del 1-12-2026, apartado 13).
 
 **Mecánica central:** ordenar una cadena causal y dispararla. Se colocan las fichas, el personaje empuja la primera y cada una tira la siguiente; donde el orden está mal, la ficha no cae y la cadena se para.
 
@@ -1271,7 +1271,7 @@ Seis cosas, por orden de urgencia (las tres primeras hacen falta antes de la tan
 1. **¿Se publica un juego por tramos?** Propuesta: sí, cada juego sale con los tramos que tengan el banco revisado y los demás como «Próximamente en este tramo». Si no, la tanda 1 tarda lo que tarde el ESO.
 2. **¿Quién revisa los bancos?** Hace falta, antes de publicar cada uno: un maestro o una maestra de Lengua (Saltasílabas y tren), un docente de valenciano contra el DNV y la GNV de la AVL (Caça l'error y Encaixa), un docente de inglés (Monstruos y Avión) y uno de Ciencias (Cajón y Dominó). Lo que el código puede comprobar lo comprueban las pruebas; lo normativo, solo una persona.
 3. **Inglés británico** (on holiday, at the weekend, apologise, jumper, lorry). Propuesta: sí, es el que siguen la mayoría de libros de texto en España.
-4. **Lengua del contenido de Ciencias.** Propuesta: castellano al principio, con el campo `va` preparado para una segunda redacción en valenciano (que es el doble de trabajo y de revisión).
+4. **Lengua del contenido de Ciencias.** Propuesta: castellano al principio, con el campo `va` preparado para una segunda redacción en valenciano (que es el doble de trabajo y de revisión). **Decidido por el dueño el 1-12-2026: Ciencias va en castellano y en valenciano** («Ciencias que se pueda poner en valencià también»): «¡Al cajón!» tiene el ajuste «Lengua de las tarjetas» (de partida, valenciano con la app en catalán) y su banco entero en valenciano de la AVL, y «Efecto dominó» se hará en las dos lenguas desde el principio, con la misma pieza (`lib/juegos/lenguaContenido.ts`). Tras la revisión del mismo día (norma de la AVL, terminología de los libros y código), de la cuenta atrás al final la pantalla entera va en la lengua de las tarjetas, y no queda ninguna palabra dudosa en el banco. Detalle en `docs/JUEGOS.md`, «¡Al cajón!».
 5. **Los riesgos de las apuestas.** Propuesta, de partida: en Saltasílabas, el Turbo fallado resta una orilla solo en ESO; en Caça l'error, sin apuesta en 1.º y 2.º; en «¡Al cajón!», el Desafío encendido desde 3.º y apagable. Las tres se pueden cambiar en los ajustes.
 6. **Las dos mejoras de matemáticas que cambian reglas**: puntos por precisión en la recta (mejora 4) y «Último tirón» con partida por tiempo en la cuerda (mejora 7). Las demás no cambian las reglas y se pueden hacer sin preguntar.
 

@@ -131,7 +131,7 @@ export const CA: Record<string, string> = {
   'La cuerda: {n} de {m} hacia {equipo}': 'La corda: {n} de {m} cap a {equipo}',
   '¡Responde para tirar!': 'Respon per estirar!',
   '¡Ya!': 'Ja!',
-  '¡Victoria de {nombre}!': 'Victòria de {nombre}!',
+  '¡Victoria de {nombre}!': 'Guanya {nombre}!',
   '{nombre}: {n} aciertos': '{nombre}: {n} encerts',
   'Jugar otra vez': 'Tornar a jugar',
   'Cambiar el nivel': 'Canviar el nivell',

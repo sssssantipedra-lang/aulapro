@@ -28,8 +28,13 @@ export interface OpcionPropia {
   clave: string;
   titulo: string;
   opciones: readonly OpcionAjuste[];
-  /** El de partida en cada tramo; sin él, la primera opción. */
+  /** El de partida en cada tramo; sin él, `dePartida` o la primera opción. */
   deTramo?: (t: Tramo) => ValorAjuste;
+  /**
+   * El de partida en todos los tramos, si no es la primera opción (la lengua de las tarjetas, que sigue a la de la
+   * app). Como no depende del tramo, lo elegido se conserva al cambiar de tramo.
+   */
+  dePartida?: ValorAjuste;
   soloEn?: readonly Tramo[];
 }
 
@@ -49,6 +54,11 @@ export interface DefinicionAjustes {
   /** La duración: rondas, orillas, minutos… `0` puede ser «sin límite». */
   duracion: { titulo: string; opciones: readonly OpcionAjuste<number>[]; deTramo?: (t: Tramo) => number };
   propias?: readonly OpcionPropia[];
+  /**
+   * Los nombres de los focos son contenido en esta lengua (el atributo `lang`: «ca-ES-valencia»): se enseñan tal cual,
+   * sin `t()` y con su `lang` («Mezcla» sí se traduce). Sin él, los nombres van en castellano y se traducen.
+   */
+  langFocos?: string;
   /** El idioma del contenido, para «Leer en voz alta»; sin él, la casilla no sale. */
   idiomaVoz?: IdiomaVoz | null;
 }
@@ -89,7 +99,7 @@ export function focoParaTramo(def: DefinicionAjustes, t: Tramo, foco: unknown): 
 }
 
 const duracionDe = (def: DefinicionAjustes, t: Tramo): number => def.duracion.deTramo?.(t) ?? def.duracion.opciones[0]?.id ?? 0;
-const propiaDe = (o: OpcionPropia, t: Tramo): ValorAjuste => o.deTramo?.(t) ?? o.opciones[0].id;
+const propiaDe = (o: OpcionPropia, t: Tramo): ValorAjuste => o.deTramo?.(t) ?? (o.opciones.some(x => x.id === o.dePartida) ? o.dePartida! : o.opciones[0].id);
 const valeEn = (o: OpcionPropia, t: Tramo): boolean => !o.soloEn || o.soloEn.includes(t);
 
 /** El tramo de partida: el de la clase si el juego lo tiene; si no, el guardado; si no, 3.º y 4.º o el primero. */

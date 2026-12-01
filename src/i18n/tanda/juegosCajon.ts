@@ -1,7 +1,9 @@
 /**
  * Traducciones de «¡Al cajón!» (30-11-2026, docs/JUEGOS_DISENO.md, apartado 9): solo la interfaz. El contenido de
- * Ciencias (ejemplares, cajas, rasgos y notas) va en castellano en `lib/juegos/bancos/ciencias/` y se carga con el
- * juego, nunca aquí. La clave es el texto en castellano.
+ * Ciencias (ejemplares, cajas, rasgos y notas) va en `lib/juegos/bancos/ciencias/`, en castellano (`ejemplares-*.ts`)
+ * y en valenciano (`valencia-*.ts`, 1-12-2026), y se carga con el juego, nunca aquí. Durante la partida, la interfaz va
+ * en la lengua de las tarjetas: con las tarjetas en valenciano, estos textos salen en catalán (que aquí se escribe con
+ * las formas valencianas). La clave es el texto en castellano.
  */
 export const EN: Record<string, string> = {
   // Catálogo y portada
@@ -73,6 +75,7 @@ export const EN: Record<string, string> = {
   'Fallo: {nombre} va en {caja}. {porque}': 'Wrong: {nombre} goes in {caja}. {porque}',
   'Al cubo de dudas: {nombre} va en {caja}': 'Into the doubts bucket: {nombre} goes in {caja}',
   'Desafío ganado: {n} puntos': 'Challenge won: {n} points',
+  'Este nivel aún no tiene las tarjetas en valenciano: se juega en castellano.': 'This level does not have the cards in Valencian yet: it is played in Spanish.',
 };
 
 export const CA: Record<string, string> = {
@@ -136,7 +139,8 @@ export const CA: Record<string, string> = {
   '¡Gana {nombre}!': 'Guanya {nombre}!',
   '{nombre}: {n} puntos · mejor racha {r}': '{nombre}: {n} punts · millor ratxa {r}',
   'Acierto: {nombre}, {caja}, {n} puntos': 'Encert: {nombre}, {caja}, {n} punts',
-  'Fallo: {nombre} va en {caja}. {porque}': 'Errada: {nombre} va en {caja}. {porque}',
-  'Al cubo de dudas: {nombre} va en {caja}': 'Al cubell de dubtes: {nombre} va en {caja}',
+  'Fallo: {nombre} va en {caja}. {porque}': 'Errada: {nombre} va a la caixa {caja}. {porque}',
+  'Al cubo de dudas: {nombre} va en {caja}': 'Al cubell de dubtes: {nombre} va a la caixa {caja}',
   'Desafío ganado: {n} puntos': 'Desafiament guanyat: {n} punts',
+  'Este nivel aún no tiene las tarjetas en valenciano: se juega en castellano.': 'Aquest nivell encara no té les targetes en valencià: es juga en castellà.',
 };

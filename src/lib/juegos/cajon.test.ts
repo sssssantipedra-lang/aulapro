@@ -10,7 +10,8 @@ import {
   progresoDe, reducirCajon, repasoDeRonda,
   type AccionCajon, type IndiceEquipo, type PartidaCajon, type Tarjeta,
 } from './cajon';
-import { COLECCIONES, TODAS_LAS_COLECCIONES, coleccionPorId } from './bancos/ciencias';
+import { COLECCIONES, TODAS_LAS_COLECCIONES, coleccionEn, coleccionPorId, nombreEjemplar } from './bancos/ciencias';
+import { pareceCastellano } from './bancos/ciencias/sinCastellano';
 
 const animales = coleccionPorId('p12-animales')!;
 const vertebrados = coleccionPorId('p34-vertebrados')!;
@@ -457,6 +458,51 @@ describe('cualquier colección se juega entera sin romperse', () => {
       }
     }
     expect(Object.keys(COLECCIONES)).toHaveLength(5);
+  });
+
+  it('en valenciano, cada colección se juega entera y nada de lo que enseña la partida sale en castellano', () => {
+    // Lo que ve el alumnado en una partida: el nombre de cada tarjeta que cae, el criterio y su regla en cada ronda,
+    // las cajas, el «por qué» de cada fallo (caja, rasgo o nota), las doradas acertadas, el repaso entre rondas y el
+    // «Repaso» del final («Ratpenat → Mamífer» y su regla), tal como los compone la pantalla
+    for (const base of TODAS_LAS_COLECCIONES) {
+      const c = coleccionEn(base, 'va');
+      expect(c.lengua, c.id).toBe('va');
+      const vistos = new Set<string>();
+      const ver = (...ts: (string | null | undefined)[]) => ts.forEach(t => { if (t) vistos.add(t); });
+      let p = nuevaPartidaCajon({ coleccion: c, semilla: c.id.length * 31, duracion: 45 });
+      let k = 0;
+      for (let guarda = 0; p.fase !== 'fin' && guarda < 20_000; guarda++) {
+        const cr = criterioActual(p);
+        ver(cr.nombre, cr.regla, ...cr.cajas.map(x => x.etiqueta));
+        if (p.fase === 'entre') {
+          for (const x of p.entre) { const pq = porQue(c, x.ej, x.crit); ver(nombreEjemplar(ejemplarDe(c, x.ej), c.lengua), pq.caja.etiqueta, pq.nota ?? pq.rasgo); }
+          p = r(p, { tipo: 'seguir' }); continue;
+        }
+        if (p.fase === 'balanza') { p = r(p, { tipo: 'fin' }); continue; }
+        p = reducirCajon(p, { tipo: 'tick', ahora: p.ahora + 50 });
+        for (const i of [0, 1] as const) {
+          for (const t of p.equipos[i].aire) ver(nombreEjemplar(ejemplarDe(c, t.ej), c.lengua));
+          const ev = p.equipos[i].evento;
+          if (ev?.ej && ev.crit) { const pq = porQue(c, ev.ej, ev.crit); ver(pq.caja.etiqueta, pq.rasgo, pq.nota); }
+          const t = delantera(p.equipos[i]);
+          if (t && (k++ % 3) === 0) {
+            const cajas = criterioActual(p).cajas;
+            p = r(p, { tipo: 'clasificar', equipo: i, caja: k % 4 === 0 ? cajas[k % cajas.length].valor : buena(p, t) });
+          }
+          if (p.equipos[i].desafioListo) p = r(p, { tipo: 'desafiar', equipo: i });
+        }
+      }
+      expect(p.fase, c.id).toBe('fin');
+      for (const i of [0, 1] as const) {
+        for (const f of falladasDe(p, i)) {
+          const pq = porQue(c, f.ej, f.crit);
+          ver(`${nombreEjemplar(ejemplarDe(c, f.ej), c.lengua)} → ${pq.caja.etiqueta}`, pq.nota ?? pq.rasgo);
+        }
+      }
+      expect(vistos.size, c.id).toBeGreaterThan(10);
+      const malas = [...vistos].flatMap(t => pareceCastellano(t).map(m => `«${t}» (${m})`));
+      expect(malas, c.id).toEqual([]);
+    }
   });
 
   it('el reductor no lee el reloj del sistema', () => {

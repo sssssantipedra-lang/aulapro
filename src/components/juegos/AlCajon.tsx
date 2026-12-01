@@ -6,7 +6,11 @@
  * criterio, y las doradas son los casos frontera (el murciélago, el pingüino) donde se aprende el rasgo que decide.
  *
  * La partida es un reductor puro con semilla (`lib/juegos/cajon.ts`) al que `useBucle` da el tiempo de juego; los
- * bancos, en `lib/juegos/bancos/ciencias/`, se cargan solo con el juego. La pantalla de cada equipo es `CajonPanel`.
+ * bancos, en `lib/juegos/bancos/ciencias/`, se cargan solo con el juego. Las tarjetas van en castellano o en valenciano
+ * (ajuste «Lengua de las tarjetas», `lib/juegos/lenguaContenido.ts`, 1-12-2026): la partida juega con la colección ya
+ * en su lengua (`coleccionEn`), el contenido lleva su `lang` y, de la cuenta atrás al final, la pantalla entera va en
+ * la lengua de las tarjetas (`idiomaDeLaPartida`, `useI18nDePartida`); los ajustes, en el idioma de la app. La
+ * pantalla de cada equipo es `CajonPanel`.
  * Piezas comunes: `DosEquipos`, `CuentaAtras`, `AjustesJuego`, `FinDePartida` con su «Repaso» y la «Revancha con las
  * difíciles» (`bancos.ts`, solo en la memoria de la sesión). Teclado: el rojo, 1 a 5 y Q (Desafío); el azul, 6, 7, 8,
  * 9 y 0 (o el teclado numérico) y P; Espacio pausa e Intro sigue. Nada sale del dispositivo.
@@ -14,12 +18,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { FastForward, Home, Maximize2, Minimize2, Pause, Pencil, Play, RotateCcw, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react';
-import { useI18n } from '../../i18n';
+import { I18nContext, useI18n } from '../../i18n';
 import { nombreFinal } from '../../lib/juegos/equipos';
 import { formaDePanel } from '../../lib/juegos/vista';
 import { esEso, tramoDeClase, type ClaseDelJuego } from '../../lib/juegos/tramos';
 import { guardarAjustesJuego, leerAjustesJuego, type AjustesJuego as Ajustes } from '../../lib/juegos/ajustes';
-import { DEF_CAJON, ID_CAJON, apuntarRecordCajon, coleccionDePartida } from '../../lib/juegos/cajonAjustes';
+import { ID_CAJON, apuntarRecordCajon, coleccionDePartida, defCajon, lenguaDeTramo } from '../../lib/juegos/cajonAjustes';
+import { coleccionEn, nombreEjemplar } from '../../lib/juegos/bancos/ciencias/lengua';
+import { idiomaDeLaPartida, langDe, lenguaDeAjustes, lenguaDePartida, type LenguaContenido } from '../../lib/juegos/lenguaContenido';
 import { azarConSemilla, semillaNueva } from '../../lib/juegos/azar';
 import { apuntarDificiles, dificilesDe } from '../../lib/juegos/bancos';
 import {
@@ -42,7 +48,7 @@ import { Personaje } from './Personaje';
 import { IconoCaja, Paracaidas, TarjetaCajon } from './CajonPiezas';
 import { HUECO_CAJON } from '../../lib/juegos/cajonDibujos';
 import { PanelCajon } from './CajonPanel';
-import { useConfeti, useEleccionPersonajes, useHueco, useJuegoAbierto, usePantallaCompleta, useSegundoToque, useVista } from './usoJuego';
+import { useConfeti, useEleccionPersonajes, useHueco, useI18nDePartida, useJuegoAbierto, usePantallaCompleta, useSegundoToque, useVista } from './usoJuego';
 import '../../estilos/cajon.css';
 
 type Fase = 'inicio' | 'personajes' | 'ajustes' | 'cuenta' | 'juego';
@@ -69,17 +75,18 @@ function CartelRonda({ partida, girado }: { partida: PartidaCajon; girado?: bool
   const cambio = partida.ronda === 3 && c.criterios.length > 1;
   const dorada = esRondaDorada(c, partida.ronda);
   const relampago = partida.ronda === 4;
+  const lang = langDe(c.lengua ?? 'es');
   return (
     <div className={`cj-cartel${cambio ? ' cambio' : ''}${dorada ? ' dorada' : ''}${girado ? ' girada' : ''}`} aria-hidden={girado || undefined}>
       <span className="cj-cartel-t">
         {relampago ? t('¡Ronda relámpago!') : cambio ? t('¡Cambio de regla!') : dorada ? t('¡Ronda dorada!') : t('¡Ronda {n}!', { n: partida.ronda })}
       </span>
-      {cambio && <span className="cj-cartel-regla jg-contenido" lang="es">{crit.regla}</span>}
+      {cambio && <span className="cj-cartel-regla jg-contenido" lang={lang}>{crit.regla}</span>}
       {dorada && <span className="cj-cartel-sub">{t('Salen el doble de doradas: valen 3 puntos')}</span>}
       {relampago && <span className="cj-cartel-sub">{t('Empate: 30 segundos para desempatar')}</span>}
       {(cambio || dorada || relampago || partida.ronda > 1) && !girado && (
         <span className="cj-cartel-cajas" aria-hidden="true">
-          {crit.cajas.map(x => <span key={x.valor} className="cj-cartel-caja"><IconoCaja caja={x} /><b className="jg-contenido" lang="es">{x.etiqueta}</b></span>)}
+          {crit.cajas.map(x => <span key={x.valor} className="cj-cartel-caja"><IconoCaja caja={x} /><b className="jg-contenido" lang={lang}>{x.etiqueta}</b></span>)}
         </span>
       )}
     </div>
@@ -91,6 +98,8 @@ function EntreRondas({ partida, nombres, onSeguir, girado }: { partida: PartidaC
   const { t } = useI18n();
   const eso = esEso(partida.tramo);
   const p12 = partida.tramo === 'p12';
+  const lengua = partida.coleccion.lengua ?? 'es';
+  const lang = langDe(lengua);
   const empatados = partida.equipos[0].puntos === partida.equipos[1].puntos;
   const hayMas = partida.ronda < 3 || (partida.ronda === 3 && empatados && !partida.solo);
   const [listo, setListo] = useState(false);
@@ -121,13 +130,13 @@ function EntreRondas({ partida, nombres, onSeguir, girado }: { partida: PartidaC
                 const pq = porQue(partida.coleccion, x.ej, x.crit);
                 return (
                   <li key={`${x.ej}|${x.crit}`} className="cj-entre-item">
-                    <TarjetaCajon ejemplar={ejemplarDe(partida.coleccion, x.ej)} eso={eso} className="mini" />
+                    <TarjetaCajon ejemplar={ejemplarDe(partida.coleccion, x.ej)} eso={eso} lengua={lengua} className="mini" />
                     <span className="cj-pq-flecha" aria-hidden="true">→</span>
                     <span className="cj-entre-caja">
                       {!eso && <IconoCaja caja={pq.caja} />}
-                      <b className="jg-contenido" lang="es">{pq.caja.etiqueta}</b>
-                      {!p12 && <small className="jg-contenido" lang="es">{pq.nota ?? pq.rasgo}</small>}
-                      {p12 && pq.nota && <small className="jg-contenido" lang="es">{pq.nota}</small>}
+                      <b className="jg-contenido" lang={lang}>{pq.caja.etiqueta}</b>
+                      {!p12 && <small className="jg-contenido" lang={lang}>{pq.nota ?? pq.rasgo}</small>}
+                      {p12 && pq.nota && <small className="jg-contenido" lang={lang}>{pq.nota}</small>}
                     </span>
                     {x.veces === 2 && <span className="cj-entre-dos" title={t('Les ha costado a los dos equipos')}>×2</span>}
                   </li>
@@ -233,8 +242,8 @@ function FinSolo({ partida, personaje, record, barra, reducir, onOtraVez, onCamb
               {falladas.map(f => {
                 const pq = porQue(partida.coleccion, f.ej, f.crit);
                 return (
-                  <li key={`${f.ej}|${f.crit}`} className="rp-item" lang="es">
-                    <span className="rp-texto">{ejemplarDe(partida.coleccion, f.ej).nombre.es} → {pq.caja.etiqueta}</span>
+                  <li key={`${f.ej}|${f.crit}`} className="rp-item" lang={langDe(partida.coleccion.lengua ?? 'es')}>
+                    <span className="rp-texto">{nombreEjemplar(ejemplarDe(partida.coleccion, f.ej), partida.coleccion.lengua)} → {pq.caja.etiqueta}</span>
                     <span className="rp-regla">{pq.nota ?? pq.rasgo}</span>
                   </li>
                 );
@@ -250,7 +259,7 @@ function FinSolo({ partida, personaje, record, barra, reducir, onOtraVez, onCamb
 /* ── El juego ── */
 
 export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: ClaseDelJuego | null }) {
-  const { t } = useI18n();
+  const { lang: idiomaApp } = useI18n();
   const reducirMov = !!useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const tam = useJuegoAbierto(rootRef, onClose);
@@ -261,17 +270,30 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
 
   /* ── Ajustes ── */
   const tramoClase = useMemo(() => tramoDeClase(clase), [clase]);
-  const [ajustes, setAjustes] = useState<Ajustes>(() => leerAjustesJuego(DEF_CAJON, tramoClase));
+  // La lengua de las tarjetas: de partida, valenciano con la app en catalán (lib/juegos/lenguaContenido.ts)
+  const lenguaInicial = lenguaDePartida(idiomaApp);
+  const [ajustes, setAjustes] = useState<Ajustes>(() => leerAjustesJuego(defCajon({ dePartida: lenguaInicial }), tramoClase));
+  const lenguaElegida = lenguaDeAjustes(ajustes, lenguaInicial);
+  // La que vale en el tramo elegido: si el tramo no la tiene entera, castellano (lenguaPosible)
+  const lengua = lenguaDeTramo(ajustes.tramo, lenguaElegida);
+  // Los nombres de las colecciones y la voz de los ajustes, en la lengua de las tarjetas
+  const def = useMemo(() => defCajon({ lengua, dePartida: lenguaInicial }), [lengua, lenguaInicial]);
+
+  const [fase, setFase] = useState<Fase>('inicio');
+  const [partida, despachar] = useReducer(reducir, null);
+  const [pausa, setPausa] = useState(false);
+  // De la cuenta atrás al final, la pantalla va en la lengua de las tarjetas: lo que ve el alumnado no mezcla lenguas
+  const enLaPartida = (fase === 'cuenta' || fase === 'juego') && !!partida;
+  const lenguaDeLaPartida: LenguaContenido = partida?.coleccion.lengua ?? 'es';
+  const i18nJuego = useI18nDePartida(enLaPartida ? idiomaDeLaPartida(lenguaDeLaPartida, idiomaApp) : null);
+  const { t } = i18nJuego;
+  const langRaiz = enLaPartida && i18nJuego.lang !== 'en' ? langDe(lenguaDeLaPartida) : undefined;
   const [nombres, setNombres] = useState<[string | null, string | null]>([null, null]);
   const [personajes, elegirPersonaje] = useEleccionPersonajes();
   const nombreDe = useCallback((i: IndiceEquipo) => nombres[i] ?? t(i === 0 ? 'Equipo rojo' : 'Equipo azul'), [nombres, t]);
   // En «Toda la clase» el panel se llama así (el nombre de los equipos no cuenta)
   const nombresAmbos: [string, string] = [nombreDe(0), nombreDe(1)];
   const [editando, setEditando] = useState<IndiceEquipo | null>(null);
-
-  const [fase, setFase] = useState<Fase>('inicio');
-  const [partida, despachar] = useReducer(reducir, null);
-  const [pausa, setPausa] = useState(false);
   /** Cuenta las partidas: el reloj del bucle vuelve a 0 con cada una. */
   const [numPartida, setNumPartida] = useState(0);
 
@@ -280,7 +302,9 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
   const silencioRef = useRef(silencio);
   useLayoutEffect(() => { silencioRef.current = silencio; }, [silencio]);
   const efecto = useCallback((e: Efecto) => sonarEfecto(e, silencioRef.current), []);
-  const voz = useVoz(ajustes.voz ? 'es' : null);
+  // En la partida manda su colección (sin el valenciano entero, se juega en castellano); antes, la de los ajustes
+  const lenguaJuego: LenguaContenido = partida && fase !== 'inicio' && fase !== 'ajustes' ? partida.coleccion.lengua ?? 'es' : lengua;
+  const voz = useVoz(ajustes.voz ? lenguaJuego : null);
   const decir = voz.disponible ? voz.decir : null;
 
   const { completa, puede: puedeCompleta, alternar: alternarCompleta } = usePantallaCompleta(rootRef);
@@ -300,11 +324,12 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
   }, [fase, partida?.fase]);
 
   function empezar(revancha = false) {
-    guardarAjustesJuego(DEF_CAJON, ajustes);
+    guardarAjustesJuego(def, ajustes);
     const semilla = semillaNueva();
     const dificiles = revancha ? dificilesDe(ID_CAJON) : [];
     // En la revancha, la colección de las difíciles (con «Al azar» saldría otra, sin ninguna de ellas)
-    const elegida = coleccionDePartida(ajustes, azarConSemilla(semilla).azar(), dificiles);
+    // Con los textos en la lengua de las tarjetas (si la colección no la tiene entera, en castellano)
+    const elegida = coleccionEn(coleccionDePartida(ajustes, azarConSemilla(semilla).azar(), dificiles), lengua);
     despachar({
       tipo: 'nueva',
       partida: nuevaPartidaCajon({
@@ -474,7 +499,7 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
   const ev0 = partida?.equipos[0].evento ?? null, ev1 = partida?.equipos[1].evento ?? null;
   const avisos = useMemo(() => [ev0, ev1].map(ev => {
     if (!ev || !coleccion || !ev.ej || !ev.crit) return ev?.tipo === 'desafioCobrado' ? t('Desafío ganado: {n} puntos', { n: ev.puntos ?? 0 }) : '';
-    const nombre = ejemplarDe(coleccion, ev.ej).nombre.es;
+    const nombre = nombreEjemplar(ejemplarDe(coleccion, ev.ej), coleccion.lengua);
     const pq = porQue(coleccion, ev.ej, ev.crit);
     if (ev.tipo === 'acierto') return t('Acierto: {nombre}, {caja}, {n} puntos', { nombre, caja: pq.caja.etiqueta, n: ev.puntos ?? 0 });
     if (ev.tipo === 'fallo') return t('Fallo: {nombre} va en {caja}. {porque}', { nombre, caja: pq.caja.etiqueta, porque: pq.nota ?? pq.rasgo });
@@ -487,7 +512,7 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
     const de = (i: IndiceEquipo): ItemRepaso[] => falladasDe(partida, i).map(f => {
       const ej = ejemplarDe(partida.coleccion, f.ej);
       const pq = porQue(partida.coleccion, f.ej, f.crit);
-      return { id: `${f.ej}|${f.crit}`, texto: `${ej.nombre.es} → ${pq.caja.etiqueta}`, regla: pq.nota ?? pq.rasgo };
+      return { id: `${f.ej}|${f.crit}`, texto: `${nombreEjemplar(ej, partida.coleccion.lengua)} → ${pq.caja.etiqueta}`, regla: pq.nota ?? pq.rasgo };
     });
     return [de(0), de(1)];
   }, [terminado]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -535,7 +560,7 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
       {terminado && partida.ganador && !solo && (
         <FinDePartida
           className="cj-fin" vista={vistaJuego} ganador={partida.ganador} nombres={nombresAmbos} personajes={personajes}
-          datos={datos} repaso={repaso} idiomaRepaso="es" vozRepaso={ajustes.voz} barra={barra} reducir={reducirMov}
+          datos={datos} repaso={repaso} idiomaRepaso={lenguaJuego} vozRepaso={ajustes.voz} barra={barra} reducir={reducirMov}
           onOtraVez={() => empezar()} onRevancha={() => empezar(true)}
           onCambiarNivel={() => { setAviso(null); setFase('ajustes'); }}
         />
@@ -547,10 +572,11 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
     <div
       ref={rootRef}
       className={`cuerda cajon juego-abierto${reducirMov ? ' quieta' : ''}${ajustes.dislexia ? ' dislexia' : ''}${eso ? ' jg-eso' : ''}`}
-      role="dialog" aria-modal="true" aria-label={t('¡Al cajón!')}
+      role="dialog" aria-modal="true" aria-label={t('¡Al cajón!')} lang={langRaiz}
       data-vista={vista} data-fase={fase} data-eso={eso ? 'si' : undefined}
       onContextMenu={e => e.preventDefault()}
     >
+      <I18nContext.Provider value={i18nJuego}>
       <canvas ref={lienzoRef} className="cu-confeti" aria-hidden="true" />
       {fase !== 'juego' && fase !== 'cuenta' && fase !== 'personajes' && <div className="cu-barra-fija">{barra}</div>}
 
@@ -560,7 +586,7 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
           <p className="cu-sub">{t('Toca el nombre de un equipo para cambiarlo')}</p>
           {portada
             ? <img className="cj-portada" src={portada} alt="" draggable={false} />
-            : <PortadaCodigo personajes={personajes} reducir={reducirMov} />}
+            : <PortadaCodigo personajes={personajes} reducir={reducirMov} lengua={lengua} />}
           <div className="cj-equipos">
             {([0, 1] as const).map(i => (
               <Boton key={i} alSoltar className={`cu-equipo-nombre cj-eq e${i}`} aria-label={t('Cambiar el nombre: {nombre}', { nombre: nombreDe(i) })} onPulsar={() => setEditando(i)}>
@@ -583,9 +609,14 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
 
       {fase === 'ajustes' && (
         <AjustesJuego
-          def={DEF_CAJON} ajustes={ajustes} onCambiar={setAjustes} clase={clase} tramoClase={tramoClase}
+          def={def} ajustes={ajustes} onCambiar={setAjustes} clase={clase} tramoClase={tramoClase}
           onVolver={() => setFase('personajes')} onEmpezar={() => empezar()}
-          extra={<p className="cj-teclas">{t('Con el teclado: el equipo rojo, las teclas 1 a 5 (Q, desafío); el azul, 6, 7, 8, 9 y 0 o el teclado numérico (P, desafío). Espacio, pausa.')}</p>}
+          extra={(
+            <>
+              {lenguaElegida !== lengua && <p className="cj-teclas">{t('Este nivel aún no tiene las tarjetas en valenciano: se juega en castellano.')}</p>}
+              <p className="cj-teclas">{t('Con el teclado: el equipo rojo, las teclas 1 a 5 (Q, desafío); el azul, 6, 7, 8, 9 y 0 o el teclado numérico (P, desafío). Espacio, pausa.')}</p>
+            </>
+          )}
         />
       )}
 
@@ -632,22 +663,23 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
           }}
         />
       )}
+      </I18nContext.Provider>
     </div>
   );
 }
 
 /** La portada de código: un almacén con tarjetas en paracaídas, tres cajas y los dos personajes elegidos. */
-function PortadaCodigo({ personajes, reducir }: { personajes: readonly [string, string]; reducir: boolean }) {
-  const vaca = { id: 'vaca', nombre: { es: 'Vaca' }, imagen: 'ani-vaca', rasgos: {} };
-  const ballena = { id: 'ballena', nombre: { es: 'Ballena' }, imagen: 'ani-ballena', rasgos: {} };
-  const seta = { id: 'seta', nombre: { es: 'Seta' }, imagen: 'nat-seta', rasgos: {} };
+function PortadaCodigo({ personajes, reducir, lengua }: { personajes: readonly [string, string]; reducir: boolean; lengua: LenguaContenido }) {
+  const vaca = { id: 'vaca', nombre: { es: 'Vaca', va: 'Vaca' }, imagen: 'ani-vaca', rasgos: {} };
+  const ballena = { id: 'ballena', nombre: { es: 'Ballena', va: 'Balena' }, imagen: 'ani-ballena', rasgos: {} };
+  const seta = { id: 'seta', nombre: { es: 'Seta', va: 'Bolet' }, imagen: 'nat-seta', rasgos: {} };
   return (
     <div className="cj-portada-codigo" aria-hidden="true">
       <span className="cj-tragaluz" />
       {[vaca, ballena, seta].map((e, k) => (
         <span key={e.id} className={`cj-portada-cae c${k}`}>
           <Paracaidas color={['#ef4444', '#06b6d4', '#22c55e'][k]} />
-          <TarjetaCajon ejemplar={e} eso={false} dorada={k === 1} />
+          <TarjetaCajon ejemplar={e} eso={false} lengua={lengua} dorada={k === 1} />
         </span>
       ))}
       <span className="cj-portada-cajas">

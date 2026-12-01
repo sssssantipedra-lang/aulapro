@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 import { ArrowLeft, Check, Play } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import {
-  cambiarTramo, focosDe, propiasDe, tramoDisponible, type AjustesJuego as Ajustes, type DefinicionAjustes, type ValorAjuste,
+  MEZCLA, cambiarTramo, focosDe, propiasDe, tramoDisponible, type AjustesJuego as Ajustes, type DefinicionAjustes, type ValorAjuste,
 } from '../../lib/juegos/ajustes';
 import { TRAMOS, type ClaseDelJuego, type Tramo } from '../../lib/juegos/tramos';
 import { useVoz } from '../../lib/juegos/voz';
@@ -35,8 +35,10 @@ export function Casilla({ marcada, onCambiar, children, explicacion }: {
 }
 
 /** Un grupo de opciones: el título y una fila de botones de radio. */
-function Grupo<V extends ValorAjuste>({ titulo, opciones, valor, onElegir, corta }: {
+function Grupo<V extends ValorAjuste>({ titulo, opciones, valor, onElegir, corta, lang }: {
   titulo: string; opciones: readonly { id: V; nombre: string; ejemplo?: string }[]; valor: V; onElegir: (v: V) => void; corta?: boolean;
+  /** Los nombres son contenido en esta lengua: tal cual y con su `lang` (salvo «Mezcla»). */
+  lang?: string;
 }) {
   const { t } = useI18n();
   return (
@@ -50,7 +52,7 @@ function Grupo<V extends ValorAjuste>({ titulo, opciones, valor, onElegir, corta
             onPulsar={() => onElegir(o.id)}
           >
             {o.ejemplo && <span className="cu-signo aj-ejemplo" aria-hidden="true">{o.ejemplo}</span>}
-            {t(o.nombre)}
+            {lang && o.id !== MEZCLA ? <span lang={lang}>{o.nombre}</span> : t(o.nombre)}
           </Boton>
         ))}
       </div>
@@ -111,10 +113,10 @@ export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra
           </div>
 
           {focos.length > 1 && (
-            <Grupo titulo={def.tituloFoco ?? 'Qué se trabaja'} opciones={focos} valor={ajustes.foco} onElegir={foco => cambiar({ foco })} />
+            <Grupo titulo={def.tituloFoco ?? 'Qué se trabaja'} opciones={focos} valor={ajustes.foco} onElegir={foco => cambiar({ foco })} lang={def.langFocos} />
           )}
           {focos.length === 1 && (
-            <p className="aj-unico"><span className="cu-signo aj-ejemplo" aria-hidden="true">{focos[0].ejemplo}</span>{t(focos[0].nombre)}</p>
+            <p className="aj-unico"><span className="cu-signo aj-ejemplo" aria-hidden="true">{focos[0].ejemplo}</span>{def.langFocos ? <span lang={def.langFocos}>{focos[0].nombre}</span> : t(focos[0].nombre)}</p>
           )}
 
           <Grupo titulo={def.duracion.titulo} opciones={def.duracion.opciones} valor={ajustes.duracion} onElegir={duracion => cambiar({ duracion })} corta />

@@ -18,6 +18,8 @@ import {
   type Evento, type IndiceEquipo, type PartidaCajon, type Tarjeta,
 } from '../../lib/juegos/cajon';
 import type { CajaBanco } from '../../lib/juegos/bancos/ciencias/tipos';
+import { nombreEjemplar } from '../../lib/juegos/bancos/ciencias/lengua';
+import { langDe } from '../../lib/juegos/lenguaContenido';
 import type { Efecto } from '../../lib/juegos/efectos';
 import { useArrastre, type AsasArrastre } from '../../hooks/useArrastre';
 import { Boton } from './Boton';
@@ -72,8 +74,10 @@ function Fondo({ eso, forma }: { eso: boolean; forma: 'ancho' | 'alto' }) {
 }
 
 /** Una caja de su fila. */
-const Caja = memo(function Caja({ caja, k, n, tecla, eso, p12, estado, onPulsar, contar }: {
+const Caja = memo(function Caja({ caja, k, n, tecla, eso, p12, lang, estado, onPulsar, contar }: {
   caja: CajaBanco; k: number; n: number; tecla: string; eso: boolean; p12: boolean;
+  /** El `lang` del contenido (`es-ES` o `ca-ES-valencia`). */
+  lang: string;
   /** Estable (no cambia en cada fotograma): así la caja no se vuelve a pintar mientras caen las tarjetas. */
   estado: 'bien' | 'mal' | 'buena' | null; onPulsar: (valor: string) => void; contar: number;
 }) {
@@ -88,7 +92,7 @@ const Caja = memo(function Caja({ caja, k, n, tecla, eso, p12, estado, onPulsar,
       onPulsar={() => onPulsar(caja.valor)}
     >
       {!eso && <IconoCaja caja={caja} />}
-      {!p12 && <span className="cj-etiqueta jg-contenido" lang="es">{caja.etiqueta}</span>}
+      {!p12 && <span className="cj-etiqueta jg-contenido" lang={lang}>{caja.etiqueta}</span>}
       <span className="cj-tecla" aria-hidden="true">{tecla}</span>
       {/* Un contador que cambia con cada tarjeta que entra: el rebote se repite */}
       {estado === 'bien' && <span key={contar} className="cj-caja-chispas"><Chispas n={10} alcance={46} /></span>}
@@ -178,6 +182,9 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
   const estaParado = parado(partida, i);
   const cayendo = partida.fase === 'cayendo';
   const ev = e.evento;
+  // La lengua de las tarjetas: la de la colección de la partida (ya con sus textos en esa lengua)
+  const lengua = partida.coleccion.lengua ?? 'es';
+  const lang = langDe(lengua);
 
   /*
    * ── Lo que hace la pantalla con cada evento: vuelos, sellos, «por qué» y el personaje ──
@@ -249,7 +256,7 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
   const { explica, ejPQ, textoPorQue } = useMemo(() => {
     const ex = porQueDe?.ej && porQueDe.crit ? porQue(coleccion, porQueDe.ej, porQueDe.crit) : null;
     const ej = porQueDe?.ej ? ejemplarDe(coleccion, porQueDe.ej) : null;
-    return { explica: ex, ejPQ: ej, textoPorQue: ex && ej ? `${ej.nombre.es}: ${ex.caja.etiqueta}. ${ex.nota ?? ex.rasgo}` : '' };
+    return { explica: ex, ejPQ: ej, textoPorQue: ex && ej ? `${nombreEjemplar(ej, coleccion.lengua)}: ${ex.caja.etiqueta}. ${ex.nota ?? ex.rasgo}` : '' };
   }, [porQueDe, coleccion]);
   const { ejTrampa, notaTrampa } = useMemo(() => ({
     ejTrampa: trampa?.ej ? ejemplarDe(coleccion, trampa.ej) : null,
@@ -268,7 +275,7 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
     >
       <div className="cj-cab">
         <span className="cj-equipo">{p.nombre}</span>
-        <span className="cj-criterio jg-contenido" lang="es" title={crit.nombre}>{crit.nombre}</span>
+        <span className="cj-criterio jg-contenido" lang={lang} title={crit.nombre}>{crit.nombre}</span>
         {e.racha >= 2 && <span className={`cj-racha${e.racha >= RACHA_DOBLE ? ' doble' : ''}`} aria-label={t('Racha de {n}', { n: e.racha })}>🔥{e.racha}</span>}
         {partida.desafio && (
           <Boton
@@ -285,7 +292,7 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
 
       <div ref={escena} className={`cj-escena${tiembla ? ' jg-tiembla' : ''}`}>
         <Fondo eso={eso} forma={p.forma} />
-        <span className="sr-only">{delante ? t('Delante: {nombre}', { nombre: ejemplarDe(partida.coleccion, delante.ej).nombre.es }) : ''}</span>
+        <span className="sr-only">{delante ? t('Delante: {nombre}', { nombre: nombreEjemplar(ejemplarDe(partida.coleccion, delante.ej), lengua) }) : ''}</span>
 
         {/* Las tarjetas que caen (o, sin movimiento, la cola) */}
         <div className={`cj-aire${p.reducirMov ? ' cola' : ''}`}>
@@ -311,7 +318,7 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
             style={{ '--p': v.progreso, '--c': v.carril, '--nc': partida.carriles, '--d': v.destino } as CSSProperties}
             aria-hidden="true"
           >
-            <TarjetaCajon ejemplar={ejemplarDe(partida.coleccion, v.ej)} eso={eso} />
+            <TarjetaCajon ejemplar={ejemplarDe(partida.coleccion, v.ej)} eso={eso} lengua={lengua} />
           </span>
         ))}
 
@@ -328,31 +335,31 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
         {cayendo && explica && ejPQ && porQueDe && (
           <div key={`p${porQueDe.n}`} className={`cj-porque${porQueDe.tipo === 'aterriza' ? ' duda' : ''}`} role="note">
             <span className="cj-pq-fila">
-              <TarjetaCajon ejemplar={ejPQ} eso={eso} className="mini" />
+              <TarjetaCajon ejemplar={ejPQ} eso={eso} lengua={lengua} className="mini" />
               <span className="cj-pq-flecha" aria-hidden="true">→</span>
               <span className="cj-pq-caja">
                 {!eso && <IconoCaja caja={explica.caja} />}
-                {!p12 && <b className="jg-contenido" lang="es">{explica.caja.etiqueta}</b>}
+                {!p12 && <b className="jg-contenido" lang={lang}>{explica.caja.etiqueta}</b>}
               </span>
               {p.decir && (
                 <Boton className="cu-ico cj-pq-voz" aria-label={t('Leer en voz alta')} onPulsar={() => p.decir?.(textoPorQue)}><Volume2 size={20} /></Boton>
               )}
             </span>
-            {!p12 && <span className="cj-pq-rasgo jg-contenido" lang="es">{explica.nota ?? explica.rasgo}</span>}
+            {!p12 && <span className="cj-pq-rasgo jg-contenido" lang={lang}>{explica.nota ?? explica.rasgo}</span>}
             {porQueDe.tipo === 'aterriza' && <span className="cj-pq-duda">{t('¡Al cubo de dudas!')}</span>}
           </div>
         )}
         {cayendo && !porQueDe && trampa && ejTrampa && notaTrampa && !p12 && (
           <div key={`t${trampa.n}`} className="cj-trampa" role="note">
-            <b className="jg-contenido" lang="es">★ {ejTrampa.nombre.es}</b>
-            <span className="jg-contenido" lang="es">{notaTrampa}</span>
+            <b className="jg-contenido" lang={lang}>★ {nombreEjemplar(ejTrampa, lengua)}</b>
+            <span className="jg-contenido" lang={lang}>{notaTrampa}</span>
           </div>
         )}
         {estaParado && <span className="cj-parado" aria-hidden="true" />}
         <div ref={filaCajas} className={`cj-cajas${p12 ? ' solo-icono' : ''}`} key={crit.id} role="group" aria-label={t('Cajas: {criterio}', { criterio: crit.nombre })}>
           {cajas.map((c, k) => (
             <Caja
-              key={c.valor} caja={c} k={k} n={cajas.length} tecla={p.teclas[k] ?? ''} eso={eso} p12={p12}
+              key={c.valor} caja={c} k={k} n={cajas.length} tecla={p.teclas[k] ?? ''} eso={eso} p12={p12} lang={lang}
               estado={cajaEstado?.valor === c.valor ? cajaEstado.estado : cajaEstado?.buena === c.valor ? 'buena' : null}
               contar={cajaEstado?.n ?? 0}
               onPulsar={pulsarCaja}
@@ -385,7 +392,7 @@ function TarjetaQueCae({ tarjeta, k, progreso, delante, partida, eso, carriles, 
       <span className="cj-balanceo">
         {!eso && !reducir && <Paracaidas color={tarjeta.dorada ? '#facc15' : COLORES_PARACAIDAS[tinte]} tono={tarjeta.dorada ? 50 : TONOS_PARACAIDAS[tinte]} />}
         {eso && !reducir && <span className="cj-hilo" aria-hidden="true" />}
-        <TarjetaCajon ejemplar={ej} eso={eso} dorada={tarjeta.dorada} lupa={tarjeta.lupa} desafio={tarjeta.desafio} nombreDesafio={nombreDesafio} />
+        <TarjetaCajon ejemplar={ej} eso={eso} lengua={partida.coleccion.lengua} dorada={tarjeta.dorada} lupa={tarjeta.lupa} desafio={tarjeta.desafio} nombreDesafio={nombreDesafio} />
         {/* Sin movimiento, la barra del tiempo que le queda; en la mano, la del rato que aún aguanta parada */}
         {(reducir || mano) && (
           <span className={`cj-barra-t${!reducir && tarjeta.retenida >= MAX_COGIDA ? ' cae' : ''}`} aria-hidden="true">

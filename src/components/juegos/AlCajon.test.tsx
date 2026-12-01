@@ -8,7 +8,8 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { AlCajon } from './AlCajon';
 import { I18nProvider } from '../../i18n';
-import { COLECCIONES, coleccionPorId } from '../../lib/juegos/bancos/ciencias';
+import { COLECCIONES, coleccionEn, coleccionPorId } from '../../lib/juegos/bancos/ciencias';
+import { pareceCastellano } from '../../lib/juegos/bancos/ciencias/sinCastellano';
 import { olvidarDificiles } from '../../lib/juegos/bancos';
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
@@ -88,6 +89,82 @@ describe('¡Al cajón!', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(2);
   }, LARGA);
+
+  it('las tarjetas en valenciano: el ajuste con su ejemplo, la partida entera, el «por qué» y el repaso en valenciano, y se recuerda', () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.3);
+    montar();
+    // La portada de código, en la lengua de partida (castellano con la app en castellano)
+    expect(document.querySelector('.cj-portada-codigo')?.textContent).toContain('Ballena');
+    pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
+    pulsar(screen.getByRole('button', { name: '¡Listos!' }));
+    pulsar(within(screen.getByRole('radiogroup', { name: 'Nivel' })).getByRole('radio', { name: '3.º y 4.º de Primaria' }));
+    const lengua = screen.getByRole('radiogroup', { name: 'Lengua de las tarjetas' });
+    expect(within(lengua).getByRole('radio', { name: /Castellano/ }).getAttribute('aria-checked')).toBe('true');
+    expect(within(lengua).getByRole('radio', { name: /Valenciano/ }).textContent).toContain('Balena');
+    pulsar(within(lengua).getByRole('radio', { name: /Valenciano/ }));
+    // Los nombres de las colecciones pasan al valenciano, con su lang; «Al azar» sigue en el idioma de la app
+    const colecciones = screen.getByRole('radiogroup', { name: 'Colección' });
+    const estats = within(colecciones).getByRole('radio', { name: /Estats de la matèria/ });
+    expect(estats.querySelector('[lang]')?.getAttribute('lang')).toBe('ca-ES-valencia');
+    expect(within(colecciones).getByRole('radio', { name: /Al azar/ })).toBeTruthy();
+    // Los ajustes siguen en el idioma de la app
+    expect(document.querySelector('.cajon')?.getAttribute('lang')).toBeNull();
+    pulsar(estats);
+    pulsar(within(screen.getByRole('radiogroup', { name: 'Cada ronda' })).getByRole('radio', { name: '45 s' }));
+    pulsar(screen.getByRole('button', { name: 'Empezar' }));
+    expect(JSON.parse(localStorage.getItem('aulapro_cajon') ?? '{}').propias.lengua).toBe('va');
+    pasar(3600);
+    // La partida entera va en valenciano: el juego, los equipos, los carteles y lo que oye el lector de pantalla
+    expect(document.querySelector('.cajon')?.getAttribute('lang')).toBe('ca-ES-valencia');
+    const azul = screen.getByRole('region', { name: 'Equip blau' });
+    const va = coleccionEn(materia, 'va');
+    const txt = azul.querySelector('.cj-escena > .sr-only')?.textContent ?? '';
+    const ej = va.ejemplares.find(e => txt === `Davant: ${e.nombre.va}`)!;
+    expect(ej, txt).toBeTruthy();
+    // Las cajas y las tarjetas, en valenciano y con su lang
+    const cajaBuena = va.criterios[0].cajas.find(c => c.valor === ej.rasgos.estado)!;
+    const mala = va.criterios[0].cajas.find(c => c !== cajaBuena)!;
+    expect(cajaBuena.etiqueta).toMatch(/^(Sòlid|Líquid|Gas)$/);
+    const nombres = [...azul.querySelectorAll('.cj-nombre')];
+    expect(nombres.length).toBeGreaterThan(0);
+    for (const n of nombres) expect(n.getAttribute('lang')).toBe('ca-ES-valencia');
+    expect(azul.querySelector('.cj-criterio')?.textContent).toBe('Estat');
+    tocar(within(azul).getByRole('button', { name: new RegExp(`^Caixa ${mala.etiqueta},`) }), 2);
+    const pq = azul.querySelector('.cj-porque')!;
+    expect(pq.textContent).toContain(cajaBuena.etiqueta);
+    expect(pq.textContent).toContain(va.doradas.find(d => d.ejemplar === ej.id)?.nota ?? cajaBuena.rasgo);
+    for (const el of pq.querySelectorAll('.jg-contenido')) {
+      expect(el.getAttribute('lang')).toBe('ca-ES-valencia');
+      expect(pareceCastellano(el.textContent!.replace('★', '')), el.textContent!).toEqual([]);
+    }
+    // El aviso del lector de pantalla, en valenciano
+    const vivos = [...document.querySelectorAll('[aria-live]')].map(x => x.textContent ?? '').join(' | ');
+    expect(vivos).toContain(`Errada: ${ej.nombre.va} va a la caixa ${cajaBuena.etiqueta}.`);
+    expect(vivos).not.toMatch(/Fallo|va en/);
+    // El repaso entre rondas, sin castellano
+    pasar(46_000);
+    const entre = screen.getByRole('dialog', { name: 'Final de la ronda 1' });
+    expect(entre.textContent).toContain('Repàs: cadascuna en la seua caixa');
+    expect(pareceCastellano(entre.textContent!.replace(/[★×→]/g, ' ')), entre.textContent!).toEqual([]);
+    for (const el of entre.querySelectorAll('.jg-contenido')) expect(el.getAttribute('lang')).toBe('ca-ES-valencia');
+
+    // Al volver a abrir el juego, sale marcado «Valenciano»
+    cleanup();
+    montar();
+    expect(document.querySelector('.cj-portada-codigo')?.textContent).toContain('Balena');
+    pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
+    pulsar(screen.getByRole('button', { name: '¡Listos!' }));
+    const otraVez = screen.getByRole('radiogroup', { name: 'Lengua de las tarjetas' });
+    expect(within(otraVez).getByRole('radio', { name: /Valenciano/ }).getAttribute('aria-checked')).toBe('true');
+  }, LARGA);
+
+  it('con la app en catalán, las tarjetas salen en valenciano de partida', () => {
+    localStorage.setItem('aulapro_lang', 'ca');
+    montar();
+    expect(document.querySelector('.cj-portada-codigo')?.textContent).toContain('Balena');
+    expect(document.querySelector('.cj-portada-codigo .cj-nombre')?.getAttribute('lang')).toBe('ca-ES-valencia');
+  });
 
   it('los dos equipos tocan sus cajas a la vez: uno acierta y el otro ve por qué', () => {
     hastaLaPartida();

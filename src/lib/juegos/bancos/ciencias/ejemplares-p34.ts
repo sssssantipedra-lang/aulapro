@@ -54,7 +54,7 @@ const VERTEBRADOS = coleccion({
     ['tortuga', 'grupo', 'Tiene caparazón, pero también escamas: es un reptil'],
     ['ballena', 'nace', 'Vive en el mar como los peces, pero nace de su madre'],
     ['murcielago', 'nace', 'Vuela como un pájaro, pero no pone huevos'],
-    ['pinguino', 'nace', 'Vive en el hielo y no vuela, pero pone huevos'],
+    ['pinguino', 'nace', 'No vuela y nada muy bien, pero pone huevos'],
   ],
 });
 
