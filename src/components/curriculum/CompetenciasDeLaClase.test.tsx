@@ -5,13 +5,17 @@
  * específica, con las notas de las evaluaciones con criterios oficiales.
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { render, screen, cleanup, within, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, within, fireEvent, waitFor } from '@testing-library/react';
+import * as XLSX from 'xlsx';
 import { CompetenciasDeLaClase } from './CompetenciasDeLaClase';
 import { I18nProvider } from '../../i18n';
 import { downloadFile } from '../../lib/download';
 import type { Class, Evaluation, Student } from '../../types';
 
 vi.mock('../../lib/download', () => ({ downloadFile: vi.fn() }));
+
+/** El contenido de un Blob (jsdom no siempre tiene `arrayBuffer`). */
+const leer = (b: Blob) => new Promise<ArrayBuffer>(ok => { const r = new FileReader(); r.onload = () => ok(r.result as ArrayBuffer); r.readAsArrayBuffer(b); });
 
 // Un día de la 1.ª evaluación: lo de octubre cuenta en ella y lo de febrero, en la 2.ª
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 10, 20, 10)); });
@@ -74,14 +78,20 @@ describe('cuaderno por competencias', () => {
     pinta(QUINTO, [evaluacion('s1', { 'matematicas|2.1': 8 })]);
     await screen.findByRole('table');
     fireEvent.click(screen.getByRole('button', { name: /Exportar a Excel/ }));
-    const [blob, nombre] = vi.mocked(downloadFile).mock.calls[0];
-    expect(nombre).toBe('Competencias 5º A Matemáticas 1ª evaluación.csv');
-    const csv = await (blob as Blob).text();
-    const [cab, fila1, fila2] = csv.replace(/^\uFEFF/, '').split('\r\n');
-    expect(cab).toMatch(/^"Alumno";"CE1";"CE2";.*"Área por competencias"$/);
-    expect(fila1).toMatch(/^"Alumno 1";"";"8";/);
-    expect(fila2).toMatch(/^"Alumno 2";"";"";/);
-    expect(csv).toContain('"Matemáticas · 1ª evaluación · Decreto 61/2022');
+    await waitFor(() => expect(downloadFile).toHaveBeenCalled());
+    const [blob, nombre, carpeta] = vi.mocked(downloadFile).mock.calls[0];
+    expect(nombre).toBe('Competencias 5º A Matemáticas 1ª evaluación 2026-11-20.xlsx');
+    expect(carpeta).toBe('Informes');
+    // Un .xlsx de verdad: cada dato en su columna y las notas como números
+    const wb = XLSX.read(new Uint8Array(await leer(blob as Blob)), { type: 'array' });
+    const filas = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true });
+    const cab = filas.findIndex(f => f[0] === 'Alumno');
+    expect(filas[cab].slice(0, 3)).toEqual(['Alumno', 'CE1', 'CE2']);
+    expect(filas[cab].at(-1)).toBe('Área por competencias');
+    expect(filas[cab + 1].slice(0, 3)).toEqual(['Alumno 1', undefined, 8]);
+    expect(filas[cab + 2][0]).toBe('Alumno 2');
+    expect(filas.find(f => f[0] === 'Evaluación')?.[1]).toBe('1ª evaluación');
+    expect(filas.some(f => String(f[0]).startsWith('Matemáticas, según Decreto 61/2022'))).toBe(true);
   });
 
   it('va por evaluación: cada una cuenta las evaluaciones de sus fechas y «Curso», todas', async () => {
@@ -105,7 +115,8 @@ describe('cuaderno por competencias', () => {
     expect(screen.queryByText(/Notas de /)).toBeNull();
     // Y la hoja de cálculo dice de qué evaluación es
     fireEvent.click(screen.getByRole('button', { name: /Exportar a Excel/ }));
-    expect(vi.mocked(downloadFile).mock.calls[0][1]).toBe('Competencias 5º A Matemáticas Final de curso.csv');
+    await waitFor(() => expect(downloadFile).toHaveBeenCalled());
+    expect(vi.mocked(downloadFile).mock.calls[0][1]).toBe('Competencias 5º A Matemáticas Final de curso 2026-11-20.xlsx');
   });
 
   it('una evaluación sin nada dice que lo hecho está en otra y lleva a «Curso»', async () => {
