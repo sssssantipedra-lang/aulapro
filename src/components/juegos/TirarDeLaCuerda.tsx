@@ -18,29 +18,34 @@
  *   recuerda en el dispositivo. Se pide al abrir el juego, no al instalar la app (`web/app/sw.js`).
  * - Mientras está abierto, la versión nueva de la app no se instala (`.cuerda` en `docenteOcupado`) y la pantalla
  *   no se apaga si el dispositivo lo permite.
+ * - Las piezas comunes de los juegos (30-11-2026): las tres columnas (`DosEquipos`), la cuenta atrás (`CuentaAtras`) y
+ *   el final con el «Repaso» (`FinDePartida`): las últimas cinco cuentas que ha fallado cada equipo, resueltas
+ *   (mejora 2 de docs/JUEGOS_DISENO.md).
  * Nada sale del dispositivo.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { ArrowLeft, Columns3, Home, Maximize2, Minimize2, Pencil, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Home, Maximize2, Minimize2, Pencil, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import {
   CIFRAS, IMAGENES_CUERDA, MENOS, MUSICA_CUERDA, NIVELES, PUNTOS_PARA_GANAR, enunciado, esEso, esNivel, nivelDeClase, nombreFinal,
-  ejemploDeCifras, esCifras, nuevaPartida, operacionesDe, preguntaEnPantalla, reducirPartida, resuelta, signoEnPantalla, tipoParaNivel, usaCifras, vistaPara,
-  vistasPosibles,
+  ejemploDeCifras, esCifras, nuevaPartida, operacionesDe, preguntaEnPantalla, reducirPartida, resuelta, signoEnPantalla, tipoParaNivel, usaCifras,
   type AccionPartida, type CifrasCuerda, type IndiceEquipo, type NivelCuerda, type Partida, type Pregunta, type PuntosParaGanar, type Tecla,
   type TipoCuerda, type Vista,
 } from '../../lib/juegos/cuerda';
+import { semillaNueva } from '../../lib/juegos/azar';
 import { Boton } from './Boton';
+import { CuentaAtras } from './CuentaAtras';
+import { BotonVista, DosEquipos } from './DosEquipos';
 import { EditorNombre } from './EditorNombre';
-import { useConfeti, useJuegoAbierto, usePantallaCompleta, useSegundoToque } from './usoJuego';
+import { FinDePartida } from './FinDePartida';
+import type { ItemRepaso } from './Repaso';
+import { useConfeti, useJuegoAbierto, usePantallaCompleta, useSegundoToque, useVista } from './usoJuego';
 
 const IMG = IMAGENES_CUERDA;
 const VOLUMEN = 0.25;
 /** Lo que espera el teclado de un equipo tras fallar, con la respuesta a la vista. */
 const ESPERA_FALLO = 1200;
-/** Lo que tardan en poder pulsarse «Jugar otra vez» y «Cambiar el nivel»: quien sigue tecleando no los toca. */
-const ESPERA_FIN = 1500;
 
 const CLAVE_AJUSTES = 'aulapro_cuerda';
 const CLAVE_SILENCIO = 'aulapro_cuerda_silencio';
@@ -69,7 +74,6 @@ function guardarSilencio(si: boolean) {
   try { localStorage.setItem(CLAVE_SILENCIO, si ? '1' : '0'); } catch { /* sin almacenamiento */ }
 }
 
-const semillaNueva = () => (Math.random() * 2 ** 32) >>> 0;
 
 type Accion = AccionPartida | { tipo: 'nueva'; partida: Partida };
 function reducir(p: Partida | null, a: Accion): Partida | null {
@@ -217,7 +221,7 @@ function TarjetaEquipo({ equipo, partida, nombre, vista, fallada, oculta, onTecl
   const eq = partida.equipos[equipo];
   const escrito = eq.escrito.replace('-', MENOS);
   return (
-    <section className={`cu-tarjeta ${equipo === 0 ? 'rojo' : 'azul'}${fallada ? ' mal' : ''}`} aria-label={nombre}>
+    <div className={`cu-tarjeta ${equipo === 0 ? 'rojo' : 'azul'}${fallada ? ' mal' : ''}`}>
       <div className="cu-nombre">
         <span className="cu-nombre-t">{nombre}</span>
         <span className="cu-aciertos" title={t('Aciertos')} aria-label={t('{n} aciertos', { n: eq.aciertos })}>✓ {eq.aciertos}</span>
@@ -227,7 +231,7 @@ function TarjetaEquipo({ equipo, partida, nombre, vista, fallada, oculta, onTecl
         <div className={`cu-respuesta${escrito ? '' : ' vacia'}`} aria-label={t('Respuesta')}><span className="cu-respuesta-t">{escrito || '?'}</span></div>
       </div>
       <TecladoEquipo equipo={equipo} vista={vista} eso={esEso(partida.nivel)} onTecla={onTecla} nombre={nombre} espera={!!fallada} />
-    </section>
+    </div>
   );
 }
 
@@ -247,13 +251,8 @@ export function TirarDeLaCuerda({ onClose, clase }: Props) {
 
   /* ── Tamaño y vista; lo de estar abierto (sin desplazar lo de debajo, sin apagar la pantalla, Escape) ── */
   const tam = useJuegoAbierto(rootRef, onClose);
-  const vistaAuto = vistaPara(tam.w, tam.h);
-  const posibles = vistasPosibles(tam.w, tam.h);
-  const [vistaElegida, setVistaElegida] = useState<{ vista: Vista; desde: Vista } | null>(null);
   // Lo elegido a mano vale mientras no se gire la pantalla y quepa
-  const vista: Vista = vistaElegida && vistaElegida.desde === vistaAuto && posibles.includes(vistaElegida.vista)
-    ? vistaElegida.vista
-    : posibles.includes(vistaAuto) ? vistaAuto : posibles[0];
+  const { vista, puedeCambiar, cambiar: cambiarVista } = useVista(tam.w, tam.h);
   const onCloseRef = useRef(onClose);
   useLayoutEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
@@ -269,7 +268,6 @@ export function TirarDeLaCuerda({ onClose, clase }: Props) {
   const [editando, setEditando] = useState<IndiceEquipo | null>(null);
 
   const [fase, setFase] = useState<Fase>('inicio');
-  const [cuenta, setCuenta] = useState(3);
   const [partida, despachar] = useReducer(reducir, null);
 
   /* ── Música ── */
@@ -292,20 +290,12 @@ export function TirarDeLaCuerda({ onClose, clase }: Props) {
     for (const src of [IMG.izquierda, IMG.derecha, IMG.neutral]) { const i = new Image(); i.src = src; }
   }, []);
 
-  /* ── La cuenta atrás: 3, 2, 1, ¡ya! ── */
-  useEffect(() => {
-    if (fase !== 'cuenta') return;
-    const id = window.setTimeout(() => {
-      if (cuenta > 0) setCuenta(c => c - 1);
-      else setFase('juego');
-    }, 800);
-    return () => window.clearTimeout(id);
-  }, [fase, cuenta]);
+  /* ── La cuenta atrás: 3, 2, 1, ¡ya! (`CuentaAtras`) ── */
+  const alAcabarLaCuenta = useCallback(() => setFase('juego'), []);
 
   function empezar() {
     guardarAjustes(ajustes);
     despachar({ tipo: 'nueva', partida: nuevaPartida(ajustes.nivel, ajustes.tipo, ajustes.meta, semillaNueva(), ajustes.cifras) });
-    setCuenta(3);
     setFase('cuenta');
     setFrame('neutral');
     setFalladas([null, null]);
@@ -358,15 +348,15 @@ export function TirarDeLaCuerda({ onClose, clase }: Props) {
   }, []);
 
   const ganador = partida?.ganador ?? null;
-  // Los botones del ganador valen un momento después de ganar (se apunta la respuesta que ganó)
-  const respuestaQueGana = ganador === null ? null : partida?.ultima?.n ?? null;
-  const [listoTras, setListoTras] = useState<number | null>(null);
-  const finListo = respuestaQueGana !== null && listoTras === respuestaQueGana;
-  useEffect(() => {
-    if (respuestaQueGana === null) return;
-    const id = window.setTimeout(() => setListoTras(respuestaQueGana), ESPERA_FIN);
-    return () => window.clearTimeout(id);
-  }, [respuestaQueGana]);
+  // El «Repaso»: las últimas cuentas que ha fallado cada equipo, resueltas
+  const repaso = useMemo<[ItemRepaso[], ItemRepaso[]] | undefined>(() => {
+    if (!partida || ganador === null) return undefined;
+    const traducida = (q: Pregunta) => (q.plantilla ? t(q.plantilla.clave, q.plantilla.valores) : q.texto);
+    return ([0, 1] as const).map(i => partida.falladas[i].map(q => {
+      const texto = preguntaEnPantalla(resuelta(traducida(q), q.respuesta), lang === 'en');
+      return { id: q.texto, texto: <span className="cu-rp">{conExponentes(texto)}</span>, etiqueta: texto.replace(/[\u00a0\u202f\u2060]/g, ' ').replace(/ +/g, ' ') };
+    })) as [ItemRepaso[], ItemRepaso[]];
+  }, [partida, ganador, t, lang]);
   useEffect(() => {
     if (ganador === null) return;
     confeti.current?.({
@@ -389,6 +379,12 @@ export function TirarDeLaCuerda({ onClose, clase }: Props) {
     else setFase('inicio');
   });
 
+  /* ── Para el lector de pantalla: lo último de cada equipo ── */
+  const avisos: [string, string] = [0, 1].map(i => {
+    if (!ultima || ultima.equipo !== i) return '';
+    return ultima.acierto ? t('Acierto') : ultima.fallada ? t('Fallo: {cuenta}', { cuenta: preguntaEnPantalla(resuelta(ultima.fallada.plantilla ? t(ultima.fallada.plantilla.clave, ultima.fallada.plantilla.valores) : ultima.fallada.texto, ultima.fallada.respuesta), lang === 'en') }) : t('Fallo');
+  }) as [string, string];
+
   /* ── Piezas ── */
   const barra = (
     <div className="cu-barra" role="toolbar" aria-label={t('Controles del juego')}>
@@ -398,15 +394,7 @@ export function TirarDeLaCuerda({ onClose, clase }: Props) {
       <Boton alSoltar className="cu-ico" aria-label={t(silencio ? 'Poner la música' : 'Quitar la música')} title={t(silencio ? 'Poner la música' : 'Quitar la música')} aria-pressed={!silencio} onPulsar={alternarMusica}>
         {silencio ? <VolumeX size={22} /> : <Volume2 size={22} />}
       </Boton>
-      {(fase === 'juego' || fase === 'cuenta') && posibles.length > 1 && (
-        <Boton
-          alSoltar className="cu-ico"
-          aria-label={t(vista === 'cara' ? 'Ver en tres columnas' : 'Ver cara a cara')} title={t(vista === 'cara' ? 'Ver en tres columnas' : 'Ver cara a cara')}
-          onPulsar={() => setVistaElegida({ vista: vista === 'cara' ? 'columnas' : 'cara', desde: vistaAuto })}
-        >
-          {vista === 'cara' ? <Columns3 size={22} /> : <Smartphone size={22} />}
-        </Boton>
-      )}
+      {(fase === 'juego' || fase === 'cuenta') && <BotonVista vista={vista} puedeCambiar={puedeCambiar} onCambiar={cambiarVista} disposicion="columnas" />}
       {puedeCompleta && (
         <Boton alSoltar className="cu-ico" aria-label={t(completa ? 'Salir de la pantalla completa' : 'Pantalla completa')} title={t(completa ? 'Salir de la pantalla completa' : 'Pantalla completa')} onPulsar={alternarCompleta}>
           {completa ? <Minimize2 size={22} /> : <Maximize2 size={22} />}
@@ -524,62 +512,41 @@ export function TirarDeLaCuerda({ onClose, clase }: Props) {
       )}
 
       {(fase === 'juego' || fase === 'cuenta') && partida && (
-        <div className="cu-juego" data-vista={vista}>
-          <TarjetaEquipo equipo={0} partida={partida} nombre={nombreDe(0)} vista={vista} fallada={falladas[0]} oculta={fase === 'cuenta'} onTecla={alTeclear} />
-          <div className="cu-centro">
-            {ganador === null ? barra : <div className="cu-barra-hueco" aria-hidden="true" />}
-            {vista === 'columnas' && <div className="cu-centro-titulo">{t('Tirar de la cuerda')}</div>}
-            <div className="cu-zona">
-              <div className="cu-cuerda" style={{ '--cu-b': partida.balance / partida.meta } as CSSProperties}>
-                <img src={IMG[frame]} alt={t('Los dos robots tiran de la cuerda')} draggable={false} />
+        <DosEquipos
+          className="cu-juego" vista={vista} disposicion="columnas" nombres={[nombreDe(0), nombreDe(1)]} avisos={avisos}
+          equipo={i => <TarjetaEquipo equipo={i} partida={partida} nombre={nombreDe(i)} vista={vista} fallada={falladas[i]} oculta={fase === 'cuenta'} onTecla={alTeclear} />}
+          centro={(
+            <div className="cu-centro">
+              {ganador === null ? barra : <div className="cu-barra-hueco" aria-hidden="true" />}
+              {vista === 'columnas' && <div className="cu-centro-titulo">{t('Tirar de la cuerda')}</div>}
+              <div className="cu-zona">
+                <div className="cu-cuerda" style={{ '--cu-b': partida.balance / partida.meta } as CSSProperties}>
+                  <img src={IMG[frame]} alt={t('Los dos robots tiran de la cuerda')} draggable={false} />
+                </div>
               </div>
-            </div>
-            <div className="cu-pista-marcador" aria-label={t('La cuerda: {n} de {m} hacia {equipo}', {
-              n: Math.abs(partida.balance), m: partida.meta, equipo: partida.balance <= 0 ? nombreDe(0) : nombreDe(1),
-            })}>
-              {Array.from({ length: partida.meta * 2 + 1 }, (_, k) => {
-                const pos = k - partida.meta;
-                return <span key={k} className={`cu-marca${pos === partida.balance ? ' aqui' : ''}${pos < 0 ? ' rojo' : pos > 0 ? ' azul' : ''}`} />;
-              })}
-            </div>
-            {vista === 'columnas' && <div className="cu-ayuda">{t('¡Responde para tirar!')}</div>}
-          </div>
-          <TarjetaEquipo equipo={1} partida={partida} nombre={nombreDe(1)} vista={vista} fallada={falladas[1]} oculta={fase === 'cuenta'} onTecla={alTeclear} />
-
-          {fase === 'cuenta' && (
-            <div className="cu-cuenta" aria-live="assertive">
-              {/* Cara a cara, también derecha para el equipo azul, que lee desde el otro lado */}
-              {vista === 'cara' && <span key={`a${cuenta}`} className="cu-cuenta-n girada" aria-hidden="true">{cuenta > 0 ? cuenta : t('¡Ya!')}</span>}
-              <span key={cuenta} className="cu-cuenta-n">{cuenta > 0 ? cuenta : t('¡Ya!')}</span>
+              <div className="cu-pista-marcador" aria-label={t('La cuerda: {n} de {m} hacia {equipo}', {
+                n: Math.abs(partida.balance), m: partida.meta, equipo: partida.balance <= 0 ? nombreDe(0) : nombreDe(1),
+              })}>
+                {Array.from({ length: partida.meta * 2 + 1 }, (_, k) => {
+                  const pos = k - partida.meta;
+                  return <span key={k} className={`cu-marca${pos === partida.balance ? ' aqui' : ''}${pos < 0 ? ' rojo' : pos > 0 ? ' azul' : ''}`} />;
+                })}
+              </div>
+              {vista === 'columnas' && <div className="cu-ayuda">{t('¡Responde para tirar!')}</div>}
             </div>
           )}
-
+        >
+          {fase === 'cuenta' && <CuentaAtras vista={vista} onFin={alAcabarLaCuenta} />}
           {ganador !== null && (
-            <div className="cu-fin" role="status">
-              <div className="cu-barra-fija">{barra}</div>
-              {vista === 'cara' && (
-                <div className={`cu-fin-espejo ${ganador === 0 ? 'rojo' : 'azul'}`} aria-hidden="true">
-                  <span className="cu-trofeo">🏆</span>
-                  <span className="cu-fin-t">{t('¡Victoria de {nombre}!', { nombre: nombreDe(ganador) })}</span>
-                </div>
-              )}
-              <div className={`cu-fin-caja ${ganador === 0 ? 'rojo' : 'azul'}${finListo ? '' : ' espera'}`}>
-                <div className="cu-trofeo" aria-hidden="true">🏆</div>
-                <img src={ganador === 0 ? IMG.rojo : IMG.azul} alt="" className="cu-fin-img" draggable={false} />
-                <h2 className="cu-fin-t">{t('¡Victoria de {nombre}!', { nombre: nombreDe(ganador) })}</h2>
-                <p className="cu-fin-datos">
-                  {([0, 1] as const).map(i => (
-                    <span key={i}>{t('{nombre}: {n} aciertos', { nombre: nombreDe(i), n: partida.equipos[i].aciertos })}</span>
-                  ))}
-                </p>
-                <div className="cu-fin-botones">
-                  <Boton alSoltar disabled={!finListo} className="cu-jugar" onPulsar={empezar}><RotateCcw size={22} aria-hidden="true" />{t('Jugar otra vez')}</Boton>
-                  <Boton alSoltar disabled={!finListo} className="cu-secundario" onPulsar={() => setFase('ajustes')}>{t('Cambiar el nivel')}</Boton>
-                </div>
-              </div>
-            </div>
+            <FinDePartida
+              vista={vista} ganador={[ganador]} nombres={[nombreDe(0), nombreDe(1)]}
+              figura={<img src={ganador === 0 ? IMG.rojo : IMG.azul} alt="" className="cu-fin-img" draggable={false} />}
+              datos={([0, 1] as const).map(i => t('{nombre}: {n} aciertos', { nombre: nombreDe(i), n: partida.equipos[i].aciertos }))}
+              repaso={repaso} barra={barra} reducir={reducirMov}
+              onOtraVez={empezar} onCambiarNivel={() => setFase('ajustes')}
+            />
           )}
-        </div>
+        </DosEquipos>
       )}
 
       {editando !== null && (

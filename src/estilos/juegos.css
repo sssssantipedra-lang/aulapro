@@ -53,6 +53,14 @@
 .jg-recta-m.m0 { left:14%; }
 .jg-recta-m.m1 { right:14%; }
 .jg-recta-e { position:absolute; top:8%; left:40%; width:13%; filter:drop-shadow(0 0 10px rgba(253,224,71,.9)); }
+/* La portada de código de «Monstruos glotones» (el resto de sus estilos se carga con el juego, `monstruos.css`) */
+.jg-monstruos { position:absolute; inset:0; background:linear-gradient(#fde68a 0 66%, #b45309 66% 70%, #fef3c7 70%); }
+.jg-mo-m { position:absolute; left:10%; bottom:24%; width:44%; height:62%; display:block; }
+.jg-mo-m.peq { left:auto; right:8%; width:28%; height:40%; }
+.jg-mo-m svg, .jg-mo-m img { display:block; width:100%; height:100%; object-fit:contain; }
+.jg-mo-cosa { position:absolute; bottom:12%; width:13%; filter:drop-shadow(0 3px 3px rgba(0,0,0,.2)); }
+.jg-mo-cosa.c1 { left:52%; }
+.jg-mo-cosa.c2 { left:64%; bottom:10%; }
 
 /* La galería en una ventana, desde la pizarra */
 .jg-ventana-fondo { position:fixed; inset:0; z-index:99990; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(5,10,25,.6); }
@@ -81,14 +89,12 @@
 .rn-teclas { margin:8px 0 0; font-size:clamp(12px, 1.7vmin, 18px); color:rgba(255,255,255,.6); }
 
 .rn-juego { position:relative; flex:1; min-height:0; display:grid; gap:clamp(6px, 1.2vmin, 18px); padding:clamp(6px, 1.2vmin, 18px); }
-.rn-juego[data-vista="columnas"] { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); grid-template-areas:"centro centro" "e0 e1"; }
-.rn-juego[data-vista="cara"] { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas:"e1" "centro" "e0"; }
-.rn-panel.e0 { grid-area:e0; --rn-c:var(--rn-rojo); }
-.rn-panel.e1 { grid-area:e1; --rn-c:var(--rn-azul); }
-.rn-panel.girada { transform:rotate(180deg); }
+/* Las dos mitades y el cara a cara son de DosEquipos (`.de`, abajo): el panel llena su mitad */
+.rn-panel.e0 { --rn-c:var(--rn-rojo); }
+.rn-panel.e1 { --rn-c:var(--rn-azul); }
 
 /* El marcador de la partida, con los controles */
-.rn-centro { grid-area:centro; position:relative; display:flex; align-items:center; justify-content:center; gap:clamp(8px, 2vmin, 28px); min-height:48px; }
+.rn-centro { position:relative; display:flex; align-items:center; justify-content:center; gap:clamp(8px, 2vmin, 28px); min-height:48px; }
 .rn-centro .cu-barra { position:absolute; right:0; top:50%; transform:translateY(-50%); }
 .rn-marcador-g { display:inline-flex; align-items:center; gap:6px; min-width:clamp(64px, 10vmin, 130px); justify-content:center; padding:4px clamp(10px, 1.6vmin, 20px); border-radius:999px; background:var(--rn-c); color:#fff; font-size:clamp(20px, 4.4vmin, 56px); font-weight:900; font-variant-numeric:tabular-nums; box-shadow:0 4px 0 rgba(0,0,0,.25); }
 .rn-marcador-g.e0 { --rn-c:var(--rn-rojo); }
@@ -237,17 +243,9 @@
   .rn-pregunta { font-size:13px; }
 }
 
-/* Los dibujos del ganador */
+/* Los dibujos del ganador (el final es FinDePartida: `.fp-*`, abajo) */
 .rn-trofeo { font-size:clamp(40px, 10vmin, 120px); line-height:1; }
 .rn-trofeo-img { height:clamp(60px, 14vmin, 170px); width:auto; }
-.rn-fin-mascotas { --rn-fin-pj:clamp(80px, 20vh, 230px); display:flex; align-items:flex-end; justify-content:center; gap:clamp(12px, 3vmin, 40px); margin-top:clamp(10px, 2vmin, 24px); padding-bottom:6px; border-bottom:4px solid color-mix(in srgb, var(--cu-c, #a16207) 35%, transparent); }
-.rn-fin-pj { display:flex; }
-.rn-fin-pj .pj { filter:drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
-.cu-fin-caja.ambos, .cu-fin-espejo.ambos { --cu-c:#a16207; }
-.rn-juego[data-vista="cara"] .cu-fin-caja .rn-trofeo, .rn-juego[data-vista="cara"] .cu-fin-caja .rn-trofeo-img { display:none; }
-/* Cara a cara y en pantallas bajas, sin el trofeo pero con los personajes, más pequeños */
-.rn-juego[data-vista="cara"] .rn-fin-mascotas { --rn-fin-pj:clamp(64px, 12vh, 150px); margin-top:0; }
-@media (max-height: 560px) { .rn-fin-mascotas { --rn-fin-pj:64px; margin-top:0; } .rn-fin .rn-trofeo, .rn-fin .rn-trofeo-img { display:none; } }
 /* En el final, el marcador de la partida queda debajo de la capa y de los controles: fuera, que se tapaban */
 .rn-juego.terminado .rn-centro { visibility:hidden; }
 
@@ -367,3 +365,158 @@
   .ep-pista { display:none; }
   .ep-tarjeta { --ep-h:50px; }
 }
+
+/*
+ * ══ Lo común de todos los juegos (30-11-2026, tanda 0 de docs/JUEGOS_DISENO.md) ══
+ * Las piezas: DosEquipos (`.de`), CuentaAtras (la `.cu-cuenta` de cuerda.css), FinDePartida (`.fp-*`), Repaso
+ * (`.rp-*`), AjustesJuego (`.aj-*`), los colores y las formas de equipo (`.eq-*`), el tema sobrio de ESO (`.jg-eso`)
+ * y los efectos de Primaria (`.jg-tiembla`, `.jg-rebota`, `.jg-sello`, `.jg-latido`, `.jg-chispa`), todos sin
+ * movimiento con «reducir movimiento» (el del sistema o la clase `.quieta` de la raíz del juego).
+ */
+.cuerda { --eq-rojo:#dc2626; --eq-azul:#2563eb; --eq-oro:#facc15; --jg-toque:44px; }
+
+/* ── Dos equipos: dos mitades o tres columnas; cara a cara, el azul arriba y girado ── */
+:where(.de) { position:relative; flex:1; min-height:0; display:grid; gap:clamp(6px, 1.2vmin, 18px); padding:clamp(6px, 1.2vmin, 18px); }
+.de[data-disposicion="mitades"][data-vista="columnas"] { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); grid-template-areas:"centro centro" "e0 e1"; }
+.de[data-disposicion="columnas"][data-vista="columnas"] { grid-template-rows:minmax(0, 1fr); grid-template-areas:"e0 centro e1"; }
+.de[data-vista="cara"] { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas:"e1" "centro" "e0"; }
+.de-equipo { position:relative; min-width:0; min-height:0; display:flex; flex-direction:column; }
+.de-equipo > :not(.sr-only) { flex:1; min-height:0; }
+.de-equipo.e0 { grid-area:e0; }
+.de-equipo.e1 { grid-area:e1; }
+.de-equipo.girada { transform:rotate(180deg); }
+.de-centro { grid-area:centro; position:relative; min-width:0; min-height:0; display:flex; flex-direction:column; }
+.de-centro > * { flex:1 1 auto; min-height:0; }
+
+/* Color y forma de cada equipo: nunca solo por el color (● rojo, ◆ azul) */
+.eq-forma { display:inline-block; margin-right:.3em; font-style:normal; line-height:1; }
+.eq-forma.e0 { color:var(--eq-rojo, #dc2626); }
+.eq-forma.e1 { color:var(--eq-azul, #2563eb); }
+.eq-anillo { box-shadow:0 0 0 4px var(--eq-c, #fff); }
+.eq-anillo.e1 { outline:3px dashed var(--eq-c, #fff); outline-offset:3px; }
+
+/* ── El final: trofeo, personajes, resultado, repaso y botones ── */
+.cu-fin-caja.ambos, .cu-fin-espejo.ambos { --cu-c:#a16207; }
+.fp-caja { overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; scrollbar-width:thin; }
+.fp-trofeo { display:flex; justify-content:center; }
+.fp-personajes { --fp-pj:clamp(80px, 20vh, 230px); display:flex; align-items:flex-end; justify-content:center; gap:clamp(12px, 3vmin, 40px); margin-top:clamp(10px, 2vmin, 24px); padding-bottom:6px; border-bottom:4px solid color-mix(in srgb, var(--cu-c, #a16207) 35%, transparent); }
+.fp-pj { display:flex; }
+.fp-pj .pj { filter:drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
+.fp-revancha { border-color:#f59e0b; }
+/* Los controles van arriba, en el centro: la caja del final no los tapa */
+.de[data-vista="columnas"] .fp { padding:clamp(64px, 8vmin, 84px) 12px 12px; }
+.de[data-vista="columnas"] .fp .fp-caja { max-height:100%; }
+/* En horizontal y con sitio, el «Repaso» a la derecha: todo a la vista sin desplazar */
+@media (min-width: 900px) and (orientation: landscape) {
+  .fp-caja.con-repaso { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr); column-gap:clamp(18px, 3vmin, 44px); row-gap:clamp(6px, 1.2vmin, 14px); align-items:center; justify-items:center; max-width:min(1500px, calc(100% - 24px)); }
+  .fp-caja.con-repaso > * { grid-column:1; }
+  .fp-caja.con-repaso > .rp { grid-column:2; grid-row:1 / span 5; align-self:center; }
+  .fp-caja.con-repaso .fp-personajes { --fp-pj:clamp(70px, 16vh, 200px); }
+}
+.de[data-vista="cara"] .fp-caja .fp-trofeo { display:none; }
+.de[data-vista="cara"] .fp-personajes { --fp-pj:clamp(64px, 12vh, 150px); margin-top:0; }
+@media (max-height: 560px) { .fp-personajes { --fp-pj:64px; margin-top:0; } .fp-caja .fp-trofeo { display:none; } }
+
+/* «Repaso»: por equipo, lo fallado bien escrito y su regla; se toca para ampliarlo */
+.rp { width:100%; display:flex; flex-direction:column; gap:6px; text-align:left; }
+.rp-titulo { margin:0; font-size:clamp(15px, 2.4vmin, 28px); font-weight:900; color:#334155; text-transform:uppercase; letter-spacing:.04em; }
+.rp-vacio { margin:0; font-size:clamp(14px, 2.2vmin, 26px); font-weight:700; color:#15803d; }
+.rp-equipos { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap:clamp(8px, 1.4vmin, 18px); }
+.rp-equipo { min-width:0; display:flex; flex-direction:column; gap:4px; padding:8px; border-radius:14px; background:#f1f5f9; border-left:5px solid var(--eq-rojo, #dc2626); }
+.rp-equipo.e1 { border-left-style:double; border-left-color:var(--eq-azul, #2563eb); border-left-width:6px; }
+.rp-nombre { font-size:clamp(13px, 1.9vmin, 22px); font-weight:900; text-transform:uppercase; color:#0f172a; overflow-wrap:anywhere; }
+.rp-nada { font-size:clamp(13px, 1.9vmin, 22px); color:#475569; }
+.rp-lista { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px; }
+.rp-item { width:100%; min-height:var(--jg-toque, 44px); display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:6px 10px; border-radius:10px; border:1.5px solid #cbd5e1; background:#fff; color:#0f172a; text-align:left; }
+.rp-item:hover { border-color:#94a3b8; }
+.rp-texto { font-size:clamp(16px, 2.6vmin, 32px); font-weight:900; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.rp-texto sup, .rp-amp-texto sup { font-size:.6em; }
+.rp-regla { font-size:clamp(12px, 1.7vmin, 20px); color:#475569; font-weight:600; }
+.rp-fondo { position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:12px; background:rgba(5,10,25,.78); }
+.rp-ampliado { width:min(1000px, 100%); max-height:100%; overflow:auto; display:flex; flex-direction:column; align-items:center; gap:clamp(8px, 2vmin, 24px); padding:clamp(14px, 3vmin, 40px); border-radius:26px; background:#fff; color:#0f172a; text-align:center; border:6px solid var(--eq-rojo, #dc2626); box-shadow:0 20px 60px rgba(0,0,0,.5); }
+.rp-ampliado.e1 { border-color:var(--eq-azul, #2563eb); border-style:double; border-width:8px; }
+.rp-amp-cab { align-self:stretch; display:flex; align-items:center; gap:8px; }
+.rp-amp-cab .rp-nombre { flex:1; text-align:left; }
+.rp-amp-cab .cu-ico { background:#e2e8f0; color:#0f172a; border-color:#cbd5e1; }
+.rp-amp-texto { margin:0; font-size:clamp(40px, 12vmin, 160px); font-weight:900; line-height:1.05; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.rp-amp-regla { margin:0; font-size:clamp(18px, 4vmin, 52px); font-weight:800; color:#334155; }
+.rp-amp-detalle { margin:0; font-size:clamp(15px, 2.6vmin, 32px); color:#475569; }
+/* Los números de la recta en el repaso */
+.rn-rp { display:inline-flex; align-items:center; gap:.3em; }
+.rn-rp-v { font-size:.8em; color:#475569; }
+
+/* ── Ajustes comunes ── */
+.aj-tramo { display:flex; flex-direction:column; align-items:flex-start; line-height:1.15; }
+.aj-tramo small { font-size:.62em; font-weight:700; opacity:.9; }
+.cu-opcion.aj-pronto { opacity:.72; border-style:dashed; cursor:not-allowed; }
+.aj-ejemplo { min-width:auto; padding:2px 8px; border-radius:8px; background:rgba(255,255,255,.14); font-variant-numeric:tabular-nums; }
+.cu-opcion.sel .aj-ejemplo { background:rgba(30,27,75,.12); }
+.aj-unico { margin:0; display:flex; align-items:center; gap:10px; font-size:clamp(15px, 2.6vmin, 30px); font-weight:700; }
+.aj-casillas { display:flex; flex-wrap:wrap; gap:clamp(8px, 1.4vmin, 16px); margin-top:6px; }
+.aj-casilla { display:inline-flex; align-items:center; gap:12px; min-height:52px; padding:8px clamp(14px, 2.4vmin, 24px) 8px 10px; border-radius:16px; border:2px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; font-size:clamp(15px, 2.4vmin, 26px); font-weight:700; text-align:left; }
+.aj-casilla.sel { border-color:#fde047; }
+.aj-caja { flex:none; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; border:3px solid rgba(255,255,255,.7); background:transparent; color:#1e1b4b; }
+.aj-casilla.sel .aj-caja { background:#fde047; border-color:#fde047; }
+.aj-casilla-t { display:flex; flex-direction:column; line-height:1.2; }
+.aj-casilla-t small { font-size:.7em; font-weight:600; color:rgba(255,255,255,.7); }
+
+/* «Letra para dislexia»: Lexend, más grande y con más espacio (la raíz del juego lleva `.dislexia`) */
+.cuerda.dislexia { --jg-letra:'Lexend', Verdana, Arial, sans-serif; }
+.cuerda.dislexia .jg-contenido { font-family:var(--jg-letra); letter-spacing:.03em; word-spacing:.14em; font-size:1.08em; font-style:normal; text-align:left; }
+
+/* ── ESO, sobrio: cuadrícula oscura, líneas finas y el dorado para revelar ── */
+.jg-eso { --jg-fondo:#111827; --jg-linea:rgba(148,163,184,.25); --jg-texto:#e2e8f0;
+  background:linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px) 0 0 / 100% 22px, linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px) 0 0 / 22px 100%, var(--jg-fondo);
+  color:var(--jg-texto); }
+.jg-eso .jg-panel { background:#1e293b; color:#e2e8f0; border:1.5px solid var(--jg-linea); box-shadow:none; }
+.jg-eso .jg-oro { color:var(--eq-oro, #facc15); text-shadow:0 0 12px rgba(250,204,21,.45); }
+
+/* ── Efectos de Primaria: que sea divertido de mirar ── */
+/* La cámara que tiembla un poco al fallar */
+.jg-tiembla { animation:jg-tiembla .38s ease-in-out both; }
+@keyframes jg-tiembla { 0%, 100% { transform:translate(0, 0); } 20% { transform:translate(-6px, 2px) rotate(-.4deg); } 40% { transform:translate(5px, -2px) rotate(.3deg); } 60% { transform:translate(-4px, 1px); } 80% { transform:translate(3px, -1px); } }
+/* Un rebote al acertar o al aparecer */
+.jg-rebota { animation:jg-rebota .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes jg-rebota { 0% { transform:scale(.6); } 60% { transform:scale(1.12); } 100% { transform:scale(1); } }
+/* Un sello que cae: «¡Bien!», «¡Aguda!» */
+.jg-sello { display:inline-block; padding:.15em .6em; border-radius:14px; border:4px solid currentColor; font-weight:900; text-transform:uppercase; transform:rotate(-7deg); animation:jg-sello .32s ease-out both; }
+@keyframes jg-sello { 0% { transform:rotate(-7deg) scale(1.8); opacity:0; } 100% { transform:rotate(-7deg) scale(1); opacity:1; } }
+/* Un latido (el Turbo que se puede pulsar) */
+.jg-latido { animation:jg-latido 1s ease-in-out infinite; }
+@keyframes jg-latido { 50% { transform:scale(1.07); } }
+/* Chispas: un puñado de partículas que salen de un punto (cada una con --dx, --dy y --c) */
+.jg-chispas { position:absolute; left:var(--x, 50%); top:var(--y, 50%); width:0; height:0; pointer-events:none; z-index:8; }
+.jg-chispa { position:absolute; width:10px; height:10px; margin:-5px; border-radius:50%; background:var(--c, #fde047); animation:jg-chispa .7s ease-out both; }
+@keyframes jg-chispa { from { transform:translate(0, 0) scale(1); opacity:1; } to { transform:translate(var(--dx, 40px), var(--dy, -40px)) scale(.3); opacity:0; } }
+
+/* «Reducir movimiento»: lo mismo, sin moverse */
+.cuerda.quieta .jg-tiembla, .cuerda.quieta .jg-rebota, .cuerda.quieta .jg-sello, .cuerda.quieta .jg-latido, .cuerda.quieta .jg-chispa { animation:none; }
+.cuerda.quieta .jg-chispas { display:none; }
+@media (prefers-reduced-motion: reduce) {
+  .jg-tiembla, .jg-rebota, .jg-sello, .jg-latido, .jg-chispa { animation:none; }
+  .jg-chispas { display:none; }
+}
+
+/* En la galería: los tramos que aún no tiene un juego, «Próximamente en este tramo» */
+.jg-tramo.no { text-decoration:line-through; text-decoration-thickness:1px; }
+.jg-pronto-tramo { font-size:12px; color:var(--text-3, #64748b); }
+/* La portada de código de «¡Al cajón!» en la galería (el juego tiene sus estilos en cajon.css) */
+.jg-cajon { position:absolute; inset:0; background:linear-gradient(#fef3c7, #fcd9a0 68%, #b45309 68%, #92400e); }
+.jg-cajon-t { position:absolute; top:8%; width:17%; display:flex; flex-direction:column; align-items:center; }
+.jg-cajon-t.t0 { left:14%; top:14%; } .jg-cajon-t.t1 { left:42%; } .jg-cajon-t.t2 { left:70%; top:18%; }
+.jg-cajon-p { width:120%; aspect-ratio:2 / 1; border-radius:100% 100% 0 0 / 100% 100% 0 0; background:#ef4444; box-shadow:inset 0 -4px 0 rgba(0,0,0,.15); }
+.jg-cajon-t.t1 .jg-cajon-p { background:#06b6d4; } .jg-cajon-t.t2 .jg-cajon-p { background:#22c55e; }
+.jg-cajon-t img { width:100%; margin-top:8%; padding:6%; border-radius:10px; background:#fff; box-shadow:0 3px 0 rgba(0,0,0,.15); }
+.jg-cajon-cajas { position:absolute; left:16%; right:16%; bottom:4%; height:24%; display:flex; gap:5%; }
+.jg-cajon-cajas > span { flex:1; border-radius:6px 6px 3px 3px; background:repeating-linear-gradient(0deg, #c2410c 0 8px, #9a3412 8px 9px); box-shadow:inset 0 5px 0 #7c2d12; }
+.jg-card:not(.pronto):hover .jg-cajon-t { transform:translateY(4%); }
+.jg-cajon-t { transition:transform .25s; }
+@media (prefers-reduced-motion: reduce) { .jg-cajon-t { transition:none; } }
+/* La portada de código de «Saltasílabas» (el resto de sus estilos se carga con el juego, `saltasilabas.css`) */
+.jg-salta { position:absolute; inset:0; background:linear-gradient(#7dd3fc, #e0f2fe 58%, #38bdf8 58%, #0284c7); }
+.jg-salta-rio { position:absolute; left:0; right:0; bottom:0; height:42%; background:repeating-linear-gradient(96deg, transparent 0 14px, rgba(255,255,255,.28) 14px 18px, transparent 18px 38px); }
+.jg-salta-p { position:absolute; bottom:30%; left:calc(9% + var(--k) * 17%); display:flex; align-items:center; justify-content:center; width:14%; height:20%; border-radius:46% 46% 40% 40% / 58% 58% 42% 42%; background:radial-gradient(ellipse at 38% 28%, #fafaf9, #e7e5e4 45%, #a8a29e); color:#1c1917; font-size:clamp(11px, 3.2vw, 17px); font-weight:800; box-shadow:0 4px 0 rgba(3,105,161,.55); }
+.jg-salta-p.fuerte { background:radial-gradient(ellipse at 38% 28%, #fffbeb, #fde68a 50%, #f59e0b); font-weight:900; text-decoration:underline; }
+.jg-salta-m { position:absolute; left:34%; bottom:52%; height:42%; display:flex; transform:rotate(-10deg); transition:transform .25s; }
+.jg-card:not(.pronto):hover .jg-salta-m { transform:rotate(-10deg) translateY(-6%); }
+@media (prefers-reduced-motion: reduce) { .jg-salta-m { transition:none; } }

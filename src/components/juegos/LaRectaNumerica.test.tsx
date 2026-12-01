@@ -137,6 +137,26 @@ describe('La recta numérica', () => {
     fireEvent.pointerUp(escena('Equipo rojo'), { pointerId: 5, clientX: 340 });
     const left = (panel('Equipo rojo').querySelector('.rn-marcador') as HTMLElement).style.left;
     expect(parseFloat(left)).toBeCloseTo(30);
+    // Una marca en cada número, pero con número solo las referencias: se estima, no se busca la etiqueta
+    expect(panel('Equipo rojo').querySelectorAll('.rn-marca')).toHaveLength(11);
+    expect([...panel('Equipo rojo').querySelectorAll('.rn-etiqueta')].map(e => e.textContent)).toEqual(['0', '5', '10']);
+  });
+
+  it('1.º y 2.º: «Todas las marcas con número», apagada de partida, las numera todas', () => {
+    vi.useFakeTimers();
+    montar();
+    pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
+    pulsar(screen.getByRole('button', { name: '¡Listos!' }));
+    pulsar(within(screen.getByRole('radiogroup', { name: 'Nivel' })).getByRole('radio', { name: '1.º y 2.º de Primaria' }));
+    const casilla = screen.getByRole('checkbox', { name: /Todas las marcas con número/ });
+    expect(casilla.getAttribute('aria-checked')).toBe('false');
+    pulsar(casilla);
+    pulsar(within(screen.getByRole('radiogroup', { name: 'Qué números salen' })).getByRole('radio', { name: /Del 0 al 10$/ }));
+    pulsar(screen.getByRole('button', { name: 'Empezar' }));
+    for (let i = 0; i < 4; i++) act(() => { vi.advanceTimersByTime(810); });
+    expect(panel('Equipo rojo').querySelectorAll('.rn-etiqueta')).toHaveLength(11);
+    // En otros tramos no sale
+    expect(JSON.parse(localStorage.getItem('aulapro_recta')!).todas).toBe(true);
   });
 
   it('con el teclado: el rojo con D y S, el azul con ← y ↓; a 5 rondas acaba con el ganador', () => {
@@ -161,6 +181,9 @@ describe('La recta numérica', () => {
     }
     expect(document.querySelector('.cu-fin')).toBeTruthy();
     expect(screen.getByText(/¡Victoria de|¡Empate!/)).toBeTruthy();
+    // El «Repaso»: las rondas en que cada equipo quedó más lejos, con la referencia que ayudaba
+    const repaso = screen.getByRole('region', { name: 'Repaso' });
+    expect(within(repaso).getAllByText(/^Entre .* y .*|^Justo en medio|^Está justo en la marca/).length).toBeGreaterThan(0);
     const otra = screen.getByRole('button', { name: 'Jugar otra vez' }) as HTMLButtonElement;
     expect(otra.disabled).toBe(true);
     act(() => { vi.advanceTimersByTime(1600); });

@@ -644,3 +644,29 @@ describe('la partida', () => {
     expect(esEso('e34')).toBe(true);
   });
 });
+
+describe('el «Repaso» de la cuerda (30-11-2026)', () => {
+  it('cada equipo guarda sus preguntas falladas, sin repetir y como mucho cinco, la última al final', async () => {
+    const { FALLADAS_REPASO, conFallada } = await import('./cuerda');
+    let p = nuevaPartida('p34', 'suma', 7, 99);
+    expect(p.falladas).toEqual([[], []]);
+    const falladas: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      falladas.push(p.equipos[1].pregunta.texto);
+      // Una respuesta que nunca es la buena
+      const mal = p.equipos[1].pregunta.respuesta + 1;
+      for (const c of String(mal)) p = reducirPartida(p, { tipo: 'tecla', equipo: 1, tecla: c as Tecla });
+      p = reducirPartida(p, { tipo: 'tecla', equipo: 1, tecla: 'go' });
+    }
+    expect(p.falladas[0]).toEqual([]);
+    expect(p.falladas[1]).toHaveLength(FALLADAS_REPASO);
+    expect(p.falladas[1].map(q => q.texto)).toEqual([...new Set(falladas)].slice(-FALLADAS_REPASO));
+    // Un acierto no la toca
+    const antes = p.falladas;
+    for (const c of String(p.equipos[0].pregunta.respuesta)) p = reducirPartida(p, { tipo: 'tecla', equipo: 0, tecla: c as Tecla });
+    p = reducirPartida(p, { tipo: 'tecla', equipo: 0, tecla: 'go' });
+    expect(p.falladas).toBe(antes);
+    const q: Pregunta = { texto: '7 + 9', respuesta: 16, operacion: 'suma' };
+    expect(conFallada([q, { ...q, texto: '1 + 1' }], q).map(x => x.texto)).toEqual(['1 + 1', '7 + 9']);
+  });
+});

@@ -1,0 +1,78 @@
+/**
+ * Los ajustes de «¡Al cajón!» (docs/JUEGOS_DISENO.md, apartado 9, «Pantallas propias»), con la pieza común de
+ * `lib/juegos/ajustes.ts`: tramo, **colección** (o «Al azar»), lo que dura cada ronda, la velocidad (multiplica los
+ * tiempos por 1,4, 1 o 0,8) y el **Desafío** (de partida, sí desde 3.º; en 1.º y 2.º no existe). Se guardan en
+ * `aulapro_cajon`. Un tramo sin colecciones sale como «Próximamente en este tramo».
+ */
+import type { DefinicionAjustes } from './ajustes';
+import { DURACIONES, duracionDeTramo } from './cajon';
+import { COLECCIONES } from './bancos/ciencias';
+import { TRAMOS, type Tramo } from './tramos';
+
+export const ID_CAJON = 'cajon';
+
+/** «Qué come» → «qué come» (sin tocar «°C» ni las siglas). */
+const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** Los tramos con banco (hoy, los cinco; docs/JUEGOS.md). */
+const TRAMOS_CON_BANCO: readonly Tramo[] = TRAMOS.map(x => x.id).filter(t => COLECCIONES[t].length > 0);
+
+/**
+ * Los ajustes del juego: tramo, colección (o «Al azar»), duración de cada ronda, velocidad y el Desafío. Una colección
+ * con dos criterios dice los dos («Animales: qué come · cómo nace»); con uno, solo su nombre.
+ */
+export const DEF_CAJON: DefinicionAjustes = {
+  juego: ID_CAJON,
+  tramos: TRAMOS_CON_BANCO,
+  tituloFoco: 'Colección',
+  nombreMezcla: { nombre: 'Al azar', ejemplo: '🎲' },
+  focos: Object.fromEntries(TRAMOS_CON_BANCO.map(t => [t, COLECCIONES[t].map(c => ({
+    id: c.id, nombre: c.criterios.length > 1 ? `${c.nombre}: ${c.criterios.map(x => minuscula(x.nombre.replace(/^¿|\?$/g, ''))).join(' · ')}` : c.nombre, ejemplo: c.ejemplo,
+  }))])),
+  duracion: {
+    titulo: 'Cada ronda',
+    opciones: DURACIONES.map(s => ({ id: s, nombre: `${s} s` })),
+    deTramo: duracionDeTramo,
+  },
+  propias: [
+    {
+      clave: 'velocidad', titulo: 'Velocidad',
+      opciones: [{ id: 'lenta', nombre: 'Lenta', ejemplo: '🐢' }, { id: 'normal', nombre: 'Normal@@cajon', ejemplo: '🚶' }, { id: 'rapida', nombre: 'Rápida', ejemplo: '🐇' }],
+      deTramo: () => 'normal',
+    },
+    {
+      clave: 'modo', titulo: 'Quién juega',
+      opciones: [{ id: 'equipos', nombre: 'Dos equipos', ejemplo: '🔴🔷' }, { id: 'clase', nombre: 'Toda la clase', ejemplo: '🏫' }],
+      deTramo: () => 'equipos',
+    },
+    {
+      clave: 'desafio', titulo: 'Desafío al otro equipo',
+      opciones: [{ id: true, nombre: 'Sí@@juego' }, { id: false, nombre: 'No@@juego' }],
+      deTramo: () => true,
+      soloEn: ['p34', 'p56', 'e12', 'e34'],
+    },
+  ],
+  idiomaVoz: 'es',
+};
+
+/* ── El récord de «Toda la clase»: los puntos de cada colección, en el dispositivo (nada del alumnado) ── */
+const CLAVE_RECORD = 'aulapro_cajon_record';
+
+export function leerRecordCajon(coleccion: string): number {
+  try {
+    const r = JSON.parse(localStorage.getItem(CLAVE_RECORD) ?? '{}') as Record<string, unknown>;
+    return typeof r[coleccion] === 'number' ? r[coleccion] as number : 0;
+  } catch { return 0; }
+}
+
+/** Apunta los puntos si superan el récord; devuelve el récord de antes. */
+export function apuntarRecordCajon(coleccion: string, puntos: number): number {
+  const antes = leerRecordCajon(coleccion);
+  if (puntos > antes) {
+    try {
+      const r = JSON.parse(localStorage.getItem(CLAVE_RECORD) ?? '{}') as Record<string, number>;
+      localStorage.setItem(CLAVE_RECORD, JSON.stringify({ ...r, [coleccion]: puntos }));
+    } catch { /* sin almacenamiento */ }
+  }
+  return antes;
+}

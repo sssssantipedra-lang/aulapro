@@ -33,6 +33,7 @@
  */
 
 import { TRAMOS, esEso as esEsoTramo, esTramo, tramoDeClase, type Tramo } from './tramos';
+import { azarConSemilla, entre, type Azar } from './azar';
 
 /** Los niveles son los tramos comunes de los juegos (`lib/juegos/tramos.ts`). */
 export type NivelCuerda = Tramo;
@@ -100,27 +101,9 @@ export function ejemploDeCifras(cifras: CifrasCuerda, tipo: TipoCuerda): string 
   return tipo === 'division' ? entreN : tipo === 'multiplicacion' ? por : `${por}, ${entreN}`;
 }
 
-/* ── Azar con semilla ── */
+/* ── Azar con semilla (desde el 30-11-2026, en `lib/juegos/azar.ts`) ── */
 
-export type Azar = () => number;
-
-/** Mulberry32: un azar pequeño y repetible. Devuelve el azar y la semilla con la que seguir. */
-export function azarConSemilla(semilla: number): { azar: Azar; semilla: () => number } {
-  let s = semilla >>> 0;
-  return {
-    azar: () => {
-      s = (s + 0x6d2b79f5) >>> 0;
-      let t = s;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    },
-    semilla: () => s,
-  };
-}
-
-/** Un entero entre `min` y `max`, los dos incluidos. */
-export const entre = (azar: Azar, min: number, max: number): number => min + Math.floor(azar() * (max - min + 1));
+export { azarConSemilla, entre, type Azar } from './azar';
 const unoDe = <T>(azar: Azar, xs: readonly T[]): T => xs[Math.floor(azar() * xs.length)];
 /** Un entero entre `min` y `max` que no es 0. */
 const sinCero = (azar: Azar, min: number, max: number): number => {
@@ -626,23 +609,9 @@ export const IMAGENES_CUERDA = {
 } as const;
 export const MUSICA_CUERDA = RECURSO('musica.mp3');
 
-/* ── La vista ── */
+/* ── La vista (desde el 30-11-2026, en `lib/juegos/vista.ts`, común a todos los juegos) ── */
 
-export type Vista = 'columnas' | 'cara';
-
-/** En vertical, cara a cara (el equipo azul arriba y girado); en horizontal, en tres columnas. */
-export const vistaPara = (ancho: number, alto: number): Vista => (alto > ancho ? 'cara' : 'columnas');
-
-/**
- * Las vistas que caben: en tres columnas hace falta ancho (tres tarjetas con teclas de 44 px), y cara a cara, alto
- * (dos tarjetas una encima de otra). En un móvil solo cabe la suya, y el botón de cambiar la vista no sale.
- */
-export function vistasPosibles(ancho: number, alto: number): Vista[] {
-  const v: Vista[] = [];
-  if (ancho >= 640 && alto >= 340) v.push('columnas');
-  if (alto >= 560 && ancho >= 300) v.push('cara');
-  return v.length > 0 ? v : [vistaPara(ancho, alto)];
-}
+export { vistaPara, vistasPosibles, type Vista } from './vista';
 
 /* ── La partida ── */
 
@@ -679,7 +648,19 @@ export interface Partida {
    * la pregunta que se ha fallado, para enseñar su respuesta.
    */
   ultima: { equipo: IndiceEquipo; acierto: boolean; n: number; fallada?: Pregunta } | null;
+  /**
+   * Las últimas preguntas que ha fallado cada equipo (como mucho `FALLADAS_REPASO`, sin repetir), para el «Repaso» del
+   * final (30-11-2026, mejora 2 de docs/JUEGOS_DISENO.md). La más reciente, la última.
+   */
+  falladas: [Pregunta[], Pregunta[]];
 }
+
+/** Cuántas preguntas falladas de cada equipo salen en el «Repaso» del final. */
+export const FALLADAS_REPASO = 5;
+
+/** La lista de falladas de un equipo con una más: sin repetir la misma pregunta y con las `FALLADAS_REPASO` últimas. */
+export const conFallada = (lista: readonly Pregunta[], q: Pregunta): Pregunta[] =>
+  [...lista.filter(x => x.texto !== q.texto), q].slice(-FALLADAS_REPASO);
 
 /** Cuántas preguntas recientes se evitan. */
 const RECIENTES = 16;
@@ -695,7 +676,7 @@ export function nuevaPartida(
   const a = generarPregunta(nivel, t, r.azar, [], { cifras: c });
   const b = generarPregunta(nivel, t, r.azar, [a.texto], { molde: firma(a), cifras: c });
   return {
-    nivel, tipo: t, meta, cifras: c, balance: 0, ganador: null, ultima: null, semilla: r.semilla(),
+    nivel, tipo: t, meta, cifras: c, balance: 0, ganador: null, ultima: null, semilla: r.semilla(), falladas: [[], []],
     moldes: [firma(a)], textos: [a.texto], recientes: [a.texto, b.texto],
     equipos: [
       { pregunta: a, escrito: '', aciertos: 0, fallos: 0 },
@@ -724,8 +705,10 @@ export function reducirPartida(p: Partida, a: AccionPartida): Partida {
   const ganador: IndiceEquipo | null = balance <= -p.meta ? 0 : balance >= p.meta ? 1 : null;
   const aciertos = eq.aciertos + (acierto ? 1 : 0), fallos = eq.fallos + (acierto ? 0 : 1);
   const ultima = { equipo: i, acierto, n: (p.ultima?.n ?? 0) + 1, ...(acierto ? {} : { fallada: eq.pregunta }) };
+  const falladas: [Pregunta[], Pregunta[]] = acierto ? p.falladas
+    : i === 0 ? [conFallada(p.falladas[0], eq.pregunta), p.falladas[1]] : [p.falladas[0], conFallada(p.falladas[1], eq.pregunta)];
   // Con la partida ganada no hace falta otra pregunta: la tarjeta se queda con la que acaba de responder
-  if (ganador !== null) return { ...conEquipo(p, i, { ...eq, escrito: '', aciertos, fallos }), balance, ganador, ultima };
+  if (ganador !== null) return { ...conEquipo(p, i, { ...eq, escrito: '', aciertos, fallos }), balance, ganador, ultima, falladas };
   const r = azarConSemilla(p.semilla);
   const otro = p.equipos[i === 0 ? 1 : 0];
   // La pregunta n.º k de este equipo: con la forma de la n.º k del otro, si ya la ha tenido
@@ -737,7 +720,7 @@ export function reducirPartida(p: Partida, a: AccionPartida): Partida {
   );
   const siguiente = conEquipo(p, i, { pregunta, escrito: '', aciertos, fallos });
   return {
-    ...siguiente, balance, ganador, semilla: r.semilla(), ultima,
+    ...siguiente, balance, ganador, semilla: r.semilla(), ultima, falladas,
     moldes: molde ? p.moldes : [...p.moldes, firma(pregunta)],
     textos: molde ? p.textos : [...p.textos, pregunta.texto],
     recientes: [...p.recientes, pregunta.texto].slice(-RECIENTES),

@@ -27,6 +27,10 @@ import { CA as TANDA_PEGARNOTAS_CA } from './tanda/pegarNotas';
 import { CA as TANDA_REPARTOMESAS_CA } from './tanda/repartoMesas';
 import { CA as TANDA_CUERDA_CA } from './tanda/cuerda';
 import { CA as TANDA_JUEGOS_CA } from './tanda/juegos';
+import { CA as TANDA_JUEGOSCOMUNES_CA } from './tanda/juegosComunes';
+import { CA as TANDA_JUEGOSMONSTRUOS_CA } from './tanda/juegosMonstruos';
+import { CA as TANDA_JUEGOSCAJON_CA } from './tanda/juegosCajon';
+import { CA as TANDA_JUEGOSSALTASILABAS_CA } from './tanda/juegosSaltasilabas';
 import { CA as TANDA_NOTIFICACIONES_CA } from './tanda/notificaciones';
 import { COMPARTIR_CA } from './compartir';
 import { WEB_CA } from './web';
@@ -2043,6 +2047,10 @@ export const CA: Record<string, string> = {
   ...TANDA_REPARTOMESAS_CA,
   ...TANDA_CUERDA_CA,
   ...TANDA_JUEGOS_CA,
+  ...TANDA_JUEGOSCOMUNES_CA,
+  ...TANDA_JUEGOSMONSTRUOS_CA,
+  ...TANDA_JUEGOSCAJON_CA,
+  ...TANDA_JUEGOSSALTASILABAS_CA,
   ...TANDA_NOTIFICACIONES_CA,
   ...COMPARTIR_CA,
   ...WEB_CA,

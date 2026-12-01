@@ -53,6 +53,24 @@ export const JUEGOS: readonly Juego[] = [
     tramos: TODOS, color: '#0ea5e9',
     cargar: () => import('../../components/juegos/LaRectaNumerica'),
   },
+  {
+    id: 'saltasilabas', area: 'castellano', nombre: 'Saltasílabas',
+    descripcion: 'Cada piedra es una sílaba. Marca la sílaba que suena fuerte antes de que llegue el personaje: allí da el salto grande.',
+    tramos: ['p12', 'p34', 'p56'], color: '#0d9488',
+    cargar: () => import('../../components/juegos/Saltasilabas'),
+  },
+  {
+    id: 'monstruos', area: 'ingles', nombre: 'Monstruos glotones',
+    descripcion: 'Cada monstruo tiene un antojo en inglés: poned en su plato todo lo que le gusta y nada más. Lo que no, lo escupe.',
+    tramos: TODOS, color: '#7c3aed',
+    cargar: () => import('../../components/juegos/MonstruosGlotones'),
+  },
+  {
+    id: 'cajon', area: 'ciencias', nombre: '¡Al cajón!',
+    descripcion: 'Caen tarjetas en paracaídas y cada equipo las manda a su caja. En la tercera ronda cambia la regla con las mismas tarjetas.',
+    tramos: TODOS, color: '#8b5cf6',
+    cargar: () => import('../../components/juegos/AlCajon'),
+  },
 ];
 
 export const juegoPorId = (id: string): Juego | undefined => JUEGOS.find(j => j.id === id);

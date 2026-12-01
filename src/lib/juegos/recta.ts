@@ -6,8 +6,11 @@
  * `components/juegos/LaRectaNumerica.tsx`.
  *
  * Tramos (`lib/juegos/tramos.ts`):
- *   - 1.º y 2.º de Primaria: del 0 al 10 y del 0 al 20, con todas las marcas numeradas; el número se enseña también
- *     con puntos en marcos de diez. El marcador se queda en el número entero más cercano al soltarlo (`iman`).
+ *   - 1.º y 2.º de Primaria: del 0 al 10 y del 0 al 20, con una marca en cada número pero el número escrito solo en
+ *     las referencias (0, 5, 10, 15, 20), para que se estime y no se busque la etiqueta (30-11-2026, mejora 1 de
+ *     docs/JUEGOS_DISENO.md; en los ajustes, «Todas las marcas con número», apagada, las numera todas con
+ *     `conTodasLasEtiquetas`). El número se enseña también con puntos en marcos de diez. El marcador se queda en el
+ *     número entero más cercano al soltarlo (`iman`).
  *   - 3.º y 4.º: del 0 al 100 (marcas de 10 en 10) y del 0 al 1000 (de 100 en 100); el número casi nunca cae en
  *     una marca.
  *   - 5.º y 6.º: decimales con una cifra decimal (del 0 al 1 y del 0 al 10) y fracciones sencillas (medios,
@@ -98,8 +101,8 @@ export const varianteParaTramo = (t: Tramo, v: unknown): string =>
 /* ── Los números de cada variante ── */
 
 const RECTAS = {
-  diez: { min: 0, max: 10, menor: 1, mayor: 1, etiquetas: 'entero', iman: 1 },
-  veinte: { min: 0, max: 20, menor: 1, mayor: 1, etiquetas: 'entero', iman: 1 },
+  diez: { min: 0, max: 10, menor: 1, mayor: 5, etiquetas: 'entero', iman: 1 },
+  veinte: { min: 0, max: 20, menor: 1, mayor: 5, etiquetas: 'entero', iman: 1 },
   cien: { min: 0, max: 100, menor: 10, mayor: 10, etiquetas: 'entero' },
   mil: { min: 0, max: 1000, menor: 100, mayor: 100, etiquetas: 'entero' },
   uno: { min: 0, max: 1, menor: 0.1, mayor: 0.5, etiquetas: 'decimal' },
@@ -440,6 +443,50 @@ export function marcasDe(r: Recta): { x: number; mayor: boolean }[] {
     out.push({ x, mayor: Math.abs(q - Math.round(q)) < 1e-6 });
   }
   return out;
+}
+
+/**
+ * La recta con todas sus marcas numeradas («Todas las marcas con número», en 1.º y 2.º de Primaria): cada marca
+ * pequeña pasa a ser una referencia. Sin marcas pequeñas, se queda como está.
+ */
+export const conTodasLasEtiquetas = (r: Recta): Recta => (r.menor > 0 ? { ...r, mayor: r.menor } : r);
+
+/** Si la recta tiene marcas sin número: es donde tiene sentido ofrecer «Todas las marcas con número». */
+export const tieneMarcasSinNumero = (r: Recta): boolean => r.menor > 0 && r.menor < r.mayor;
+
+/**
+ * La referencia que ayudaba a encontrar un número (para el «Repaso» del final): las dos marcas con número entre las
+ * que está y a cuál está más cerca, o la marca si cae en una.
+ */
+export type Referencia =
+  | { tipo: 'marca'; x: number }
+  | { tipo: 'entre'; a: number; b: number; cerca: number | null };
+
+export function referenciaDe(r: Recta, valor: number): Referencia {
+  const refs = marcasDe(r).filter(m => m.mayor).map(m => m.x);
+  const exacta = refs.find(x => Math.abs(x - valor) < 1e-9);
+  if (exacta !== undefined) return { tipo: 'marca', x: exacta };
+  let a = refs[0], b = refs[refs.length - 1];
+  for (const x of refs) { if (x < valor) a = x; if (x > valor && x < b) b = x; }
+  const da = valor - a, db = b - valor;
+  return { tipo: 'entre', a, b, cerca: Math.abs(da - db) < 1e-9 ? null : da < db ? a : b };
+}
+
+/** Cuántas rondas de cada equipo salen en el «Repaso». */
+export const RONDAS_REPASO = 3;
+
+/**
+ * Las rondas en que un equipo quedó más lejos, de la más lejana a la menos (una ronda sin marcador cuenta como la más
+ * lejana), sin las dianas, que no hay que repasar. Como mucho `RONDAS_REPASO`, en el orden en que se jugaron si
+ * empatan.
+ */
+export function rondasDelRepaso(historial: readonly RondaJugada[], equipo: IndiceEquipo, n = RONDAS_REPASO): RondaJugada[] {
+  return historial
+    .map((h, k) => ({ h, k, d: h.distancias[equipo] ?? Infinity }))
+    .filter(x => x.d > DIANA)
+    .sort((x, y) => y.d - x.d || x.k - y.k)
+    .slice(0, n)
+    .map(x => x.h);
 }
 
 /** La distancia en las unidades de la recta, para enseñarla («a 3», «a 0,25»). */

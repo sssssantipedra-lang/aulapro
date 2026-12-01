@@ -26,10 +26,14 @@ describe('el catálogo', () => {
     expect(t.filter(x => x.tipo === 'juego')).toHaveLength(JUEGOS.length);
     // Una tarjeta «Próximamente» por área a la que le faltan juegos, con cuántos
     const pronto = t.filter(x => x.tipo === 'pronto');
-    expect(pronto.map(x => x.tipo === 'pronto' && [x.area, x.faltan])).toEqual([['castellano', POR_AREA], ['valenciano', POR_AREA], ['ingles', POR_AREA], ['ciencias', POR_AREA]]);
+    // (Se calcula del catálogo: cada juego nuevo quita un «Próximamente» de su área)
+    const faltan = AREAS.map(a => [a.id, POR_AREA - JUEGOS.filter(j => j.area === a.id).length] as const).filter(([, n]) => n > 0);
+    expect(pronto.map(x => x.tipo === 'pronto' && [x.area, x.faltan])).toEqual(faltan);
     expect(t.findIndex(x => x.tipo === 'pronto')).toBe(JUEGOS.length);
     expect(tarjetasDeGaleria('matematicas').every(x => x.tipo === 'juego')).toBe(true);
-    expect(tarjetasDeGaleria('ingles').every(x => x.tipo === 'pronto')).toBe(true);
+    const ingles = tarjetasDeGaleria('ingles');
+    expect(ingles.filter(x => x.tipo === 'juego')).toHaveLength(JUEGOS.filter(j => j.area === 'ingles').length);
+    expect(ingles.filter(x => x.tipo === 'pronto')).toHaveLength(JUEGOS.filter(j => j.area === 'ingles').length < POR_AREA ? 1 : 0);
   });
 });
 
@@ -41,11 +45,13 @@ describe('la galería', () => {
     expect(filtro.getAllByRole('radio').map(r => r.textContent)).toEqual(['Todas', 'Matemáticas', 'Lengua castellana', 'Valenciano', 'Inglés', 'Ciencias']);
     fireEvent.click(screen.getByRole('button', { name: /La recta numérica/ }));
     expect(onJugar).toHaveBeenCalledWith(expect.objectContaining({ id: 'recta' }));
-    expect(screen.getAllByText('Próximamente')).toHaveLength(4);
+    const conFalta = AREAS.filter(a => JUEGOS.filter(j => j.area === a.id).length < POR_AREA).length;
+    expect(screen.getAllByText('Próximamente')).toHaveLength(conFalta);
     fireEvent.click(filtro.getByRole('radio', { name: 'Inglés' }));
     expect(screen.queryByRole('button', { name: /Tirar de la cuerda/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Monstruos glotones/ })).toBeTruthy();
     expect(screen.getAllByText('Próximamente')).toHaveLength(1);
-    expect(screen.getByText('2 juegos nuevos de esta área, para todos los cursos.')).toBeTruthy();
+    expect(screen.getByText('Un juego nuevo de esta área, para todos los cursos.')).toBeTruthy();
     // El filtro se recuerda en el dispositivo
     expect(localStorage.getItem('aulapro_juegos_area')).toBe('ingles');
   });

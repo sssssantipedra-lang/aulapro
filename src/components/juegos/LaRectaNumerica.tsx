@@ -16,26 +16,39 @@
  *   importantes son «huecos de imagen» (`useHueco`): si el dueño deja el suyo en `public/juegos/recta/`, se usa; si
  *   no, el de código (docs/JUEGOS.md, tabla de huecos).
  * - Con «reducir movimiento», sin saltos ni caídas: el número aparece en su sitio.
+ * - En 1.º y 2.º, solo las referencias (0, 5, 10…) llevan número, para estimar y no buscar la etiqueta; en los ajustes,
+ *   «Todas las marcas con número», apagada (30-11-2026, mejora 1 de docs/JUEGOS_DISENO.md).
+ * - Las piezas comunes de los juegos (30-11-2026): las dos mitades (`DosEquipos`), la cuenta atrás (`CuentaAtras`) y el
+ *   final con el «Repaso» (`FinDePartida`): las tres rondas en que cada equipo quedó más lejos, con la referencia que
+ *   ayudaba («Entre 700 y 800, más cerca de 700»).
  * Nada sale del dispositivo.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { ArrowLeft, Home, Maximize2, Minimize2, Pencil, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Home, Maximize2, Minimize2, Pencil, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useI18n } from '../../i18n';
-import { nombreFinal, vistaPara, type Vista } from '../../lib/juegos/cuerda';
+import { nombreFinal } from '../../lib/juegos/cuerda';
+import { formaDePanel } from '../../lib/juegos/vista';
 import { TRAMOS, esEso, esTramo, tramoDeClase, type ClaseDelJuego, type Tramo } from '../../lib/juegos/tramos';
 import {
-  DIANA, MEZCLA, RONDAS, TIEMPOS, VARIANTES, distanciaEnTexto, escribir, etiquetaDeMarca, fraccionDe, longitud, marcasDe,
-  nuevaPartidaRecta, reducirRecta, tiempoDeTramo, valorEn, valorEnTexto, varianteParaTramo,
-  type AccionRecta, type IndiceEquipo, type Muestra, type PartidaRecta, type Recta, type RondasRecta, type TiempoRecta,
+  DIANA, MEZCLA, RONDAS, TIEMPOS, VARIANTES, conTodasLasEtiquetas, distanciaEnTexto, escribir, etiquetaDeMarca, fraccionDe,
+  longitud, marcasDe, nuevaPartidaRecta, reducirRecta, referenciaDe, rondasDelRepaso, tiempoDeTramo,
+  valorEn, valorEnTexto, varianteParaTramo,
+  type AccionRecta, type IndiceEquipo, type Muestra, type PartidaRecta, type Recta, type RondaJugada, type RondasRecta, type TiempoRecta,
 } from '../../lib/juegos/recta';
 import { guardarSilencioJuegos, leerSilencioJuegos, sonarEfecto, type Efecto } from '../../lib/juegos/efectos';
+import { semillaNueva } from '../../lib/juegos/azar';
 import { Boton } from './Boton';
+import { Casilla } from './AjustesJuego';
+import { CuentaAtras } from './CuentaAtras';
+import { BotonVista, DosEquipos } from './DosEquipos';
 import { EditorNombre } from './EditorNombre';
+import { FinDePartida } from './FinDePartida';
+import type { ItemRepaso } from './Repaso';
 import { ElegirPersonajes } from './ElegirPersonajes';
 import { Personaje } from './Personaje';
 import { personajePorId, precargarPersonaje } from '../../lib/juegos/personajes';
-import { useConfeti, useEleccionPersonajes, useHueco, useJuegoAbierto, usePantallaCompleta, useSegundoToque } from './usoJuego';
+import { useConfeti, useEleccionPersonajes, useHueco, useJuegoAbierto, usePantallaCompleta, useSegundoToque, useVista } from './usoJuego';
 
 /** Los huecos de imagen de este juego (docs/JUEGOS.md). */
 const HUECO = (n: string) => `juegos/recta/${n}.webp`;
@@ -45,10 +58,10 @@ const ILUS = (n: string) => `ilustraciones/${n}.webp`;
 const CLAVE_AJUSTES = 'aulapro_recta';
 /** Lo que se tarda en poder pasar de ronda tras revelar: se ve caer el número y la regla. */
 const ESPERA_REVELAR = 1600;
-const ESPERA_FIN = 1500;
 
 type Fase = 'inicio' | 'personajes' | 'ajustes' | 'cuenta' | 'juego';
-interface Ajustes { tramo: Tramo; variante: string; rondas: RondasRecta; tiempo: TiempoRecta }
+/** `todas`: «Todas las marcas con número» (solo cuenta en las rectas con marcas sin número, las de 1.º y 2.º). */
+interface Ajustes { tramo: Tramo; variante: string; rondas: RondasRecta; tiempo: TiempoRecta; todas: boolean }
 
 function leerAjustes(): Partial<Ajustes> {
   try {
@@ -56,14 +69,13 @@ function leerAjustes(): Partial<Ajustes> {
     const tramo = esTramo(a.tramo) ? a.tramo : undefined;
     return {
       tramo, variante: tramo ? varianteParaTramo(tramo, a.variante) : undefined,
-      rondas: RONDAS.find(r => r === a.rondas), tiempo: TIEMPOS.find(x => x === a.tiempo),
+      rondas: RONDAS.find(r => r === a.rondas), tiempo: TIEMPOS.find(x => x === a.tiempo), todas: a.todas === true,
     };
   } catch { return {}; }
 }
 function guardarAjustes(a: Ajustes) {
   try { localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(a)); } catch { /* sin almacenamiento */ }
 }
-const semillaNueva = () => (Math.random() * 2 ** 32) >>> 0;
 
 type Accion = AccionRecta | { tipo: 'nueva'; partida: PartidaRecta };
 function reducir(p: PartidaRecta | null, a: Accion): PartidaRecta | null {
@@ -222,6 +234,8 @@ interface PropsPanel {
   reducirMov: boolean;
   siguienteListo: boolean;
   segundos: number;
+  /** «Todas las marcas con número». */
+  todas: boolean;
   onMover: (i: IndiceEquipo, valor: number) => void;
   onSoltar: (i: IndiceEquipo) => void;
   onFijar: (i: IndiceEquipo) => void;
@@ -275,7 +289,7 @@ function PanelEquipo(p: PropsPanel) {
 
   const fMarcador = eq.pos === null ? null : fraccionDe(r, eq.pos);
   const fValor = fraccionDe(r, objetivo.valor);
-  const marcas = useMemo(() => marcasDe(r), [r]);
+  const marcas = useMemo(() => marcasDe(p.todas ? conTodasLasEtiquetas(r) : r), [r, p.todas]);
   const gano = ronda?.ganadores.includes(i) ?? false;
   const solo = gano && ronda?.ganadores.length === 1;
   const dist = ronda?.distancias[i] ?? null;
@@ -297,10 +311,7 @@ function PanelEquipo(p: PropsPanel) {
   else resultado = t('Punto para {nombre}', { nombre: solo ? p.nombre : p.otro });
 
   return (
-    <section
-      className={`rn-panel e${i}${p.girada ? ' girada' : ''}${eq.fijado && !revelada ? ' listo' : ''}${revelada ? (gano ? ' gana' : ' pierde') : ''}`}
-      aria-label={p.nombre}
-    >
+    <div className={`rn-panel e${i}${eq.fijado && !revelada ? ' listo' : ''}${revelada ? (gano ? ' gana' : ' pierde') : ''}`}>
       <div className="rn-cab">
         <span className="rn-nombre">{p.nombre}</span>
         <span className="rn-puntos" aria-label={eq.puntos === 1 ? t('1 punto') : t('{n} puntos', { n: eq.puntos })}>
@@ -397,8 +408,32 @@ function PanelEquipo(p: PropsPanel) {
           </>
         )}
       </div>
-    </section>
+    </div>
   );
+}
+
+/* ── El «Repaso» del final ── */
+
+/** Las rondas en que un equipo quedó más lejos, con la referencia que ayudaba, como ítems del «Repaso». */
+function repasoDe(historial: readonly RondaJugada[], i: IndiceEquipo, t: ReturnType<typeof useI18n>['t'], ingles: boolean): ItemRepaso[] {
+  return rondasDelRepaso(historial, i).map((h, k) => {
+    const { objetivo: o } = h;
+    const ref = referenciaDe(o.recta, o.valor);
+    const m = (x: number) => etiquetaDeMarca(o.recta, x, ingles);
+    const regla = ref.tipo === 'marca'
+      ? t('Está justo en la marca del {a}', { a: m(ref.x) })
+      : ref.cerca === null
+        ? t('Justo en medio entre {a} y {b}', { a: m(ref.a), b: m(ref.b) })
+        : t('Entre {a} y {b}, más cerca de {c}', { a: m(ref.a), b: m(ref.b), c: m(ref.cerca) });
+    const pos = h.pos[i];
+    return {
+      id: `${k}-${o.clave}`,
+      texto: <span className="rn-rp"><NumeroMuestra m={o.muestra} ingles={ingles} />{o.muestra.tipo !== 'numero' && <span className="rn-rp-v">{valorEnTexto(o, ingles).startsWith('≈') ? '' : '= '}{valorEnTexto(o, ingles)}</span>}</span>,
+      etiqueta: valorEnTexto(o, ingles),
+      regla,
+      detalle: pos === null ? t('Sin marcador') : t('Distancia: {d}', { d: distanciaEnTexto(o.recta, pos, o.valor, ingles) }),
+    };
+  });
 }
 
 /* ── El juego ── */
@@ -409,11 +444,11 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
   const reducirMov = !!useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const tam = useJuegoAbierto(rootRef, onClose);
-  const vista: Vista = vistaPara(tam.w, tam.h);
+  const { vista, puedeCambiar, cambiar: cambiarVista } = useVista(tam.w, tam.h);
   const onCloseRef = useRef(onClose);
   useLayoutEffect(() => { onCloseRef.current = onClose; }, [onClose]);
   // La forma de cada panel: de lado a lado (cara a cara) es más ancho que alto; en dos mitades, más alto
-  const forma: 'ancho' | 'alto' = vista === 'cara' || tam.w / 2 > tam.h * 0.9 ? 'ancho' : 'alto';
+  const forma = formaDePanel(vista, tam.w, tam.h);
 
   /* ── Ajustes ── */
   const tramoClase = useMemo(() => tramoDeClase(clase), [clase]);
@@ -422,7 +457,7 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
     const tramo = tramoClase ?? g.tramo ?? 'p34';
     return {
       tramo, variante: g.tramo === tramo && g.variante ? g.variante : MEZCLA,
-      rondas: g.rondas ?? 5, tiempo: g.tramo === tramo && g.tiempo !== undefined ? g.tiempo : tiempoDeTramo(tramo),
+      rondas: g.rondas ?? 5, tiempo: g.tramo === tramo && g.tiempo !== undefined ? g.tiempo : tiempoDeTramo(tramo), todas: g.todas ?? false,
     };
   });
   const [nombres, setNombres] = useState<[string | null, string | null]>([null, null]);
@@ -432,7 +467,6 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
   const [editando, setEditando] = useState<IndiceEquipo | null>(null);
 
   const [fase, setFase] = useState<Fase>('inicio');
-  const [cuenta, setCuenta] = useState(3);
   const [partida, despachar] = useReducer(reducir, null);
 
   /* ── Sonido ── */
@@ -457,22 +491,14 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
     return () => cancelAnimationFrame(id);
   }, [fase]);
 
-  /* ── La cuenta atrás: 3, 2, 1, ¡ya! ── */
-  useEffect(() => {
-    if (fase !== 'cuenta') return;
-    const id = window.setTimeout(() => {
-      if (cuenta > 0) { setCuenta(c => c - 1); efecto('tic'); } else setFase('juego');
-    }, 800);
-    return () => window.clearTimeout(id);
-  }, [fase, cuenta, efecto]);
-
   function empezar() {
     guardarAjustes(ajustes);
     despachar({ tipo: 'nueva', partida: nuevaPartidaRecta(ajustes.tramo, ajustes.variante, ajustes.rondas, semillaNueva()) });
-    setCuenta(3);
     setFase('cuenta');
     efecto('fijar');
   }
+  const alAcabarLaCuenta = useCallback(() => setFase('juego'), []);
+  const alPasarLaCuenta = useCallback(() => efecto('tic'), [efecto]);
 
   /* ── El tiempo de cada ronda: la barra se vacía y, al acabar, se revela ── */
   const n = partida?.n ?? -1;
@@ -500,20 +526,21 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reveladas]);
 
-  /* ── El final ── */
+  /* ── El final: la fanfarria y el confeti (los botones, el repaso y la espera son de `FinDePartida`) ── */
   const ganador = partida?.fase === 'fin' ? partida.ganador : null;
-  // Los botones del final valen un momento después (se apunta la ronda con la que acabó: una partida nueva empieza sin ellos)
   const finClave = ganador ? `${partida?.semilla}-${reveladas}` : null;
-  const [finTras, setFinTras] = useState<string | null>(null);
-  const finListo = finClave !== null && finTras === finClave;
   useEffect(() => {
     if (!ganador || !finClave) return;
     efecto('fin');
     const colors = ganador.length === 2 ? ['#ef4444', '#3b82f6', '#fde047'] : ganador[0] === 0 ? ['#ef4444', '#f87171', '#fde047', '#ffffff'] : ['#3b82f6', '#60a5fa', '#fde047', '#ffffff'];
     confeti.current?.({ particleCount: 200, spread: 110, origin: { y: 0.55 }, zIndex: 100000, disableForReducedMotion: true, colors });
-    const id = window.setTimeout(() => setFinTras(finClave), ESPERA_FIN);
-    return () => window.clearTimeout(id);
-  }, [ganador, finClave, confeti, efecto]);
+    // Solo al acabar una partida
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finClave]);
+  const repaso = useMemo<[ItemRepaso[], ItemRepaso[]] | undefined>(
+    () => (partida && ganador ? [repasoDe(partida.historial, 0, t, ingles), repasoDe(partida.historial, 1, t, ingles)] : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [finClave, ingles]);
 
   /* ── Las acciones de los equipos ── */
   const faseRef = useRef(fase);
@@ -585,6 +612,7 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
       <Boton alSoltar className="cu-ico" aria-label={t(silencio ? 'Poner el sonido' : 'Quitar el sonido')} title={t(silencio ? 'Poner el sonido' : 'Quitar el sonido')} aria-pressed={!silencio} onPulsar={alternarSilencio}>
         {silencio ? <VolumeX size={22} /> : <Volume2 size={22} />}
       </Boton>
+      {(fase === 'juego' || fase === 'cuenta') && <BotonVista vista={vista} puedeCambiar={puedeCambiar} onCambiar={cambiarVista} />}
       {puedeCompleta && (
         <Boton alSoltar className="cu-ico completa" aria-label={t(completa ? 'Salir de la pantalla completa' : 'Pantalla completa')} title={t(completa ? 'Salir de la pantalla completa' : 'Pantalla completa')} onPulsar={alternarCompleta}>
           {completa ? <Minimize2 size={22} /> : <Maximize2 size={22} />}
@@ -621,8 +649,15 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
     </div>
   );
 
-  const textoGanador = ganador ? (ganador.length === 2 ? t('¡Empate!') : t('¡Victoria de {nombre}!', { nombre: nombreDe(ganador[0]) })) : '';
-  const claseGanador = ganador ? (ganador.length === 2 ? 'ambos' : ganador[0] === 0 ? 'rojo' : 'azul') : '';
+  // Para el lector de pantalla: lo que ha pasado a cada equipo al revelar la ronda
+  const ultimaRonda = partida && partida.fase !== 'apuntando' ? partida.historial[partida.historial.length - 1] : null;
+  const avisos: [string, string] = ([0, 1] as const).map(i => {
+    if (!ultimaRonda) return '';
+    const d = ultimaRonda.distancias[i];
+    const quien = ultimaRonda.ganadores.includes(i) ? t('Punto para {nombre}', { nombre: nombreDe(i) }) : nombreDe(i);
+    const pos = ultimaRonda.pos[i];
+    return `${quien}. ${d === null || pos === null ? t('Sin marcador') : t('Distancia: {d}', { d: distanciaEnTexto(ultimaRonda.objetivo.recta, pos, ultimaRonda.objetivo.valor, ingles) })}`;
+  }) as [string, string];
 
   return (
     <div
@@ -709,6 +744,13 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
                   </Boton>
                 ))}
               </div>
+              {ajustes.tramo === 'p12' && (
+                <div className="aj-casillas">
+                  <Casilla marcada={ajustes.todas} onCambiar={todas => setAjustes(a => ({ ...a, todas }))} explicacion={t('Si no, solo el 0, el 5, el 10… para que se estime')}>
+                    {t('Todas las marcas con número')}
+                  </Casilla>
+                </div>
+              )}
               <p className="rn-teclas">{t('Con el teclado: el equipo rojo mueve con A y D y fija con S; el azul, con ← y → y fija con ↓.')}</p>
             </div>
           </div>
@@ -720,58 +762,29 @@ export function LaRectaNumerica({ onClose, clase }: { onClose: () => void; clase
       )}
 
       {(fase === 'juego' || fase === 'cuenta') && partida && (
-        <div className={`rn-juego${ganador ? ' terminado' : ''}`} data-vista={vista}>
-          {([1, 0] as const).map(i => (
+        <DosEquipos
+          className={`rn-juego${ganador ? ' terminado' : ''}`} vista={vista} nombres={[nombreDe(0), nombreDe(1)]}
+          avisos={avisos}
+          equipo={(i, girada) => (
             <PanelEquipo
-              key={i} equipo={i} partida={partida} personaje={personajes[i]} nombre={nombreDe(i)} otro={nombreDe(i === 0 ? 1 : 0)}
-              girada={vista === 'cara' && i === 1} forma={forma} oculta={fase === 'cuenta'} reducirMov={reducirMov}
-              siguienteListo={siguienteListo} segundos={ajustes.tiempo}
+              equipo={i} partida={partida} personaje={personajes[i]} nombre={nombreDe(i)} otro={nombreDe(i === 0 ? 1 : 0)}
+              girada={girada} forma={forma} oculta={fase === 'cuenta'} reducirMov={reducirMov}
+              siguienteListo={siguienteListo} segundos={ajustes.tiempo} todas={ajustes.todas}
               onMover={onMover} onSoltar={onSoltar} onFijar={onFijar} onSiguiente={onSiguiente}
             />
-          ))}
-          {marcadorCentral}
-
-          {fase === 'cuenta' && (
-            <div className="cu-cuenta" aria-live="assertive">
-              {vista === 'cara' && <span key={`a${cuenta}`} className="cu-cuenta-n girada" aria-hidden="true">{cuenta > 0 ? cuenta : t('¡Ya!')}</span>}
-              <span key={cuenta} className="cu-cuenta-n">{cuenta > 0 ? cuenta : t('¡Ya!')}</span>
-            </div>
           )}
-
+          centro={marcadorCentral}
+        >
+          {fase === 'cuenta' && <CuentaAtras vista={vista} onFin={alAcabarLaCuenta} onPaso={alPasarLaCuenta} />}
           {ganador && (
-            <div className="cu-fin rn-fin" role="status">
-              <div className="cu-barra-fija">{barra}</div>
-              {vista === 'cara' && (
-                <div className={`cu-fin-espejo ${claseGanador}`} aria-hidden="true">
-                  <Trofeo />
-                  <span className="cu-fin-t">{textoGanador}</span>
-                </div>
-              )}
-              <div className={`cu-fin-caja ${claseGanador}${finListo ? '' : ' espera'}`}>
-                <Trofeo />
-                <span className="rn-fin-mascotas">
-                  {/* Quien gana, celebrando; quien pierde, más pequeño y triste */}
-                  {([0, 1] as const).map(i => {
-                    const gana = ganador.includes(i);
-                    return (
-                      <span key={i} className={`rn-fin-pj${gana ? ' gana' : ''}`}>
-                        <Personaje id={personajes[i]} pose={gana ? 'celebra' : 'triste'} alto={gana ? 'var(--rn-fin-pj)' : 'calc(var(--rn-fin-pj) * .7)'} mirando={i === 1 ? 'izquierda' : 'derecha'} reducir={reducirMov} />
-                      </span>
-                    );
-                  })}
-                </span>
-                <h2 className="cu-fin-t">{textoGanador}</h2>
-                <p className="cu-fin-datos">
-                  {([0, 1] as const).map(i => <span key={i}>{puntosDe(nombreDe(i), partida.equipos[i].puntos)}</span>)}
-                </p>
-                <div className="cu-fin-botones">
-                  <Boton alSoltar disabled={!finListo} className="cu-jugar" onPulsar={empezar}><RotateCcw size={22} aria-hidden="true" />{t('Jugar otra vez')}</Boton>
-                  <Boton alSoltar disabled={!finListo} className="cu-secundario" onPulsar={() => { setAviso(null); setFase('ajustes'); }}>{t('Cambiar el nivel')}</Boton>
-                </div>
-              </div>
-            </div>
+            <FinDePartida
+              className="rn-fin" vista={vista} ganador={ganador} nombres={[nombreDe(0), nombreDe(1)]} personajes={personajes}
+              trofeo={<Trofeo />} datos={([0, 1] as const).map(i => puntosDe(nombreDe(i), partida.equipos[i].puntos))}
+              repaso={repaso} barra={barra} reducir={reducirMov}
+              onOtraVez={empezar} onCambiarNivel={() => { setAviso(null); setFase('ajustes'); }}
+            />
           )}
-        </div>
+        </DosEquipos>
       )}
 
       {editando !== null && (

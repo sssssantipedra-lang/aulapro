@@ -749,6 +749,8 @@ Las combinaciones con variantes (li + el: «li'l» o «l'hi») quedan fuera hast
 
 ## 7. Inglés: «Monstruos glotones» (rehecho)
 
+**Hecho el 30-11-2026**, con los cinco tramos: lo construido y lo que cambió de aquí, en `docs/JUEGOS.md`, «Monstruos glotones».
+
 **Nombre:** Monstruos glotones (es) · Monstres golafres (ca) · Hungry Monsters (en). Id `monstruos`, área `ingles`, los cinco tramos. Contenido en inglés británico (decisión del dueño, apartado 13).
 
 **Mecánica central:** encontrar **todos** los que cumplen una regla, y ninguno más. Ya no es una cinta (eso es «¡Al cajón!»).
@@ -1215,6 +1217,8 @@ Lo que **no** conviene tocar: el emparejamiento de preguntas por forma (está mu
 
 ### 12.1. Tanda 0: piezas comunes (antes de ningún juego nuevo)
 
+**Hecha el 30-11-2026**, con las mejoras 1 y 2 de matemáticas: qué hay y cómo se usa, en `docs/JUEGOS.md`, «Piezas comunes de todos los juegos».
+
 Hoy la cuerda y la recta resuelven cada una a su manera las mitades, el final y los ajustes. Con ocho juegos más, eso se multiplicaría por ocho. Hay que sacar primero:
 
 | Pieza | Qué hace | La usan |
@@ -1239,8 +1243,8 @@ Criterio: primero lo que más va a gustar en Primaria y lo que menos contenido e
 
 **Tanda 1: tres juegos muy visuales, casi sin texto en 1.º y 2.º**
 1. **Monstruos glotones** (inglés). El de más gancho para 6 a 9 años; 1.º y 2.º sale del diccionario de dibujos y 3.º y 4.º son cuatro menús. Estrena `dibujos.ts` (inglés) y `useBucle`.
-2. **¡Al cajón!** (ciencias). Mismo público, contenido por rasgos (pocas frases por muchos ejemplares). Estrena `useArrastre`.
-3. **Saltasílabas** (castellano), de 1.º a 6.º de Primaria. El código calcula casi todo (`silabas.ts`); el banco son listas de palabras. Las frases de ESO, en la tanda 3.
+2. **¡Al cajón!** (ciencias). Mismo público, contenido por rasgos (pocas frases por muchos ejemplares). Estrena `useArrastre`. **Hecho el 30-11-2026**, con los cinco tramos: `docs/JUEGOS.md`, «¡Al cajón!».
+3. **Saltasílabas** (castellano), de 1.º a 6.º de Primaria. El código calcula casi todo (`silabas.ts`); el banco son listas de palabras. Las frases de ESO, en la tanda 3. **Hecho el 30-11-2026**, con 1.º a 6.º de Primaria: `docs/JUEGOS.md`, «Saltasílabas».
 
 **Tanda 2: tres juegos de construir o de competir**
 4. **Efecto dominó** (ciencias). Reutiliza `useArrastre` y los ejemplares de la tanda 1; el banco de cadenas es pequeño (12 por tramo para publicar).

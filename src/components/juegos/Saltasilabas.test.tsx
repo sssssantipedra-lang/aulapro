@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+/**
+ * «Saltasílabas» (30-11-2026): la portada, los ajustes con ESO «Próximamente», dos equipos marcando su piedra a la
+ * vez, que las piedras salgan sin tildes, la tilde, el fallo con su regla, el teclado, «Contar sílabas» y el final con
+ * el «Repaso».
+ */
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
+import { Saltasilabas } from './Saltasilabas';
+import { I18nProvider } from '../../i18n';
+import { bancoSaltasilabas, silabasSinTilde, type ItemSalta } from '../../lib/juegos/saltasilabas';
+import { olvidarDificiles } from '../../lib/juegos/bancos';
+
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+
+class PointerEventFalso extends MouseEvent {
+  pointerId: number; pointerType: string;
+  constructor(tipo: string, init: PointerEventInit = {}) { super(tipo, init); this.pointerId = init.pointerId ?? 1; this.pointerType = init.pointerType ?? 'touch'; }
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  olvidarDificiles();
+  vi.stubGlobal('PointerEvent', PointerEventFalso);
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+const pulsar = (el: Element, pointerId = 1) => { fireEvent.pointerDown(el, { pointerId, button: 0 }); fireEvent.click(el, { detail: 1 }); };
+const tocar = (el: Element, pointerId = 1) => fireEvent.pointerDown(el, { pointerId, button: 0 });
+const pasar = (ms: number) => { for (let t = 0; t < ms; t += 50) act(() => { vi.advanceTimersByTime(50); }); };
+const panel = (nombre: 'Equipo rojo' | 'Equipo azul') => screen.getByRole('region', { name: nombre });
+
+function montar(props: Partial<Parameters<typeof Saltasilabas>[0]> = {}) {
+  const onClose = vi.fn();
+  const r = render(<I18nProvider><Saltasilabas onClose={onClose} {...props} /></I18nProvider>);
+  return { ...r, onClose };
+}
+
+function hastaLaPartida(tramo: string, orillas = '6') {
+  vi.useFakeTimers();
+  vi.spyOn(Math, 'random').mockReturnValue(0.3);
+  const m = montar();
+  pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
+  pulsar(screen.getByRole('button', { name: '¡Listos!' }));
+  pulsar(within(screen.getByRole('radiogroup', { name: 'Nivel' })).getByRole('radio', { name: tramo }));
+  pulsar(within(screen.getByRole('radiogroup', { name: 'Orillas para ganar' })).getByRole('radio', { name: orillas }));
+  pulsar(screen.getByRole('button', { name: 'Empezar' }));
+  pasar(3400);
+  expect(document.querySelector('.cu-cuenta')).toBeNull();
+  return m;
+}
+
+const todos = () => { const b = bancoSaltasilabas(); return [...b.p12, ...b.p34, ...b.g34, ...b.p56, ...b.g56]; };
+
+/** La palabra que tiene delante un equipo, por sus piedras (o por el dibujo en «Contar sílabas»). */
+function palabraDe(nombre: 'Equipo rojo' | 'Equipo azul'): { item: ItemSalta; piedras: HTMLElement[] } {
+  const piedras = within(panel(nombre)).queryAllByRole('button', { name: /^Piedra \d/ });
+  if (piedras.length) {
+    const sil = piedras.map(p => p.getAttribute('aria-label')!.replace(/^Piedra \d+: /, ''));
+    return { item: todos().find(x => silabasSinTilde(x).join('|') === sil.join('|'))!, piedras };
+  }
+  const palabra = panel(nombre).querySelector('.ss-dibujo-palabra')!.textContent!;
+  return { item: todos().find(x => x.dibujo && x.palabra.toLocaleUpperCase('es') === palabra)!, piedras: [] };
+}
+
+describe('Saltasílabas', () => {
+  it('portada; los ajustes proponen el tramo de la clase y ESO sale como «Próximamente en este tramo»', () => {
+    montar({ clase: { name: '2.º B', etapa: 'primaria', curso: 2 } });
+    expect(screen.getByRole('dialog', { name: 'Saltasílabas' })).toBeTruthy();
+    expect(screen.getByText('Santi Pedra - AulaPro')).toBeTruthy();
+    pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
+    pulsar(screen.getByRole('button', { name: '¡Listos!' }));
+    expect(screen.getByRole('radio', { name: '1.º y 2.º de Primaria' }).getAttribute('aria-checked')).toBe('true');
+    // Una clase de 2.º, con trabadas y diptongos; MAYÚSCULAS de partida
+    expect(screen.getByRole('radio', { name: /Con trabadas y diptongos/ }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'MAYÚSCULAS' }).getAttribute('aria-checked')).toBe('true');
+    const eso = screen.getByRole('radio', { name: /1\.º y 2\.º de ESO/ });
+    expect(eso.hasAttribute('disabled')).toBe(true);
+    expect(eso.textContent).toMatch(/Próximamente en este tramo/);
+    // En 3.º y 4.º, el Turbo y sin las opciones de 1.º y 2.º
+    pulsar(screen.getByRole('radio', { name: '3.º y 4.º de Primaria' }));
+    expect(screen.getByRole('radiogroup', { name: 'Turbo' })).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Letra' })).toBeNull();
+  });
+
+  it('las piedras salen sin tildes; los dos equipos marcan a la vez, saltan y deciden la tilde', () => {
+    hastaLaPartida('3.º y 4.º de Primaria');
+    const rojo = palabraDe('Equipo rojo');
+    const azul = palabraDe('Equipo azul');
+    expect(rojo.item.firma).toBe(azul.item.firma);
+    expect(rojo.item.id).not.toBe(azul.item.id);
+    for (const p of [...rojo.piedras, ...azul.piedras]) expect(p.getAttribute('aria-label')).not.toMatch(/[áéíóú]/);
+    // Dos dedos a la vez, cada uno en su río
+    tocar(rojo.piedras[rojo.item.tonica], 1);
+    tocar(azul.piedras[azul.item.tonica], 2);
+    expect(rojo.piedras[rojo.item.tonica].getAttribute('aria-pressed')).toBe('true');
+    expect(azul.piedras[azul.item.tonica].getAttribute('aria-pressed')).toBe('true');
+    pasar(1500 + 900 * 5 + 700);
+    for (const [nombre, it] of [['Equipo rojo', rojo.item], ['Equipo azul', azul.item]] as const) {
+      const boton = within(panel(nombre)).getByRole('button', { name: it.tilde ? /Con tilde/ : 'Sin tilde' });
+      tocar(boton);
+      expect(panel(nombre).querySelector('.ss-orillas b')!.textContent).toBe('1');
+    }
+  });
+
+  it('sin marca, al agua: la piedra buena se enciende y sale la regla de una línea', () => {
+    hastaLaPartida('3.º y 4.º de Primaria');
+    const rojo = palabraDe('Equipo rojo');
+    pasar(1500 + 900 * (rojo.item.tonica + 1) + 1200);
+    const p = panel('Equipo rojo');
+    expect(p.querySelector('.ss-panel')!.getAttribute('data-fase')).toBe('explica');
+    expect(p.querySelector('.ss-regla')!.textContent).toMatch(/tilde/);
+    expect(p.querySelector('.ss-piedra.buena')).toBeTruthy();
+    expect(p.querySelector('.ss-pista')!.textContent).toMatch(/No habéis marcado la sílaba fuerte/);
+  });
+
+  it('con el teclado: A y D mueven, S marca, W es el Turbo', () => {
+    hastaLaPartida('3.º y 4.º de Primaria');
+    const rojo = palabraDe('Equipo rojo');
+    fireEvent.keyDown(window, { key: 'w' });
+    expect(panel('Equipo rojo').querySelector('.ss-panel.turbo')).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'd' });
+    for (let k = 0; k < rojo.item.tonica; k++) fireEvent.keyDown(window, { key: 'd' });
+    fireEvent.keyDown(window, { key: 's' });
+    expect(palabraDe('Equipo rojo').piedras[rojo.item.tonica].getAttribute('aria-pressed')).toBe('true');
+    // Las flechas son del azul
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(palabraDe('Equipo azul').piedras[0].getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('«Contar sílabas»: un «¡Salta!» por sílaba y «¡Orilla!»; hasta ganar, con el repaso al final', () => {
+    hastaLaPartida('1.º y 2.º de Primaria');
+    // El azul cuenta mal una vez: sale en su repaso
+    const azul = palabraDe('Equipo azul');
+    pulsar(within(panel('Equipo azul')).getByRole('button', { name: '¡Orilla!' }));
+    expect(panel('Equipo azul').querySelector('.ss-pista')!.textContent).toMatch(/Faltaban piedras/);
+    for (let k = 0; k < 6; k++) {
+      const { item } = palabraDe('Equipo rojo');
+      for (let s = 0; s < item.silabas.length; s++) tocar(within(panel('Equipo rojo')).getByRole('button', { name: '¡Salta!' }));
+      tocar(within(panel('Equipo rojo')).getByRole('button', { name: '¡Orilla!' }));
+      pasar(600 + 1800 + 100);
+    }
+    pasar(2000);
+    expect(screen.getByText('¡Victoria de Equipo rojo!')).toBeTruthy();
+    const repaso = screen.getByRole('region', { name: 'Repaso' });
+    expect(within(repaso).getByText(new RegExp(azul.item.silabas.map(s => s.toLocaleUpperCase('es')).join(' · ')))).toBeTruthy();
+  });
+});

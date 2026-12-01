@@ -195,6 +195,29 @@ describe('Tirar de la cuerda', () => {
     pulsar(teclado('rojo').getByRole('button', { name: 'Comprobar' }));
     expect(screen.getByLabelText('1 aciertos')).toBeTruthy();
     expect(screen.getByLabelText(/La cuerda: 1 de 3 hacia Equipo rojo/)).toBeTruthy();
+    // El fallo del azul se anuncia a su equipo, con la cuenta resuelta (el teclado de la región del azul)
+    expect(within(screen.getByRole('region', { name: 'Equipo azul' })).getByRole('group', { name: 'Teclado de Equipo azul' })).toBeTruthy();
+  });
+
+  it('el «Repaso» del final enseña las cuentas que ha fallado cada equipo, resueltas', () => {
+    const { partida } = hastaLaPartida('p34', 'suma');
+    // El azul falla una y después el rojo gana con tres aciertos
+    const tecla = (q: Partida, equipo: 0 | 1, k: string) => reducirPartida(q, { tipo: 'tecla', equipo, tecla: k as Tecla });
+    const responder = (q: Partida, equipo: 0 | 1, r: number) => tecla([...String(r)].reduce((x, c) => tecla(x, equipo, c), q), equipo, 'go');
+    const mal = partida.equipos[1].pregunta;
+    escribir('azul', mal.respuesta + 1);
+    pulsar(teclado('azul').getByRole('button', { name: 'Comprobar' }));
+    let p = responder(partida, 1, mal.respuesta + 1);
+    for (let i = 0; i < 3; i++) {
+      const r = p.equipos[0].pregunta.respuesta;
+      escribir('rojo', r);
+      pulsar(teclado('rojo').getByRole('button', { name: 'Comprobar' }));
+      p = responder(p, 0, r);
+    }
+    expect(screen.getByText('¡Victoria de Equipo rojo!')).toBeTruthy();
+    const repaso = screen.getByRole('region', { name: 'Repaso' });
+    expect(within(repaso).getByRole('button', { name: `Ampliar: ${mal.texto} = ${mal.respuesta}` })).toBeTruthy();
+    expect(within(repaso).getByText('Sin fallos')).toBeTruthy();
   });
 
   it('en ESO el teclado lleva el signo menos y gana quien llega a la meta', () => {
@@ -222,6 +245,8 @@ describe('Tirar de la cuerda', () => {
     expect(otra.disabled).toBe(false);
     // Con la partida acabada, los controles se pueden pulsar y la X sale a la primera
     expect(screen.getByRole('button', { name: 'Quitar la música' })).toBeTruthy();
+    // El «Repaso»: el azul no ha fallado nada; el rojo no ha jugado
+    expect(within(screen.getByRole('region', { name: 'Repaso' })).getByText('¡Ningún fallo! No hay nada que repasar.')).toBeTruthy();
   });
 
   it('en mitad de una partida, la X y el inicio piden un segundo toque; con el teclado (o el botón de atrás), a la primera', () => {

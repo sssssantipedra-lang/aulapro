@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import confetti from 'canvas-confetti';
 import { elegirPersonaje, guardarEleccion, leerEleccion, type EleccionPersonajes } from '../../lib/juegos/eleccion';
+import { vistaFinal, vistaPara, vistasPosibles, type Vista, type VistaElegida } from '../../lib/juegos/vista';
 
 export interface Tamano { w: number; h: number }
 
@@ -186,3 +187,16 @@ export function useEleccionPersonajes(): [EleccionPersonajes, (equipo: 0 | 1, id
   const elegir = useCallback((equipo: 0 | 1, id: string) => setEleccion(e => elegirPersonaje(e, equipo, id)), []);
   return [eleccion, elegir];
 }
+
+/*
+ * ── La vista (30-11-2026, `lib/juegos/vista.ts` y `DosEquipos.tsx`) ──
+ */
+/** La vista de un juego por su tamaño, con lo elegido a mano mientras no se gire la pantalla. */
+export function useVista(ancho: number, alto: number): { vista: Vista; puedeCambiar: boolean; cambiar: () => void } {
+  const [elegida, setElegida] = useState<VistaElegida | null>(null);
+  const vista = vistaFinal(ancho, alto, elegida);
+  const puedeCambiar = vistasPosibles(ancho, alto).length > 1;
+  const cambiar = () => setElegida({ vista: vista === 'cara' ? 'columnas' : 'cara', desde: vistaPara(ancho, alto) });
+  return { vista, puedeCambiar, cambiar };
+}
+

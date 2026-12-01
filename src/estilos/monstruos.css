@@ -1,0 +1,305 @@
+/*
+ * «Monstruos glotones» (30-11-2026, components/juegos/MonstruosGlotones.tsx). Se carga con el juego, no al arrancar.
+ * En Primaria, una cocina de colores con monstruos blandos; en ESO (`.eso`, con el tema `.jg-eso`), una máquina de
+ * clasificar oscura con monstruos geométricos de un ojo. Cada panel mide su sitio (`container-type:size`) y todo crece
+ * con él: en una pantalla digital se lee desde el fondo; en un móvil cara a cara, nada baja de 44 px.
+ * Igual en el modo claro y en el oscuro (lleva su propio escenario, como la cuerda y la recta).
+ */
+.cuerda.monstruos {
+  --rn-rojo:#dc2626; --rn-azul:#2563eb; --mo-oro:#facc15;
+  background:radial-gradient(circle at 18% 12%, rgba(168,85,247,.35), transparent 50%), radial-gradient(circle at 85% 88%, rgba(34,197,94,.22), transparent 45%), #1e1033;
+}
+.cuerda.monstruos[data-eso] { background:radial-gradient(circle at 15% 15%, rgba(124,58,237,.18), transparent 45%), #0b1120; }
+.mo-titulo { text-shadow:0 4px 0 #581c87, 0 8px 24px rgba(0,0,0,.5); }
+
+/* ── La portada ── */
+.mo-portada { max-width:min(640px, 90vw); max-height:34vh; border-radius:22px; object-fit:cover; box-shadow:0 14px 36px rgba(0,0,0,.4); }
+.mo-portada-codigo { --mo-portada-pj:min(clamp(70px, 18vh, 200px), 20vw); position:relative; display:flex; align-items:flex-end; justify-content:center; gap:clamp(8px, 2.6vmin, 40px); width:min(640px, 92vw); padding:clamp(10px, 3vmin, 30px) 12px clamp(14px, 3vmin, 30px); border-radius:24px;
+  background:linear-gradient(#fde68a 0 62%, #b45309 62% 66%, #fef3c7 66%); box-shadow:0 14px 36px rgba(0,0,0,.4); }
+.mo-portada-m { width:min(clamp(90px, 24vh, 260px), 26vw); height:min(clamp(90px, 24vh, 260px), 26vw); }
+.mo-portada-m.peq { width:min(clamp(60px, 15vh, 160px), 17vw); height:min(clamp(60px, 15vh, 160px), 17vw); }
+
+/* ── La partida ── */
+.mo-juego { position:relative; flex:1; min-height:0; }
+.mo-juego .de-equipo { min-height:0; }
+/* El marcador de la partida: los puntos, el reloj y los controles */
+.mo-centro { position:relative; display:flex; align-items:center; justify-content:center; gap:clamp(8px, 2vmin, 28px); min-height:48px; flex-wrap:wrap; }
+.mo-centro .cu-barra { position:absolute; right:0; top:50%; transform:translateY(-50%); }
+.mo-marcador { display:inline-flex; align-items:center; gap:6px; min-width:clamp(64px, 10vmin, 130px); justify-content:center; padding:4px clamp(10px, 1.6vmin, 20px); border-radius:999px; color:#fff; font-size:clamp(20px, 4.2vmin, 54px); font-weight:900; font-variant-numeric:tabular-nums; box-shadow:0 4px 0 rgba(0,0,0,.25); }
+.mo-marcador.e0 { background:var(--eq-rojo); }
+.mo-marcador.e1 { background:var(--eq-azul); }
+.mo-marcador .eq-forma { color:#fff; font-size:.6em; }
+.mo-reloj { display:flex; flex-direction:column; align-items:center; gap:2px; color:#fff; font-size:clamp(18px, 3.6vmin, 46px); font-weight:900; font-variant-numeric:tabular-nums; line-height:1; }
+.mo-reloj.final b { color:#fca5a5; }
+.mo-punta { padding:3px 10px; border-radius:999px; background:#f97316; color:#fff; font-size:clamp(11px, 1.6vmin, 20px); font-weight:900; text-transform:uppercase; white-space:nowrap; animation:jg-latido 1s ease-in-out infinite; }
+/* Cara a cara: una sola fila entre las dos cocinas, con los controles en línea */
+.de[data-vista="cara"] .mo-centro { flex-wrap:nowrap; justify-content:space-between; gap:6px; min-height:44px; padding:0 2px; }
+.de[data-vista="cara"] .mo-centro .cu-barra { position:static; transform:none; flex-wrap:nowrap; gap:4px; }
+.de[data-vista="cara"] .mo-centro .cu-ico { width:44px; height:44px; }
+.de[data-vista="cara"] .mo-marcador { font-size:20px; min-width:50px; padding:2px 8px; }
+.de[data-vista="cara"] .mo-reloj { flex-direction:row; gap:6px; font-size:20px; }
+.de[data-vista="cara"] .mo-punta { position:absolute; top:calc(100% + 2px); left:50%; transform:translateX(-50%); z-index:4; }
+@media (max-width: 560px) { .de[data-vista="cara"] .mo-centro .cu-ico.completa { display:none; } }
+
+/* «Toda la clase»: un solo panel grande */
+.mo-solo { display:flex; flex-direction:column; gap:clamp(6px, 1.2vmin, 14px); padding:clamp(6px, 1.2vmin, 18px); }
+.mo-solo-centro { flex:none; }
+.mo-solo-panel { position:relative; flex:1; min-height:0; display:flex; }
+.mo-solo-panel > .mo-panel { flex:1; }
+
+/* ── Cada cocina ── */
+.mo-panel {
+  --mo-c:var(--eq-c, #dc2626);
+  position:relative; min-width:0; min-height:0; height:100%; container-type:size; overflow:hidden; isolation:isolate;
+  display:grid; grid-template-rows:auto minmax(0, 34%) minmax(0, 1fr) auto; gap:clamp(4px, 1.4cqh, 14px);
+  padding:clamp(5px, 1.4cqh, 16px); border-radius:clamp(16px, 2.2vmin, 28px); border:clamp(3px, .5vmin, 6px) solid var(--mo-c); color:#0f172a;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+/* El azul, con borde doble: no solo por el color */
+.mo-panel.e1 { border-style:double; border-width:clamp(5px, .8vmin, 9px); }
+.mo-panel.punta { animation:mo-punta 1s ease-in-out infinite; }
+@keyframes mo-punta { 50% { box-shadow:0 0 0 4px #f97316, 0 10px 30px rgba(0,0,0,.35); } }
+.mo-fondo, .mo-fondo-img { position:absolute; inset:0; z-index:-1; width:100%; height:100%; object-fit:cover; }
+/* La cocina de Primaria: azulejos arriba, estantes de madera y el suelo */
+.mo-fondo.prim {
+  background:
+    linear-gradient(transparent calc(100% - 22%), #c2410c calc(100% - 22%) calc(100% - 21%), #fed7aa calc(100% - 21%)),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.55) 0 2px, transparent 2px 34px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 2px, transparent 2px 34px),
+    linear-gradient(#fef9c3, #fde68a);
+}
+/* La máquina de clasificar de ESO: cuadrícula oscura */
+.mo-fondo.eso { background:linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px) 0 0 / 28px 28px, #0f172a; }
+.mo-panel.eso { color:#e2e8f0; box-shadow:none; }
+
+.mo-cab { display:flex; align-items:center; gap:8px; min-width:0; font-weight:900; text-transform:uppercase; font-size:clamp(13px, 4.4cqh, 34px); line-height:1.1; }
+.mo-nombre { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--mo-c); }
+.mo-panel.eso .mo-nombre { color:#f8fafc; }
+.mo-racha { display:inline-flex; gap:4px; }
+.mo-racha span { width:clamp(10px, 2.6cqh, 20px); height:clamp(10px, 2.6cqh, 20px); border-radius:50%; border:2px solid currentColor; opacity:.45; }
+.mo-racha span.si { background:var(--mo-oro); border-color:#a16207; opacity:1; }
+.mo-insignia { padding:2px 8px; border-radius:999px; font-size:.7em; white-space:nowrap; }
+.mo-insignia.dorado { background:var(--mo-oro); color:#422006; box-shadow:0 0 12px rgba(250,204,21,.7); }
+.mo-puntos { flex:none; min-width:2.2em; padding:2px 10px; border-radius:999px; background:var(--mo-c); color:#fff; text-align:center; font-variant-numeric:tabular-nums; }
+
+/* La escena: el monstruo, su cartel y la paciencia */
+.mo-escena { position:relative; min-height:0; display:flex; align-items:stretch; gap:clamp(6px, 2cqw, 20px); padding-bottom:clamp(10px, 2.6cqh, 22px); }
+.mo-cola { position:absolute; left:2%; bottom:clamp(12px, 3cqh, 24px); display:flex; gap:4px; opacity:.28; pointer-events:none; }
+.mo-cola span { width:clamp(14px, 5cqh, 44px); height:clamp(16px, 6cqh, 52px); border-radius:50% 50% 30% 30%; background:#4c1d95; }
+.mo-panel.eso .mo-cola span { background:#334155; border-radius:6px; }
+.mo-bicho { position:relative; flex:none; height:100%; aspect-ratio:1; max-width:44%; margin-left:clamp(10px, 4cqw, 60px); transform:scale(var(--mo-crece, 1)); transform-origin:50% 100%; transition:transform .4s; }
+.mo-bicho.llega { animation:mo-llega .8s cubic-bezier(.34, 1.4, .64, 1) both; }
+@keyframes mo-llega { from { transform:translateX(70%) scale(.5); opacity:0; } to { transform:scale(var(--mo-crece, 1)); opacity:1; } }
+.mo-bicho.impaciente .mo-monstruo { animation:mo-impaciente .35s ease-in-out infinite; }
+@keyframes mo-impaciente { 25% { transform:rotate(-3deg); } 75% { transform:rotate(3deg); } }
+.mo-bicho.se-va { animation:mo-se-va 1.6s ease-in both; }
+@keyframes mo-se-va { 0%, 40% { transform:scale(var(--mo-crece, 1)); opacity:1; } 100% { transform:translateX(-80%) scale(.7); opacity:0; } }
+.mo-monstruo { display:block; width:100%; height:100%; }
+.mo-monstruo img, .mo-monstruo .mo-svg { display:block; width:100%; height:100%; object-fit:contain; overflow:visible; }
+.mo-monstruo .mo-svg { animation:mo-respira 2.4s ease-in-out infinite; transform-origin:50% 100%; filter:drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
+@keyframes mo-respira { 50% { transform:scale(1.03, .97); } }
+.mo-monstruo.cara-mastica .mo-boca { animation:mo-mastica .26s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+@keyframes mo-mastica { 50% { transform:scaleY(.4) scaleX(1.1); } }
+.mo-monstruo.cara-boca .mo-boca { animation:mo-babea 1.2s ease-in-out infinite; transform-box:fill-box; transform-origin:50% 0; }
+@keyframes mo-babea { 50% { transform:scaleY(1.12); } }
+.mo-monstruo.cara-asco .mo-svg { animation:mo-asco .3s ease-in-out 3; }
+@keyframes mo-asco { 25% { transform:translateX(-4%) rotate(-4deg); } 75% { transform:translateX(4%) rotate(4deg); } }
+.mo-monstruo.cara-lleno .mo-svg { animation:mo-lleno .7s ease-in-out 2; }
+@keyframes mo-lleno { 40% { transform:scale(1.12, .9) translateY(4%); } 70% { transform:scale(.96, 1.06); } }
+.mo-monstruo.cara-enfado .mo-svg { animation:mo-enfado .18s linear 6; }
+@keyframes mo-enfado { 50% { transform:translateX(3%); } }
+.mo-monstruo.dorado .mo-svg { filter:drop-shadow(0 0 10px rgba(250,204,21,.9)) drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
+.mo-monstruo .mo-brillos { animation:jg-latido .9s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+.mo-monstruo.eso .mo-svg { filter:drop-shadow(0 0 8px rgba(148,163,184,.35)); }
+/* Las babas que escupe */
+.mo-babas { position:absolute; left:58%; top:58%; pointer-events:none; }
+.mo-babas i { position:absolute; width:clamp(8px, 2.6cqh, 18px); height:clamp(8px, 2.6cqh, 18px); border-radius:50%; background:#84cc16; animation:mo-baba .6s ease-out both; }
+.mo-babas i:nth-child(2) { animation-delay:.08s; --dy:-30px; }
+.mo-babas i:nth-child(3) { animation-delay:.16s; --dy:20px; }
+@keyframes mo-baba { from { transform:translate(0, 0); opacity:1; } to { transform:translate(60px, var(--dy, -6px)) scale(.4); opacity:0; } }
+
+/* El cartel del antojo */
+.mo-cartel { position:relative; flex:1; min-width:0; align-self:center; display:flex; flex-direction:column; align-items:flex-start; gap:clamp(2px, .8cqh, 8px); max-height:100%; padding:clamp(6px, 1.8cqh, 16px) clamp(8px, 2.4cqw, 22px); border-radius:18px; background:#fff; border:3px solid #7c2d12; box-shadow:0 5px 0 #7c2d12; overflow:hidden; }
+.mo-cartel.eso { background:#111827; border:1.5px solid #64748b; box-shadow:0 0 0 1px rgba(250,204,21,.25); color:#e2e8f0; font-family:ui-monospace, 'SFMono-Regular', Menlo, monospace; border-radius:8px; }
+.mo-cartel.oculto { align-items:center; justify-content:center; }
+.mo-cartel-fila { display:flex; align-items:center; gap:8px; max-width:100%; }
+.mo-cartel-grande { font-size:clamp(20px, 10cqh, 96px); font-weight:900; line-height:1; letter-spacing:.02em; color:#7c2d12; overflow-wrap:anywhere; }
+.mo-cartel.eso .mo-cartel-grande { color:var(--mo-oro); }
+.mo-cartel-grande.letra { font-size:clamp(34px, 16cqh, 150px); text-transform:lowercase; font-family:'Andika', 'Comic Sans MS', system-ui, sans-serif; }
+.mo-cartel-grande.color, .mo-cartel-grande.numero { display:inline-flex; align-items:center; gap:.3em; }
+.mo-muestra { display:inline-block; width:1em; height:1em; border-radius:50%; border:3px solid #0f172a; }
+.mo-cifra { display:inline-flex; align-items:center; justify-content:center; min-width:1.3em; height:1.3em; padding:0 .2em; border-radius:12px; background:#fde047; color:#0f172a; font-size:.8em; }
+.mo-antojo { font-size:clamp(12px, min(4.2cqh, 3.1cqw), 30px); font-weight:800; line-height:1.15; }
+.mo-cartel.eso .mo-antojo { font-size:clamp(11px, min(3.8cqh, 2.7cqw), 26px); }
+.mo-ejemplo { font-size:clamp(11px, min(3.4cqh, 2.6cqw), 24px); color:#475569; font-weight:600; }
+.mo-cartel.eso .mo-ejemplo { color:#94a3b8; }
+.mo-cartel-ej { display:flex; align-items:center; gap:8px; font-size:clamp(14px, 5cqh, 40px); font-weight:800; color:#475569; }
+.mo-cartel-ej img { height:clamp(34px, 14cqh, 130px); width:auto; }
+.mo-panel.bajo .mo-cartel-ej { font-size:16px; }
+.mo-oir { display:inline-flex; align-items:center; justify-content:center; flex:none; width:44px; height:44px; border-radius:50%; border:2px solid #cbd5e1; background:#f1f5f9; color:#0f172a; }
+.mo-espera { align-self:center; margin:0 auto; font-size:clamp(14px, 4.4cqh, 32px); font-weight:800; }
+/* La paciencia: verde, amarilla y roja */
+.mo-paciencia { position:absolute; left:0; right:0; bottom:0; height:clamp(8px, 2cqh, 16px); border-radius:999px; background:rgba(15,23,42,.18); overflow:hidden; }
+.mo-paciencia span { display:block; height:100%; border-radius:inherit; background:#22c55e; transition:width .12s linear, background-color .3s; }
+.mo-paciencia.media span { background:#eab308; }
+.mo-paciencia.poca span { background:#ef4444; }
+.mo-panel.eso .mo-paciencia { background:rgba(148,163,184,.2); }
+
+/* La burbuja del banquete: un momento cada vez, con su porqué */
+.mo-burbuja { position:absolute; right:0; top:0; bottom:clamp(10px, 2.6cqh, 22px); width:min(62%, 100% - 30cqh, 860px); z-index:3; display:flex; flex-direction:column; justify-content:center; gap:clamp(2px, .8cqh, 8px); padding:clamp(6px, 1.6cqh, 14px) clamp(10px, 2.2cqw, 20px); border-radius:18px; background:#fff; border:3px solid #0f172a; box-shadow:0 6px 0 rgba(15,23,42,.35); overflow:hidden; animation:jg-rebota .3s ease-out both; }
+.mo-burbuja::before { content:''; position:absolute; left:-3px; top:42%; width:14px; height:14px; background:#fff; border-left:3px solid #0f172a; border-bottom:3px solid #0f172a; transform:translateX(-50%) rotate(45deg); }
+.mo-burbuja.mal { border-color:#b91c1c; }
+.mo-burbuja.mal::before { border-color:#b91c1c; }
+.mo-burbuja.falta { border-color:#b45309; }
+.mo-burbuja.falta::before { border-color:#b45309; }
+.mo-burbuja.bien { border-color:#15803d; }
+.mo-burbuja.bien::before { border-color:#15803d; }
+.mo-burbuja.eso { background:#0b1120; border-width:1.5px; color:#e2e8f0; box-shadow:none; border-radius:8px; }
+.mo-burbuja.eso::before { display:none; }
+.mo-b-cuerpo { flex:0 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column; gap:clamp(2px, .8cqh, 8px); }
+.mo-b-cuerpo p { margin:0; }
+.mo-b-titulo { font-size:clamp(14px, min(4.6cqh, 3.6cqw), 36px); font-weight:900; line-height:1.1; }
+.mo-burbuja.mal .mo-b-titulo { color:#b91c1c; }
+.mo-burbuja.falta .mo-b-titulo { color:#b45309; }
+.mo-burbuja.eso.mal .mo-b-titulo { color:#fca5a5; }
+.mo-burbuja.eso.falta .mo-b-titulo { color:var(--mo-oro); }
+.mo-b-titulo.ñam { color:#15803d; text-align:center; }
+.mo-b-forma { font-size:clamp(15px, min(5.4cqh, 4.2cqw), 44px); font-weight:900; line-height:1.1; color:#0f172a; }
+.mo-burbuja.eso .mo-b-forma { color:#f8fafc; font-family:ui-monospace, 'SFMono-Regular', Menlo, monospace; }
+.mo-b-regla { font-size:clamp(11px, min(3.3cqh, 2.9cqw), 24px); font-weight:600; line-height:1.25; color:#334155; }
+.mo-burbuja.eso .mo-b-regla { color:#cbd5e1; }
+.mo-b-trampa { font-size:clamp(11px, 3.1cqh, 22px); line-height:1.25; color:#334155; }
+.mo-b-trampa b { color:#15803d; }
+.mo-burbuja.eso .mo-b-trampa { color:#cbd5e1; }
+.mo-burbuja.eso .mo-b-trampa b { color:#86efac; }
+.mo-perfecto { position:relative; display:flex; justify-content:center; font-size:clamp(14px, 5cqh, 40px); }
+.mo-mas { flex:none; align-self:flex-end; font-size:clamp(18px, 7cqh, 60px); font-weight:900; color:#15803d; line-height:1; animation:jg-rebota .4s ease-out both; }
+.mo-mas.cero { color:#64748b; }
+.mo-mas small { font-size:.5em; }
+.mo-propina { color:#b45309; }
+.mo-burbuja.eso .mo-mas { color:var(--mo-oro); }
+
+/* ── La despensa ── */
+.mo-despensa { position:relative; min-height:0; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:8px; }
+.mo-cosa {
+  position:relative; flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2%; min-width:44px; min-height:44px;
+  padding:calc(var(--mo-th, 80px) * .06); border-radius:clamp(10px, 2cqh, 18px); border:3px solid #fff; background:#fff; color:#0f172a; box-shadow:0 5px 0 #b45309, 0 8px 14px rgba(0,0,0,.15);
+  transition:transform .12s, opacity .2s, box-shadow .2s; touch-action:none;
+}
+.mo-cosa:not(:disabled):active { transform:translateY(3px); box-shadow:0 2px 0 #b45309; }
+.mo-cosa.fuera { opacity:.3; background:transparent; border:3px dashed rgba(124,45,18,.5); box-shadow:none; }
+.mo-cosa.fuera > * { visibility:hidden; }
+.mo-cosa.cursor { outline:5px solid #facc15; outline-offset:2px; }
+.mo-cosa.faltaba { opacity:1; z-index:2; box-shadow:0 0 0 6px #f59e0b, 0 0 24px #f59e0b; animation:mo-faltaba .7s ease-in-out infinite; }
+@keyframes mo-faltaba { 50% { transform:scale(1.08); } }
+.mo-cosa.oculta { font-size:clamp(20px, 8cqh, 60px); font-weight:900; color:#94a3b8; }
+.mo-dib { width:calc(var(--mo-tw, 80px) * .86); height:calc(var(--mo-th, 80px) * .86); object-fit:contain; }
+.mo-dib-p { flex:none; width:auto; height:calc(var(--mo-th, 80px) * .46); max-width:90%; object-fit:contain; }
+.mo-palabra { display:block; max-width:100%; font-weight:800; line-height:1.08; text-align:center; overflow-wrap:break-word;
+  font-size:max(13px, min(calc(var(--mo-th, 80px) * .3), calc(var(--mo-tw, 120px) / (var(--mo-len, 6) * .58)))); }
+.mo-despensa.palabras .mo-cosa:has(.mo-dib-p) .mo-palabra { font-size:max(13px, min(calc(var(--mo-th, 80px) * .24), calc(var(--mo-tw, 120px) / (var(--mo-len, 6) * .58)))); }
+/* Los números: los dibujos en una rejilla que los deja lo más grandes posible (el diez, en dos filas de cinco) */
+.mo-cuenta { --c:3; --f:2; display:grid; grid-template-columns:repeat(var(--c), minmax(0, 1fr)); grid-template-rows:repeat(var(--f), minmax(0, 1fr)); gap:2px;
+  width:calc(var(--mo-tw, 80px) * .86); height:calc(var(--mo-th, 80px) * .86); place-items:center; }
+.mo-cuenta img { width:100%; height:100%; min-width:0; min-height:0; object-fit:contain; }
+.mo-cuenta[data-n="1"] { --c:1; --f:1; }
+.mo-cuenta[data-n="2"] { --c:2; --f:1; }
+.mo-cuenta[data-n="3"] { --c:3; --f:1; }
+.mo-cuenta[data-n="4"] { --c:2; --f:2; }
+.mo-cuenta[data-n="5"], .mo-cuenta[data-n="6"] { --c:3; --f:2; }
+.mo-cuenta[data-n="7"], .mo-cuenta[data-n="8"] { --c:4; --f:2; }
+.mo-cuenta[data-n="9"] { --c:3; --f:3; }
+.mo-cuenta[data-n="10"] { --c:5; --f:2; }
+/* ESO: piezas sobrias */
+.mo-panel.eso .mo-cosa { background:#1e293b; color:#f1f5f9; border:1.5px solid #475569; box-shadow:none; border-radius:8px; }
+.mo-panel.eso .mo-cosa:not(:disabled):active { box-shadow:0 0 0 2px var(--mo-oro); transform:none; }
+.mo-panel.eso .mo-cosa.fuera { background:transparent; border:1.5px dashed #475569; }
+.mo-panel.eso .mo-cosa .mo-palabra { font-family:ui-monospace, 'SFMono-Regular', Menlo, monospace; font-weight:700; }
+
+/* ── La mesa: el camarero, el plato y «¡A comer!» ── */
+.mo-mesa { --mo-pj:clamp(44px, 16cqh, 150px); position:relative; display:flex; align-items:flex-end; gap:clamp(6px, 1.6cqw, 16px); height:clamp(56px, 17cqh, 170px); }
+.mo-camarero { flex:none; display:flex; align-items:flex-end; transition:transform .38s cubic-bezier(.5, 0, .5, 1); }
+.mo-camarero.sirve { transform:translate(12cqw, -34cqh); }
+.mo-plato { flex:1; min-width:0; align-self:stretch; max-height:100%; overflow:hidden; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding:6px 14px; border-radius:999px; background:radial-gradient(ellipse at center, #fff 55%, #e2e8f0 56%, #fff 66%, #cbd5e1 100%); border:3px solid #94a3b8; box-shadow:0 6px 0 rgba(0,0,0,.15); transition:transform .38s cubic-bezier(.5, 0, .5, 1); }
+.mo-plato.viaja { transform:translateY(-30cqh) scale(.85); }
+.mo-plato.vacio { border-style:dashed; }
+.mo-plato-pista { font-size:clamp(12px, 3.4cqh, 26px); font-weight:700; color:#64748b; }
+.mo-panel.eso .mo-plato { background:#111827; border:1.5px solid #64748b; border-radius:10px; box-shadow:none; }
+.mo-en-plato { --mo-pl:clamp(44px, 12cqh, 110px); position:relative; display:flex; align-items:center; justify-content:center; flex-direction:column; min-width:var(--mo-pl); height:var(--mo-pl); padding:4px 8px; border-radius:12px; border:2px solid #e2e8f0; background:#fff; color:#0f172a; animation:mo-al-plato .28s cubic-bezier(.34, 1.56, .64, 1) both; }
+.mo-en-plato .mo-dib { width:auto; height:calc(var(--mo-pl) - 10px); max-width:calc(var(--mo-pl) * 1.2); }
+.mo-en-plato .mo-dib-p { display:none; }
+.mo-en-plato .mo-palabra { font-size:clamp(12px, 3.6cqh, 28px); white-space:nowrap; }
+.mo-en-plato .mo-cuenta { width:calc(var(--mo-pl) * 1.5); height:calc(var(--mo-pl) - 8px); }
+.mo-panel.eso .mo-en-plato { background:#1e293b; color:#f1f5f9; border-color:#475569; }
+@keyframes mo-al-plato { from { transform:translateY(-60%) scale(.6); opacity:0; } to { transform:none; opacity:1; } }
+.mo-en-plato.comida { animation:mo-comida .3s ease-in forwards; }
+@keyframes mo-comida { to { transform:translate(-30%, -140%) scale(.2); opacity:0; } }
+.mo-en-plato.escupida { border-color:#ef4444; background:#fee2e2; animation:mo-escupida .5s ease-out both; }
+@keyframes mo-escupida { 0% { transform:translateY(-120%) scale(.5); } 60% { transform:translateY(10%) rotate(-8deg); } 100% { transform:none; } }
+.mo-marca-mal { position:absolute; top:-8px; right:-8px; width:24px; height:24px; border-radius:50%; background:#dc2626; color:#fff; font-size:14px; font-weight:900; line-height:24px; text-align:center; }
+.mo-comer { flex:none; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:clamp(72px, 16cqw, 170px); min-height:72px; height:clamp(72px, 17cqh, 160px); padding:6px 12px; border:none; border-radius:22px; background:linear-gradient(180deg, #22c55e, #15803d); color:#fff; font-size:clamp(14px, 4.2cqh, 34px); font-weight:900; box-shadow:0 6px 0 #14532d; touch-action:none; }
+.mo-comer svg { width:clamp(20px, 6cqh, 44px); height:clamp(20px, 6cqh, 44px); }
+.mo-comer:disabled { background:#94a3b8; box-shadow:0 6px 0 #64748b; opacity:.7; }
+.mo-comer.pulsada { transform:translateY(3px); box-shadow:0 3px 0 #14532d; }
+.mo-panel.eso .mo-comer { background:#ca8a04; box-shadow:0 4px 0 #713f12; border-radius:10px; color:#0b1120; }
+.mo-panel.eso .mo-comer:disabled { background:#334155; color:#94a3b8; box-shadow:none; }
+
+/* Un panel estrecho y bajo (móvil cara a cara): la escena en fila apretada y las cosas sin margen de sobra */
+/* (La pantalla le pone `bajo` y `estrecho` midiendo el panel: una consulta de contenedor no cambia al propio panel) */
+.mo-panel.bajo { grid-template-rows:auto minmax(0, 22%) minmax(0, 1fr) auto; gap:4px; }
+.mo-panel.bajo .mo-cab { font-size:14px; }
+.mo-panel.bajo .mo-ejemplo { display:none; }
+.mo-panel.bajo .mo-cartel { padding:4px 8px; border-width:2px; box-shadow:0 3px 0 #7c2d12; }
+.mo-panel.bajo .mo-mesa { height:58px; }
+.mo-plato[data-muchos] .mo-en-plato { --mo-pl:clamp(36px, 8cqh, 80px); }
+.mo-plato[data-muchisimos] .mo-en-plato { --mo-pl:clamp(30px, 6cqh, 60px); }
+.mo-panel.bajo .mo-plato[data-muchos] .mo-en-plato { --mo-pl:36px; padding:2px 4px; }
+.mo-panel.bajo .mo-plato[data-muchos] .mo-palabra { font-size:12px; }
+.mo-panel.bajo .mo-plato { padding:3px 8px; gap:3px; }
+.mo-panel.bajo .mo-comer { height:56px; min-height:56px; min-width:64px; border-radius:16px; }
+.mo-panel.bajo .mo-en-plato { --mo-pl:44px; }
+.mo-panel.bajo .mo-escena { padding-bottom:12px; }
+.mo-panel.bajo .mo-paciencia { height:8px; }
+.mo-panel.estrecho .mo-bicho { margin-left:4px; max-width:34%; }
+.mo-panel.estrecho .mo-burbuja { width:72%; }
+
+/* La pausa */
+.mo-pausa { position:absolute; inset:0; z-index:6; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; background:rgba(5,10,25,.78); color:#fff; }
+.mo-pausa h2 { margin:0; font-size:clamp(30px, 8vmin, 90px); font-weight:900; }
+
+/* El final */
+.mo-trofeo-img { height:clamp(60px, 16vh, 200px); object-fit:contain; }
+.mo-datos { display:flex; flex-direction:column; align-items:center; gap:2px; }
+.mo-rp { display:inline-flex; align-items:center; gap:.4em; flex-wrap:wrap; }
+.mo-rp img { height:1.4em; width:auto; }
+.mo-rp-cat { padding:1px 6px; border-radius:6px; background:#ede9fe; color:#5b21b6; font-size:.55em; font-weight:800; }
+.mo-fin-solo .rp-lista { max-width:720px; }
+.mo-fin-solo .rp-item { cursor:default; }
+
+/* «Reducir movimiento»: las cosas cambian de sitio sin arco y las caras, sin animar */
+.cuerda.monstruos.quieta .mo-bicho, .cuerda.monstruos.quieta .mo-monstruo .mo-svg, .cuerda.monstruos.quieta .mo-boca,
+.cuerda.monstruos.quieta .mo-en-plato, .cuerda.monstruos.quieta .mo-cosa, .cuerda.monstruos.quieta .mo-burbuja,
+.cuerda.monstruos.quieta .mo-mas, .cuerda.monstruos.quieta .mo-panel, .cuerda.monstruos.quieta .mo-punta,
+.cuerda.monstruos.quieta .mo-brillos { animation:none !important; }
+.cuerda.monstruos.quieta .mo-camarero, .cuerda.monstruos.quieta .mo-plato { transition:none; transform:none; }
+.cuerda.monstruos.quieta .mo-en-plato.comida { opacity:.25; }
+@media (prefers-reduced-motion: reduce) {
+  .mo-bicho, .mo-monstruo .mo-svg, .mo-boca, .mo-en-plato, .mo-cosa, .mo-burbuja, .mo-mas, .mo-panel, .mo-punta, .mo-brillos { animation:none !important; }
+  .mo-camarero, .mo-plato { transition:none; transform:none !important; }
+  .mo-en-plato.comida { opacity:.25; }
+}
+/* La letra técnica de ESO es más ancha: cabe con un poco menos */
+.mo-panel.eso .mo-cosa .mo-palabra { font-size:max(12px, min(calc(var(--mo-th, 80px) * .28), calc(var(--mo-tw, 120px) / (var(--mo-len, 6) * .68)))); }
+/* En un panel bajo, la burbuja del banquete crece hacia abajo si hace falta (la despensa espera mientras tanto) */
+.mo-panel.bajo .mo-burbuja { bottom:auto; min-height:calc(100% - 12px); width:min(80%, 100% - 60px); padding:6px 10px; }
+.mo-panel.bajo .mo-b-titulo { font-size:15px; }
+.mo-panel.bajo .mo-b-forma { font-size:17px; }
+.mo-panel.bajo .mo-b-regla, .mo-panel.bajo .mo-b-trampa { font-size:12.5px; }
+.mo-panel.bajo .mo-mas { font-size:20px; }
+.mo-panel.bajo .mo-antojo { font-size:12px; }
+.mo-panel.bajo .mo-cartel-grande:not(.letra) { font-size:clamp(20px, 8cqh, 30px); }
+.mo-panel.bajo .mo-antojo { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.15; }
+/* El repaso ampliado: el dibujo y la etiqueta, a escala de la palabra */
+.rp-amp-texto .mo-rp { justify-content:center; gap:.2em; }
+.rp-amp-texto .mo-rp img { height:.9em; }
+.rp-amp-texto .mo-rp-cat { font-size:.28em; vertical-align:middle; }

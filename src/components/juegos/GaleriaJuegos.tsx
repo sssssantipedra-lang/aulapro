@@ -10,6 +10,7 @@ import { useI18n } from '../../i18n';
 import { AREAS, tarjetasDeGaleria, type AreaJuego, type Juego } from '../../lib/juegos/catalogo';
 import { TRAMOS } from '../../lib/juegos/tramos';
 import { eleccionDeTexto, leerEleccionGuardada, suscribirEleccion } from '../../lib/juegos/eleccion';
+import { MonstruoDibujo } from './MonstruoDibujo';
 import { Personaje } from './Personaje';
 import { useHueco } from './usoJuego';
 
@@ -34,6 +35,16 @@ function PortadaJuego({ juego }: { juego: Juego }) {
   const guardada = useSyncExternalStore(suscribirEleccion, leerEleccionGuardada, () => null);
   const personajes = useMemo(() => eleccionDeTexto(guardada), [guardada]);
   if (propia) return <img className="jg-portada-img" src={propia} alt="" draggable={false} />;
+  if (juego.id === 'monstruos') {
+    return (
+      <span className="jg-monstruos" aria-hidden="true">
+        <MonstruoDibujo forma={0} tono={0} cara="boca" className="jg-mo-m" />
+        <img className="jg-mo-cosa c1" src="ilustraciones/com-manzana.webp" alt="" draggable={false} />
+        <img className="jg-mo-cosa c2" src="ilustraciones/ani-pato.webp" alt="" draggable={false} />
+        <MonstruoDibujo forma={2} tono={3} cara="lleno" className="jg-mo-m peq" />
+      </span>
+    );
+  }
   if (juego.id === 'cuerda') return <img className="jg-portada-img cuerda" src="juegos/cuerda/neutral.webp" alt="" draggable={false} />;
   if (juego.id === 'recta') {
     return (
@@ -44,6 +55,27 @@ function PortadaJuego({ juego }: { juego: Juego }) {
         <span className="jg-recta-m m0"><Personaje id={personajes[0]} pose="carrera" alto="100%" /></span>
         <span className="jg-recta-m m1"><Personaje id={personajes[1]} pose="carrera" alto="100%" mirando="izquierda" /></span>
         <img className="jg-recta-e" src="ilustraciones/esp-estrella.webp" alt="" draggable={false} />
+      </span>
+    );
+  }
+  if (juego.id === 'cajon') {
+    // «¡Al cajón!»: tres tarjetas en paracaídas sobre tres cajas de madera
+    return (
+      <span className="jg-cajon" aria-hidden="true">
+        {['ani-vaca', 'ani-ballena', 'nat-seta'].map((x, k) => (
+          <span key={x} className={`jg-cajon-t t${k}`}><span className="jg-cajon-p" /><img src={`ilustraciones/${x}.webp`} alt="" draggable={false} /></span>
+        ))}
+        <span className="jg-cajon-cajas"><span /><span /><span /></span>
+      </span>
+    );
+  }
+  if (juego.id === 'saltasilabas') {
+    // «Saltasílabas»: un río con una piedra por sílaba y el personaje del rojo en el salto grande
+    return (
+      <span className="jg-salta" aria-hidden="true">
+        <span className="jg-salta-rio" />
+        {['SAL', 'TA', 'SÍ', 'LA', 'BAS'].map((s, k) => <span key={s} className={`jg-salta-p${k === 2 ? ' fuerte' : ''}`} style={{ '--k': k } as CSSProperties}>{s}</span>)}
+        <span className="jg-salta-m"><Personaje id={personajes[0]} pose="carrera" alto="100%" /></span>
       </span>
     );
   }
@@ -96,6 +128,8 @@ export function GaleriaJuegos({ onJugar }: { onJugar: (juego: Juego) => void }) 
           }
           const j = tj.juego;
           const a = area(j.area);
+          // Los tramos que aún no tiene (sin banco revisado): «Próximamente en este tramo»
+          const pronto = TRAMOS.filter(x => !j.tramos.includes(x.id));
           return (
             <button key={j.id} type="button" className="jg-card" style={{ '--jg-c': j.color } as CSSProperties} onClick={() => onJugar(j)}>
               <span className="jg-portada"><PortadaJuego juego={j} /></span>
@@ -103,13 +137,17 @@ export function GaleriaJuegos({ onJugar }: { onJugar: (juego: Juego) => void }) 
                 <span className="jg-area">{t(a.nombre)}</span>
                 <span className="jg-ttl">{t(j.nombre)}</span>
                 <span className="jg-txt">{t(j.descripcion)}</span>
-                <span className="jg-tramos" aria-label={t('Para: {tramos}', { tramos: j.tramos.map(x => t(TRAMOS.find(y => y.id === x)!.nombre)).join(', ') })}>
+                <span className="jg-tramos" aria-label={[
+                  t('Para: {tramos}', { tramos: j.tramos.map(x => t(TRAMOS.find(y => y.id === x)!.nombre)).join(', ') }),
+                  ...(pronto.length > 0 ? [t('Próximamente en este tramo: {tramos}', { tramos: pronto.map(x => t(x.nombre)).join(', ') })] : []),
+                ].join('. ')}>
                   {TRAMOS.map(x => (
-                    <span key={x.id} className={`jg-tramo ${x.etapa}${j.tramos.includes(x.id) ? '' : ' no'}`} aria-hidden="true">
+                    <span key={x.id} className={`jg-tramo ${x.etapa}${j.tramos.includes(x.id) ? '' : ' no'}`} aria-hidden="true" title={j.tramos.includes(x.id) ? undefined : t('Próximamente en este tramo')}>
                       <b>{x.etapa === 'eso' ? t('ESO@@corto') : t('Prim.')}</b>{CORTO[x.id]}
                     </span>
                   ))}
                 </span>
+                {pronto.length > 0 && <span className="jg-pronto-tramo" aria-hidden="true">{t('Los tramos tachados, próximamente')}</span>}
                 <span className="jg-ft"><span className="jg-go"><MonitorPlay size={16} aria-hidden="true" />{t('Jugar')}</span></span>
               </span>
             </button>
