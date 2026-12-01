@@ -63,7 +63,8 @@ export function Repaso({ items, nombres, idioma = null, idiomaRegla, conVoz = tr
         <p className="rp-vacio">{t('¡Ningún fallo! No hay nada que repasar.')}</p>
       ) : (
         <div className="rp-equipos">
-          {([0, 1] as const).map(i => (
+          {/* «Toda la clase» (un solo equipo, sin nombre ni nada en el segundo): una sola columna */}
+          {([0, 1] as const).filter(i => i === 0 || nombres[1] !== '' || items[1].length > 0).map(i => (
             <div key={i} className={`rp-equipo e${i}`}>
               <span className="rp-nombre"><MarcaEquipo equipo={i} />{nombres[i]}</span>
               {items[i].length === 0

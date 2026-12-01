@@ -7,12 +7,13 @@
 import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { BookOpen, Calculator, FlaskConical, Gamepad2, Languages, MessageCircle, MonitorPlay, Sparkles, X } from 'lucide-react';
 import { useI18n } from '../../i18n';
-import { AREAS, tarjetasDeGaleria, type AreaJuego, type Juego } from '../../lib/juegos/catalogo';
+import { AREAS, tarjetasDeGaleria, tramosDeJuego, type AreaJuego, type Juego } from '../../lib/juegos/catalogo';
 import { TRAMOS } from '../../lib/juegos/tramos';
 import { eleccionDeTexto, leerEleccionGuardada, suscribirEleccion } from '../../lib/juegos/eleccion';
 import { MonstruoDibujo } from './MonstruoDibujo';
 import { Avioneta } from './AvionPiezas';
 import { Personaje } from './Personaje';
+import { FormaPieza } from './PiezaPuzle';
 import { useHueco } from './usoJuego';
 
 const ICONO: Record<AreaJuego, typeof Calculator> = {
@@ -99,6 +100,21 @@ function PortadaJuego({ juego }: { juego: Juego }) {
       </span>
     );
   }
+  if (juego.id === 'puzle') {
+    // «Puzlabras»: tres piezas que encajan sobre el tapete, con el personaje del rojo al lado
+    return (
+      <span className="jg-puzle" aria-hidden="true">
+        <span className="jg-puzle-piezas">
+          {['PUZ', 'LA', 'BRAS'].map((x, k) => (
+            <span key={x} className="jg-puzle-p" style={{ '--k': k } as CSSProperties}>
+              <FormaPieza izq={k === 0 ? 'recto' : 'encaje'} der={k === 2 ? 'recto' : 'encaje'} /><b>{x}</b>
+            </span>
+          ))}
+        </span>
+        <span className="jg-puzle-m"><Personaje id={personajes[0]} pose="quieto" alto="100%" /></span>
+      </span>
+    );
+  }
   if (juego.id === 'saltasilabas') {
     // «Saltasílabas»: un río con una piedra por sílaba y el personaje del rojo en el salto grande
     return (
@@ -112,7 +128,8 @@ function PortadaJuego({ juego }: { juego: Juego }) {
   return <Gamepad2 size={56} aria-hidden="true" />;
 }
 
-export function GaleriaJuegos({ onJugar }: { onJugar: (juego: Juego) => void }) {
+/** `onJugar` recibe también el área del filtro (o `null` con «Todas»): un juego de dos áreas empieza en su lengua. */
+export function GaleriaJuegos({ onJugar }: { onJugar: (juego: Juego, area: AreaJuego | null) => void }) {
   const { t } = useI18n();
   const [filtro, setFiltro] = useState<AreaJuego | 'todas'>(leerFiltro);
   const elegir = (f: AreaJuego | 'todas') => {
@@ -157,22 +174,23 @@ export function GaleriaJuegos({ onJugar }: { onJugar: (juego: Juego) => void }) 
             );
           }
           const j = tj.juego;
-          const a = area(j.area);
-          // Los tramos que aún no tiene (sin banco revisado): «Próximamente en este tramo»
-          const pronto = TRAMOS.filter(x => !j.tramos.includes(x.id));
+          const a = area(tj.area);
+          // Los tramos que aún no tiene en este área (sin banco revisado): «Próximamente en este tramo»
+          const tramos = tramosDeJuego(j, filtro);
+          const pronto = TRAMOS.filter(x => !tramos.includes(x.id));
           return (
-            <button key={j.id} type="button" className="jg-card" style={{ '--jg-c': j.color } as CSSProperties} onClick={() => onJugar(j)}>
+            <button key={j.id} type="button" className="jg-card" style={{ '--jg-c': j.color } as CSSProperties} onClick={() => onJugar(j, filtro === 'todas' ? null : filtro)}>
               <span className="jg-portada"><PortadaJuego juego={j} /></span>
               <span className="jg-cuerpo">
                 <span className="jg-area">{t(a.nombre)}</span>
                 <span className="jg-ttl">{t(j.nombre)}</span>
                 <span className="jg-txt">{t(j.descripcion)}</span>
                 <span className="jg-tramos" aria-label={[
-                  t('Para: {tramos}', { tramos: j.tramos.map(x => t(TRAMOS.find(y => y.id === x)!.nombre)).join(', ') }),
+                  t('Para: {tramos}', { tramos: tramos.map(x => t(TRAMOS.find(y => y.id === x)!.nombre)).join(', ') }),
                   ...(pronto.length > 0 ? [t('Próximamente en este tramo: {tramos}', { tramos: pronto.map(x => t(x.nombre)).join(', ') })] : []),
                 ].join('. ')}>
                   {TRAMOS.map(x => (
-                    <span key={x.id} className={`jg-tramo ${x.etapa}${j.tramos.includes(x.id) ? '' : ' no'}`} aria-hidden="true" title={j.tramos.includes(x.id) ? undefined : t('Próximamente en este tramo')}>
+                    <span key={x.id} className={`jg-tramo ${x.etapa}${tramos.includes(x.id) ? '' : ' no'}`} aria-hidden="true" title={tramos.includes(x.id) ? undefined : t('Próximamente en este tramo')}>
                       <b>{x.etapa === 'eso' ? t('ESO@@corto') : t('Prim.')}</b>{CORTO[x.id]}
                     </span>
                   ))}
@@ -189,7 +207,7 @@ export function GaleriaJuegos({ onJugar }: { onJugar: (juego: Juego) => void }) 
 }
 
 /** La galería en una ventana (desde la pizarra). Escape, la X, tocar fuera o el botón de atrás la cierran. */
-export function VentanaJuegos({ onJugar, onCerrar }: { onJugar: (juego: Juego) => void; onCerrar: () => void }) {
+export function VentanaJuegos({ onJugar, onCerrar }: { onJugar: (juego: Juego, area: AreaJuego | null) => void; onCerrar: () => void }) {
   const { t } = useI18n();
   return (
     <div
