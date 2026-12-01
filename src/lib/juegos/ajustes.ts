@@ -47,6 +47,8 @@ export interface DefinicionAjustes {
   focos: Partial<Record<Tramo, readonly Foco[]>>;
   /** Si se ofrece «Mezcla». De partida, en los tramos con más de un foco. */
   mezcla?: boolean;
+  /** Los tramos donde se ofrece «Mezcla» (sin él, en todos los que tienen más de un foco). */
+  mezclaEn?: readonly Tramo[];
   /** Cómo se llama «Mezcla» en este juego («Al azar» en «¡Al cajón!»). De partida, «Mezcla» con 🔀. */
   nombreMezcla?: { nombre: string; ejemplo?: string };
   /** El título del foco en los ajustes («Colección»). De partida, «Qué se trabaja». */
@@ -82,13 +84,14 @@ export const tramoDisponible = (def: DefinicionAjustes, t: Tramo): boolean => de
 /** Los tramos que aún no tiene, para «Próximamente en este tramo». */
 export const tramosPronto = (def: DefinicionAjustes): Tramo[] => TRAMOS.map(x => x.id).filter(t => !tramoDisponible(def, t));
 
-const conMezcla = (def: DefinicionAjustes, focos: readonly Foco[]): boolean => (def.mezcla ?? true) && focos.length > 1;
+const conMezcla = (def: DefinicionAjustes, focos: readonly Foco[], t: Tramo): boolean =>
+  (def.mezcla ?? true) && focos.length > 1 && (!def.mezclaEn || def.mezclaEn.includes(t));
 
 /** Los focos que se ofrecen en un tramo, con «Mezcla» al final si toca. */
 export function focosDe(def: DefinicionAjustes, t: Tramo): Foco[] {
   const f = def.focos[t] ?? [];
   const mezcla = def.nombreMezcla ?? { nombre: 'Mezcla', ejemplo: '🔀' };
-  return conMezcla(def, f) ? [...f, { id: MEZCLA, ...mezcla }] : [...f];
+  return conMezcla(def, f, t) ? [...f, { id: MEZCLA, ...mezcla }] : [...f];
 }
 
 /** El foco, si existe en el tramo; si no, «Mezcla» (o el único foco, si el tramo no tiene mezcla). */
