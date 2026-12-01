@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { libroDelRegistro } from '../lib/exportarRegistro';
 import {
-  pushEntry, newEntry, formatDay, formatGrade, dayKeyOf, auditToCsv, MAX_ENTRIES,
+  pushEntry, newEntry, formatDay, formatGrade, dayKeyOf, MAX_ENTRIES,
   type AuditEntry,
 } from './audit';
 import { isoDate } from '../lib/utils';
@@ -63,17 +64,23 @@ describe('formatGrade', () => {
   });
 });
 
-describe('auditToCsv', () => {
-  const log = [newEntry('Lucía', 'update', 'grade', 'g1', 'Nota de Ana', '5,5 → 7')];
+describe('libroDelRegistro', () => {
+  const log = [newEntry('Lucía', 'update', 'grade', 'g1', '=Nota de Ana', '5,5 → 7')];
+  const t = (k: string) => k;
 
-  it('lleva BOM y punto y coma, para que Excel español lo abra en columnas', () => {
-    const csv = auditToCsv(log);
-    expect(csv.charCodeAt(0)).toBe(0xFEFF);
-    expect(csv.split('\r\n')[0]).toContain(';');
-  });
-
-  it('escapa las comillas en vez de romper la columna', () => {
-    const conComillas = [newEntry('Lucía', 'update', 'grade', 'g1', 'Prueba «la "buena"»')];
-    expect(auditToCsv(conComillas)).toContain('""buena""');
+  it('una fila por cambio, con la fecha como fecha y cada dato en su columna', () => {
+    const [hoja] = libroDelRegistro(log, t, '2026-12-01', { tipo: 'Notas', docente: '', busqueda: 'Ana', total: 40 }).hojas;
+    // Arriba, el día y el filtro con el que se ha sacado
+    expect(hoja.filas[0].map(c => c?.v)).toEqual(['Exportado el', '2026-12-01', 'Cambios', '{n} de {total}']);
+    expect(hoja.filas[1].map(c => c?.v)).toEqual(['Tipo', 'Notas', 'Docente', 'Todos@@filtro', 'Buscar', 'Ana']);
+    expect(hoja.filas[2].map(c => c?.v)).toEqual(['Fecha y hora', 'Docente', 'Acción', 'Tipo', 'Qué', 'Detalle']);
+    const fila = hoja.filas[3];
+    // El día y la hora en una sola celda de fecha, para ordenar por ella
+    expect(fila[0]?.t).toBe('fecha');
+    expect(String(fila[0]?.v)).toMatch(new RegExp(`^${dayKeyOf(log[0].at)} \\d{2}:\\d{2}$`));
+    expect(fila.slice(1).map(c => c?.v)).toEqual(['Lucía', 'Cambió', 'Nota', '=Nota de Ana', '5,5 → 7']);
+    // Lo que parece una fórmula es texto
+    expect(fila[4]).toEqual({ t: 'texto', v: '=Nota de Ana' });
+    expect(hoja.filtro).toEqual({ fila: 2, hasta: 3, columnas: 6 });
   });
 });

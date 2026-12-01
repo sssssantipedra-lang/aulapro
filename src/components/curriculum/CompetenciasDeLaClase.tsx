@@ -18,7 +18,12 @@ import { ClassChips } from '../ui/ClassChips';
 import { useMateriasOficiales } from '../../hooks/useNotasPorCompetencias';
 import { notasDeMateria, resumir, type NotaMateria } from '../../lib/curriculum/evaluacionPorCriterios';
 import { citarNormas, type ComunidadId } from '../../lib/curriculum/comunidades';
-import { downloadFile } from '../../lib/download';
+import { descargarLibro } from '../../lib/hojaCalculo';
+import { useExportando } from '../../hooks/useExportando';
+import { compararAlumnos } from '../../lib/alumnado';
+import { archivoDeCompetencias, libroDeCompetencias } from '../../lib/exportarCompetencias';
+import { isoDate } from '../../lib/utils';
+import { useToast } from '../ui/Toast';
 import type { Class, Evaluation, Student } from '../../types';
 import { CARPETAS } from '../../lib/carpetas';
 import { useClaseActiva } from '../../hooks/useClaseActiva';
@@ -47,7 +52,8 @@ export function CompetenciasDeLaClase({ classes, students, evaluations, comunida
   clase?: string;
   onClase?: (id: string) => void;
 }) {
-  const { t, lang, locale } = useI18n();
+  const { t, lang } = useI18n();
+  const { toast } = useToast();
   // Suelta, elige su clase con la regla común; dentro del cuaderno, sigue la del cuaderno
   const [propia, setPropia] = useClaseActiva(classes, clase);
   const classId = clase ?? propia;
@@ -62,7 +68,8 @@ export function CompetenciasDeLaClase({ classes, students, evaluations, comunida
   const enFrase = t(EN_FRASE[ev.periodo] ?? ev.periodo);
 
   const alumnos = useMemo(
-    () => students.filter(s => s.class_id === cls?.id).sort((a, b) => a.name.localeCompare(b.name, 'es')),
+    // En el orden de la lista, como el cuaderno y el acta
+    () => students.filter(s => s.class_id === cls?.id).sort(compararAlumnos),
     [students, cls?.id],
   );
   /** La nota de cada alumno en la materia elegida, competencia a competencia. */
@@ -81,17 +88,23 @@ export function CompetenciasDeLaClase({ classes, students, evaluations, comunida
   }, [materia, esCurso, alumnos, evaluations]);
   const cita = curriculo ? citarNormas(curriculo.normas, lang) : '';
 
-  function exportar() {
-    if (!materia) return;
-    const num = (v: number | null) => (v === null ? '' : v.toLocaleString(locale, { maximumFractionDigits: 2 }));
-    const celda = (s: string) => `"${s.replace(/"/g, '""')}"`;
-    const cab = [t('Alumno'), ...competencias.map(c => t('CE{n}', { n: c.n })), t('Área por competencias')];
-    const lineas = filas.map(f => [f.alumno.name, ...f.notas.competencias.map(c => num(c.nota)), num(f.notas.nota)]);
-    // La hoja dice de qué evaluación es, y el archivo también: la de la 1.ª y la de la 2.ª no se pisan
-    const csv = [cab, ...lineas].map(l => l.map(celda).join(';')).join('\r\n')
-      + `\r\n\r\n${celda(`${materia.asignatura} · ${t(ev.periodo)}${cita ? ` · ${cita}` : ''}`)}`;
-    void downloadFile(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }),
-      `${t('Competencias')} ${cls?.name ?? ''} ${materia.asignatura} ${t(ev.periodo)}.csv`.replace(/[\\/:*?"<>|]+/g, '-'), CARPETAS.informes);
+  /** Excel de verdad (1-12-2026): una columna por competencia y los números como números (`lib/exportarCompetencias.ts`). */
+  const [exportando, conExportando] = useExportando();
+  async function exportar() {
+    if (!materia || !cls) return;
+    const d = {
+      cls, asignatura: materia.asignatura, materia: materia.entry.nombre, periodo: ev.periodo, rango: ev.rango,
+      exportado: isoDate(), norma: cita, t,
+      competencias: competencias.map(c => ({ n: c.n, texto: c.texto })),
+      filas: filas.map(f => ({ nombre: f.alumno.name, notas: f.notas.competencias.map(c => c.nota), area: f.notas.nota })),
+    };
+    await conExportando(async () => {
+      try {
+        await descargarLibro(libroDeCompetencias(d), archivoDeCompetencias(d), CARPETAS.informes);
+      } catch {
+        toast(t('No se ha podido crear el Excel.'));
+      }
+    });
   }
 
   if (!cls) {
@@ -120,8 +133,8 @@ export function CompetenciasDeLaClase({ classes, students, evaluations, comunida
         <span className="toolbar-sep ev-sel-sep" aria-hidden="true" />
         <SelectorEvaluacion ev={ev} queCuenta={t('Aquí cuentan las evaluaciones con rúbricas y dianas hechas en estas fechas.')} />
         <span className="toolbar-spacer" />
-        <button className="tb-btn" onClick={exportar} disabled={!hayNotas}>
-          <Download size={14} />{t('Exportar a Excel')}
+        <button className="tb-btn" onClick={() => void exportar()} disabled={!hayNotas || exportando} aria-busy={exportando}>
+          <Download size={14} />{exportando ? t('Preparando el Excel…') : t('Exportar a Excel')}
         </button>
       </div>
 

@@ -24,6 +24,7 @@ import { CA as TANDA_INFORMEREGLAS_CA } from './tanda/informeReglas';
 import { CA as TANDA_RUBRICASMODELO_CA } from './tanda/rubricasModelo';
 import { CA as TANDA_PERIODOCOMPETENCIAS_CA } from './tanda/periodoCompetencias';
 import { CA as TANDA_PEGARNOTAS_CA } from './tanda/pegarNotas';
+import { CA as TANDA_EXPORTAREXCEL_CA } from './tanda/exportarExcel';
 import { CA as TANDA_REPARTOMESAS_CA } from './tanda/repartoMesas';
 import { CA as TANDA_CUERDA_CA } from './tanda/cuerda';
 import { CA as TANDA_JUEGOS_CA } from './tanda/juegos';
@@ -972,7 +973,6 @@ export const CA: Record<string, string> = {
   "3ª evaluación": "3a avaluació",
   "Documento oficial listo para imprimir o firmar": "Document oficial a punt per imprimir o signar",
   "{n}/{total} calificados": "{n}/{total} qualificats",
-  "Datos en CSV": "Dades en CSV",
   "Preparando…": "Preparant…",
   "Imprimir o guardar en PDF": "Imprimir o desar en PDF",
   "Desglose por categorías": "Desglossament per categories",
@@ -1054,7 +1054,6 @@ export const CA: Record<string, string> = {
   "Se borrará todo el registro de cambios.\n\nLos datos (notas, alumnos, evaluaciones) NO se tocan: solo desaparece el historial de quién cambió qué. Esta acción no se puede deshacer.": "S'esborrarà tot el registre de canvis.\n\nLes dades (notes, alumnes, avaluacions) NO es toquen: només desapareix l'historial de qui va canviar què. Aquesta acció no es pot desfer.",
   "Registro vaciado": "Registre buidat",
   "Quién cambió qué, y cuándo": "Qui va canviar què, i quan",
-  "Descargar CSV": "Baixar CSV",
   "Vaciar": "Buidar",
   "Todavía no hay nada anotado": "Encara no hi ha res anotat",
   "A partir de ahora, cada nota que pongas, cada alumno que añadas y cada evaluación que guardes dejará constancia aquí: qué era antes, qué es ahora y quién lo hizo.": "A partir d'ara, cada nota que posis, cada alumne que afegeixis i cada avaluació que desis en deixarà constància aquí: què era abans, què és ara i qui ho va fer.",
@@ -2048,6 +2047,7 @@ export const CA: Record<string, string> = {
   ...TANDA_RUBRICASMODELO_CA,
   ...TANDA_PERIODOCOMPETENCIAS_CA,
   ...TANDA_PEGARNOTAS_CA,
+  ...TANDA_EXPORTAREXCEL_CA,
   ...TANDA_REPARTOMESAS_CA,
   ...TANDA_CUERDA_CA,
   ...TANDA_JUEGOS_CA,

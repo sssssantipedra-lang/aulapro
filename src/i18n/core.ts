@@ -19,6 +19,7 @@ import { EN as TANDA_INFORMEREGLAS_EN } from './tanda/informeReglas';
 import { EN as TANDA_RUBRICASMODELO_EN } from './tanda/rubricasModelo';
 import { EN as TANDA_PERIODOCOMPETENCIAS_EN } from './tanda/periodoCompetencias';
 import { EN as TANDA_PEGARNOTAS_EN } from './tanda/pegarNotas';
+import { EN as TANDA_EXPORTAREXCEL_EN } from './tanda/exportarExcel';
 import { EN as TANDA_REPARTOMESAS_EN } from './tanda/repartoMesas';
 import { EN as TANDA_CUERDA_EN } from './tanda/cuerda';
 import { EN as TANDA_JUEGOS_EN } from './tanda/juegos';
@@ -871,7 +872,6 @@ const EN: Record<string, string> = {
   /* ── Actas ── */
   'Documento oficial listo para imprimir o firmar': 'Official document ready to print or sign',
   '{n}/{total} calificados': '{n}/{total} graded',
-  'Datos en CSV': 'Data as CSV',
   'Preparando…': 'Preparing…',
   'Imprimir o guardar en PDF': 'Print or save as PDF',
   'Desglose por categorías': 'Breakdown by category',
@@ -966,7 +966,6 @@ const EN: Record<string, string> = {
     'The entire change log will be deleted.\n\nThe data (grades, students, assessments) is NOT touched: only the record of who changed what disappears. This can’t be undone.',
   'Registro vaciado': 'Log cleared',
   'Quién cambió qué, y cuándo': 'Who changed what, and when',
-  'Descargar CSV': 'Download CSV',
   'Vaciar': 'Clear',
   'Todavía no hay nada anotado': 'Nothing recorded yet',
   'A partir de ahora, cada nota que pongas, cada alumno que añadas y cada evaluación que guardes dejará constancia aquí: qué era antes, qué es ahora y quién lo hizo.':
@@ -2217,6 +2216,7 @@ const EN: Record<string, string> = {
   ...TANDA_RUBRICASMODELO_EN,
   ...TANDA_PERIODOCOMPETENCIAS_EN,
   ...TANDA_PEGARNOTAS_EN,
+  ...TANDA_EXPORTAREXCEL_EN,
   ...TANDA_REPARTOMESAS_EN,
   ...TANDA_CUERDA_EN,
   ...TANDA_JUEGOS_EN,

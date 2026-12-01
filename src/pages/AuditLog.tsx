@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { ScrollText, Download, Search, Trash2, ShieldCheck } from 'lucide-react';
 import {
   ACTION_LABEL, ACTION_COLOR, ENTITY_LABEL, ENTITY_GROUPS,
-  auditToCsv, dayKeyOf, friendlyDay, formatTime, MAX_ENTRIES,
+  dayKeyOf, friendlyDay, formatTime, MAX_ENTRIES,
   type AuditEntry,
 } from '../services/audit';
 import { useToast } from '../components/ui/Toast';
 import { useI18n } from '../i18n';
-import { downloadFile } from '../lib/download';
+import { descargarLibro } from '../lib/hojaCalculo';
+import { useExportando } from '../hooks/useExportando';
+import { libroDelRegistro } from '../lib/exportarRegistro';
 import { CARPETAS } from '../lib/carpetas';
 
 interface Props {
@@ -53,10 +55,23 @@ export function AuditLog({ auditLog, onClear }: Props) {
     return [...map.entries()];
   }, [filtered]);
 
-  function exportCsv() {
+  /** En Excel (1-12-2026; antes, un CSV): una fila por cambio y cada dato en su columna. */
+  const [exportando, conExportando] = useExportando();
+  async function exportar() {
     if (filtered.length === 0) { toast(t('No hay nada que exportar con estos filtros')); return; }
-    void downloadFile(new Blob([auditToCsv(filtered)], { type: 'text/csv;charset=utf-8' }), `registro-de-cambios-${dayKeyOf(new Date().toISOString())}.csv`, CARPETAS.otros);
-    toast(t('✅ Registro descargado'));
+    const hoy = dayKeyOf(new Date().toISOString());
+    const filtro = {
+      tipo: group === 'all' ? '' : t(ENTITY_GROUPS.find(g => g.id === group)?.label ?? ''),
+      docente: who === 'all' ? '' : who, busqueda: query.trim(), total: auditLog.length,
+    };
+    await conExportando(async () => {
+      try {
+        await descargarLibro(libroDelRegistro(filtered, t, hoy, filtro), `${t('registro de cambios@@archivo')} ${hoy}`, CARPETAS.otros);
+        toast(t('✅ Registro descargado'));
+      } catch {
+        toast(t('No se ha podido crear el Excel.'));
+      }
+    });
   }
 
   function askClear() {
@@ -79,8 +94,8 @@ export function AuditLog({ auditLog, onClear }: Props) {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn-ghost" onClick={exportCsv} disabled={filtered.length === 0}>
-            <Download size={14} />{t('Descargar CSV')}
+          <button className="btn-ghost" onClick={() => void exportar()} disabled={filtered.length === 0 || exportando} aria-busy={exportando}>
+            <Download size={14} />{exportando ? t('Preparando el Excel…') : t('Descargar en Excel')}
           </button>
           <button className="btn-ghost" style={{ color: 'var(--danger)' }} onClick={askClear} disabled={auditLog.length === 0}>
             <Trash2 size={14} />{t('Vaciar')}

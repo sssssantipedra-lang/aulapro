@@ -409,8 +409,20 @@ Tiene TRES PESTAÑAS arriba:
    todo el curso; lo que cuenta cada nota dentro de su categoría se reparte
    entre las de su evaluación. Una rúbrica, una diana o una escala de registro
    tiene una columna por evaluación: usarla en el segundo trimestre no cambia
-   la nota del primero. «Exportar a Excel» saca la evaluación que se ve o, en
-   «Curso», todo con la nota de cada evaluación y la final.
+   la nota del primero. «Exportar a Excel» descarga un Excel de verdad (.xlsx),
+   que se abre igual en Excel (Windows y Mac), Google Sheets, Numbers, LibreOffice
+   y el móvil: arriba, la clase, la asignatura, la evaluación con sus fechas y el
+   día; una fila por alumno y una columna por actividad, con su categoría, su
+   fecha y su peso debajo del nombre; después, las partes del bloque de trabajo
+   diario y actitud, la media de cada categoría y del bloque y la nota de la
+   evaluación, y la media del grupo al final. Las notas son números (se pueden
+   sumar y ordenar): las de las actividades, como se escribieron, y las medias
+   y la nota, con un decimal, las mismas que en el cuaderno; las fechas son
+   fechas. La cabecera queda fija, el filtro va en la fila de los nombres y
+   se imprime apaisado.
+   En «Curso» salen varias hojas: «Resumen» (la nota de cada evaluación y la
+   final, con la regla elegida), una por evaluación y, con evaluación continua,
+   «Todo el curso», de donde sale la final. Las cuentas son las del cuaderno.
 2. «Por competencias»: la clase entera con el currículo de la comunidad del
    perfil. Se eligen la clase y la asignatura (solo las que tienen materia
    oficial) y sale una tabla con un alumno por fila, una columna por
@@ -419,9 +431,9 @@ Tiene TRES PESTAÑAS arriba:
    su texto y el decreto del que sale. Las notas salen de las rúbricas y dianas
    con criterios oficiales marcados, como en la Diana competencial (que tiene
    el detalle de cada alumno criterio a criterio), y no cambian la nota de
-   «Calificaciones». Se exporta a Excel. La clase necesita etapa y curso. Lleva
-   el mismo selector «1.ª · 2.ª · 3.ª · Curso»: la tabla y el Excel son de la
-   evaluación elegida; sin notas en ella lo dice y ofrece «Ver todo el curso».
+   «Calificaciones». Se exporta a Excel (.xlsx). La clase necesita etapa y
+   curso. Lleva el mismo selector «1.ª · 2.ª · 3.ª · Curso»: la tabla y el
+   Excel son de la evaluación elegida; sin notas en ella lo dice y ofrece «Ver todo el curso».
 3. «✨ Consulta IA»: el asistente pedagógico que SÍ VE LOS DATOS del docente
    (clases, medias, asistencia, evaluaciones, agenda). Ahí es donde se pregunta
    «¿cómo va Alumno 1?», «¿quién va justo en 2ºB?» o «proponme refuerzo». Se puede
@@ -462,7 +474,9 @@ Justificada (en el móvil, solo el icono); pulsar el nombre del alumno va
 cambiando el estado; volver a pulsar el botón del estado marcado lo quita (el alumno
 queda sin marcar). Hay botón de «Todos presentes» para marcar la clase entera de
 golpe. El porcentaje de asistencia cuenta el retraso y la falta justificada como
-asistencia. Se exporta a CSV.
+asistencia. En «Resumen», «Exportar a Excel» descarga un .xlsx con dos hojas:
+el resumen de cada alumno (días de cada estado y porcentaje) y un día por
+columna con la letra de su estado.
 
 [seating] DISTRIBUCIÓN DE AULA
 Grupos cooperativos por mesas. Arriba hay UNA SOLA BARRA con: el selector de
@@ -756,6 +770,9 @@ regla de la nota final elegida en «Curso» del cuaderno (evaluación continua o
 media de las evaluaciones) y lo dice en el documento; con la media de las
 evaluaciones enseña una columna por evaluación con su peso. Una rúbrica, una
 diana o una escala usada en dos trimestres tiene una columna en cada uno.
+«Datos en Excel» descarga los números del acta en un .xlsx (una hoja con el
+desglose, la nota y la calificación, y otras con las competencias clave y las
+específicas si el acta las enseña), con los mismos números que el documento.
 
 [selfassess] AUTOEVALUACIONES
 Lo que han respondido los alumnos desde el móvil en Actividades con móviles (en la versión web, próximamente). El
@@ -1713,7 +1730,7 @@ cierres de trimestre y los documentos.
 
 [audit] REGISTRO DE CAMBIOS
 Quién cambió qué y cuándo: notas, alumnos, asistencia, evaluaciones… Con filtros
-y buscador, y se exporta a CSV. Útil cuando dos docentes comparten trabajo o
+y buscador, y se descarga en Excel (.xlsx), con lo que se ve filtrado (arriba dice qué filtro tenía). Útil cuando dos docentes comparten trabajo o
 para justificar un cambio de nota.
 
 [profile] CONFIGURACIÓN
