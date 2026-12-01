@@ -10,8 +10,8 @@
  *   personaje salta a una piedra nueva) y «¡Orilla!» al acabar. Con las piedras justas, a la orilla; si no, al agua, y
  *   las piedras buenas se encienden una a una con su sílaba para volver a palmear.
  * - **Desde 3.º, «Palabras»**: 1,5 s de vista previa con el Turbo (la palabra vale doble y el personaje corre más), y
- *   la carrera, a ritmo fijo (`PASO`). La piedra `j` queda fijada cuando el personaje pisa la `j - 1` (la primera, al
- *   empezar la carrera): la marca se puede cambiar mientras no esté fijada. El personaje cae donde llega primero: en
+ *   la carrera, a ritmo fijo (`PASO`). La piedra `j` queda fijada cuando el personaje pisa la `j - 1` (la primera, cuando
+ *   salta desde la orilla): la marca se puede cambiar mientras no esté fijada. El personaje cae donde llega primero: en
  *   una marca que no es la tónica (el salto grande se queda corto) o en la tónica sin marcar (el salto no sale).
  * - Cada equipo va a su paso; gana quien llega antes a las orillas pedidas. La palabra que daría la última es siempre
  *   **gigante** (la misma regla para los dos). Al acabar el tiempo, gana quien tenga más; si empatan, hasta tres
@@ -278,6 +278,8 @@ export interface EquipoSalta {
   turbo: boolean;
   /** Piedras pisadas (en la carrera) o puestas (en «Contar sílabas»). */
   pisadas: number;
+  /** En la carrera, si el personaje ya ha saltado desde la orilla (fija la primera piedra). */
+  salida: boolean;
   /** Cuándo fue el último «¡Salta!». */
   ultimoSalto: number;
   /** Lo elegido: con tilde o sin ella, y la vocal. */
@@ -345,7 +347,7 @@ export interface OpcionesSalta {
 
 const equipoNuevo = (): EquipoSalta => ({
   orillas: 0, racha: 0, mejorRacha: 0, aciertos: 0, item: null, gigante: false, fase: 'espera', desde: 0, hasta: 0,
-  marca: null, turbo: false, pisadas: 0, ultimoSalto: 0, conTilde: null, vocal: null, motivo: null, dondeCae: null,
+  marca: null, turbo: false, pisadas: 0, salida: false, ultimoSalto: 0, conTilde: null, vocal: null, motivo: null, dondeCae: null,
   exito: null, dados: [], falladas: [],
 });
 
@@ -379,9 +381,14 @@ export const previaDe = (p: Pick<PartidaSalta, 'ritmo'>): number => Math.round(P
 /** Lo que dura un saltito con ese paso. */
 export const saltitoDe = (paso: number): number => Math.min(SALTITO, Math.round(paso * 0.6));
 
-/** Si la piedra está fijada (en la carrera, desde que el personaje pisa la de antes; la primera, al empezar). */
+/**
+ * Si la piedra está fijada: en la carrera, desde que el personaje pisa la de antes; la primera, desde que salta de la
+ * orilla (revisión del 1-12-2026: fijarla al empezar la carrera obligaba a marcar las llanas de dos sílabas, buena
+ * parte del banco de 3.º, en la vista previa, a la vez que se decide el Turbo).
+ */
 export function fijada(e: EquipoSalta, piedra: number): boolean {
-  return e.fase !== 'previa' && e.pisadas >= piedra;
+  if (e.fase === 'previa') return false;
+  return piedra === 0 ? e.salida || e.pisadas > 0 : e.pisadas >= piedra;
 }
 
 /** Si el equipo puede marcar esa piedra ahora. */
@@ -467,7 +474,7 @@ function siguientePalabra(p: PartidaSalta, i: IndiceEquipo, gigante?: boolean): 
   let q: PartidaSalta = esGigante ? { ...p, repartoG: r.reparto } : { ...p, reparto: r.reparto };
   q = conEquipo(q, i, {
     item: r.item, gigante: esGigante, fase: p.modo === 'contar' ? 'contar' : 'previa', desde: p.ahora, hasta: 0,
-    marca: null, turbo: false, pisadas: 0, ultimoSalto: p.ahora, conTilde: null, vocal: null, motivo: null,
+    marca: null, turbo: false, pisadas: 0, salida: false, ultimoSalto: p.ahora, conTilde: null, vocal: null, motivo: null,
     dondeCae: null, exito: null, dados: [...e.dados, r.item.id],
   });
   q = conEvento(q, i, 'nueva');
@@ -523,12 +530,13 @@ function avanzarEquipo(p: PartidaSalta, i: IndiceEquipo): PartidaSalta {
   if (!item) return p;
   switch (e.fase) {
     case 'previa':
-      if (t >= previaDe(p)) return avanzarEquipo(conEquipo(p, i, { fase: 'carrera', desde: e.desde + previaDe(p), pisadas: 0 }), i);
+      if (t >= previaDe(p)) return avanzarEquipo(conEquipo(p, i, { fase: 'carrera', desde: e.desde + previaDe(p), pisadas: 0, salida: false }), i);
       return p;
     case 'carrera': {
       const paso = pasoDe(p, e.turbo);
       const llegadas = Math.floor(t / paso);
       let q = p;
+      if (!e.salida && t >= paso - saltitoDe(paso)) { q = conEquipo(q, i, { salida: true }); e = q.equipos[i]; }
       while (e.pisadas < llegadas) {
         const j = e.pisadas;
         const cuando = e.desde + (j + 1) * paso;
@@ -567,9 +575,14 @@ function avanzarEquipo(p: PartidaSalta, i: IndiceEquipo): PartidaSalta {
   }
 }
 
-/** El desempate: todos a la vez, una gigante cada uno con el mismo molde. */
+/**
+ * El desempate: todos a la vez, una gigante cada uno con el mismo molde. Cada ronda empieza un reparto de gigantes
+ * nuevo (con los recientes de la partida): el de la partida empareja por cuántas gigantes ha tenido cada equipo, y un
+ * equipo que ha fallado la última orilla varias veces lleva más, así que los dos recibirían moldes distintos.
+ */
 function rondaDeDesempate(p: PartidaSalta, ronda: number): PartidaSalta {
-  let q: PartidaSalta = { ...p, fase: 'desempate', desempate: ronda };
+  const repartoG = nuevoReparto(p.repartoG.semilla, { vistos: p.repartoG.recientes, recientes: p.repartoG.maxRecientes });
+  let q: PartidaSalta = { ...p, fase: 'desempate', desempate: ronda, repartoG };
   for (const i of [0, 1] as const) {
     q = conEquipo(q, i, { turbo: false });
     q = siguientePalabra(q, i, true);

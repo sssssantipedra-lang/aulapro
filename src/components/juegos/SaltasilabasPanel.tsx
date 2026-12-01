@@ -110,6 +110,10 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
   /* ── Los eventos de este equipo: sonidos, temblor, chispas y salpicadura ── */
   const [fx, setFx] = useState<Efectos>({ n: 0, tiembla: 0, chispas: 0, salpica: null });
   const visto = useRef(0);
+  // El sonido de la salpicadura llega un poco después de caer: no suena si antes se pausa, se sale o se vuelve al inicio
+  const salpicadura = useRef(0);
+  useEffect(() => () => window.clearTimeout(salpicadura.current), []);
+  useEffect(() => { if (quieta) window.clearTimeout(salpicadura.current); }, [quieta]);
   useLayoutEffect(() => {
     // Una partida nueva empieza a contar desde sus propios eventos
     if (p.nEvento < visto.current) visto.current = 0;
@@ -123,7 +127,10 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
       switch (ev.tipo) {
         case 'pisada': case 'piedra': efecto('tambor'); break;
         case 'salto': efecto('pop'); break;
-        case 'cae': window.setTimeout(() => efecto('salpicadura'), e.motivo === 'muchas' ? 0 : 420); tiembla = ev.n; salpica = { n: ev.n, x: (e.dondeCae ?? -1) + (e.motivo === 'piedra' ? 0.75 : e.motivo === 'muchas' ? 0 : 0.5) }; break;
+        case 'cae':
+          window.clearTimeout(salpicadura.current);
+          salpicadura.current = window.setTimeout(() => efecto('salpicadura'), e.motivo === 'muchas' ? 0 : 420);
+          tiembla = ev.n; salpica = { n: ev.n, x: (e.dondeCae ?? -1) + (e.motivo === 'piedra' ? 0.75 : e.motivo === 'muchas' ? 0 : 0.5) }; break;
         case 'fallo': if (!nuevos.some(x => x.tipo === 'cae')) { efecto('fallo'); tiembla = ev.n; } break;
         case 'bien': efecto('acierto'); chispas = ev.n; break;
         case 'turbo': efecto('turbo'); break;

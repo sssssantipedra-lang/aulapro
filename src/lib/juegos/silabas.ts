@@ -137,10 +137,17 @@ export interface Analisis {
   hiatoTilde: boolean;
 }
 
+/** Si acaba en n o s detrás de otra consonante («bíceps», «robots»): para la tilde cuenta como consonante. */
+function grupoFinal(p: string): boolean {
+  const s = p.toLowerCase();
+  return s.length > 1 && (s.at(-1) === 'n' || s.at(-1) === 's') && !VOCALES.includes(s.at(-2) ?? '') && s.at(-2) !== 'y';
+}
+
 function finalDe(p: string): FinalPalabra {
   const c = p.toLowerCase().at(-1) ?? '';
   if (c === 'y') return 'y';
   if (VOCALES.includes(c)) return 'vocal';
+  if (grupoFinal(p)) return 'consonante';
   if (c === 'n') return 'n';
   if (c === 's') return 's';
   return 'consonante';
@@ -177,7 +184,8 @@ export function analizar(palabra: string): Analisis {
     }
   }
   return {
-    palabra, silabas, tonica, tipo: tipoDe(silabas.length, tonica), final, letraFinal: palabra.toLowerCase().at(-1) ?? '',
+    palabra, silabas, tonica, tipo: tipoDe(silabas.length, tonica), final,
+    letraFinal: palabra.toLowerCase().slice(grupoFinal(palabra) ? -2 : -1),
     tilde, vocalTilde, diptongo: diptongoEn.some(Boolean), diptongoTonica: diptongoEn[tonica], hiato, hiatoTilde,
   };
 }

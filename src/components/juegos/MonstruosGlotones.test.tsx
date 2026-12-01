@@ -112,6 +112,26 @@ describe('Monstruos glotones', () => {
     expect(screen.getByRole('dialog', { name: 'Pausa' })).toBeTruthy();
   });
 
+  it('en pausa no se mete ni se sirve, tampoco con el teclado', () => {
+    hastaLaPartida('3.º y 4.º de Primaria', /Plurales$/);
+    const rojo = panel('Equipo rojo');
+    const plato = () => within(rojo).getByRole('group', { name: 'Plato' }).querySelectorAll('.mo-en-plato').length;
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.getByRole('dialog', { name: 'Pausa' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'd' });
+    fireEvent.keyDown(window, { key: 'e' });
+    expect(plato()).toBe(0);
+    // Ni tocando una cosa de la despensa (con el teclado o el lector: Intro sobre el botón)
+    const cosa = rojo.querySelector('.mo-despensa .mo-cosa') as HTMLElement;
+    tocar(cosa);
+    fireEvent.click(cosa, { detail: 0 });
+    expect(plato()).toBe(0);
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.queryByRole('dialog', { name: 'Pausa' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'e' });
+    expect(plato()).toBe(1);
+  });
+
   it('«Toda la clase»: un solo panel grande', () => {
     hastaLaPartida('5.º y 6.º de Primaria', /Comparativos$/, 'Toda la clase');
     expect(screen.queryByRole('region', { name: 'Equipo azul' })).toBeNull();

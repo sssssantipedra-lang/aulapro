@@ -235,3 +235,8 @@
   .ss-nube, .ss-olas, .ss-marca, .ss-piedra, .ss-explica, .ss-gigante, .ss-muerte, .ss-salpica span { animation:none; }
   .ss-orilla.llegada, .ss-mini-pj { transition:none; }
 }
+/* «Toda la clase»: el repaso es de un solo grupo, sin la columna vacía del azul ni las marcas de equipo */
+.ss-fin-solo .rp-equipo.e1 { display:none; }
+.ss-fin-solo .rp-equipo.e0 { border-left-color:#64748b; }
+.ss-fin-solo .rp-equipo .eq-forma, .saltasilabas.ss-solo .rp-ampliado .eq-forma { display:none; }
+.saltasilabas.ss-solo .rp-ampliado { border-color:#64748b; }

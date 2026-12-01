@@ -90,6 +90,8 @@ describe('FinDePartida y Repaso', () => {
     expect(botones.every(b => b.disabled)).toBe(true);
     act(() => { vi.advanceTimersByTime(ESPERA_FIN + 10); });
     expect(botones.every(b => !b.disabled)).toBe(true);
+    // Pasada la espera, el foco va a «Jugar otra vez»
+    expect(document.activeElement).toBe(botones[0]);
     pulsar(botones[1]);
     expect(revancha).toHaveBeenCalledTimes(1);
   });
@@ -100,6 +102,13 @@ describe('FinDePartida y Repaso', () => {
     expect(screen.getByText('¡Ningún fallo! No hay nada que repasar.')).toBeTruthy();
     // Cara a cara, también arriba y girado
     expect(document.querySelector('.cu-fin-espejo.ambos')).toBeTruthy();
+  });
+
+  it('con la regla en otro idioma que el contenido, cada uno lleva su `lang`', () => {
+    const items = [[{ id: 'a', texto: 'boxes', regla: 'Acaban en x: +es.' }], []] as const;
+    con(<FinDePartida vista="columnas" ganador={[0]} nombres={['Rojos', 'Azules']} datos={[]} repaso={items} idiomaRepaso="en" idiomaReglaRepaso={null} onOtraVez={vi.fn()} onCambiarNivel={vi.fn()} />);
+    expect(screen.getByText('boxes').getAttribute('lang')).toMatch(/^en/);
+    expect(screen.getByText('Acaban en x: +es.').getAttribute('lang')).toBeNull();
   });
 
   it('tocar un ítem lo amplía; Escape lo cierra a él y no llega al juego', () => {

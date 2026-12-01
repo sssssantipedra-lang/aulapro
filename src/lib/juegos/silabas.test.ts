@@ -38,6 +38,8 @@ describe('analizar', () => {
     ['camión', 'aguda', true], ['reloj', 'aguda', false], ['estoy', 'aguda', false], ['examen', 'llana', false],
     ['árbol', 'llana', true], ['lápiz', 'llana', true], ['música', 'esdrujula', true], ['cómetelo', 'sobresdrujula', true],
     ['sol', 'monosilaba', false], ['fue', 'monosilaba', false], ['maíz', 'aguda', true], ['búho', 'llana', true],
+    // La s detrás de otra consonante cuenta como consonante: llana con tilde y aguda sin ella
+    ['bíceps', 'llana', true], ['cómics', 'llana', true], ['fórceps', 'llana', true], ['robots', 'aguda', false],
   ];
   it('la sílaba tónica, el tipo y la tilde', () => {
     for (const [p, tipo, tilde] of tipos) {
@@ -51,6 +53,7 @@ describe('analizar', () => {
     expect(conTonica(analizar('camiones'))).toBe('ca-MIO-nes');
     expect(conTonica(analizar('papel'))).toBe('pa-PEL');
     expect(conTonica(analizar('jersey'))).toBe('jer-SEY');
+    expect(conTonica(analizar('robots'))).toBe('ro-BOTS');
   });
   it('dónde va la tilde, y si hay diptongo o hiato', () => {
     const c = analizar('canción');
@@ -96,6 +99,9 @@ describe('las reglas', () => {
     expect(reglaDe(analizar('reloj')).texto).toContain('acabada en j: no lleva tilde');
     expect(reglaDe(analizar('ahí')).texto).toContain('se separa de la a');
     expect(reglaDe(analizar('día')).texto).toContain('se separa de la a');
+    expect(reglaDe(analizar('bíceps')).texto).toBe('Suena fuerte BÍ, la penúltima: es llana. Llana acabada en ps: lleva tilde.');
+    expect(reglaDe(analizar('cómics')).id).toBe('llana-cons');
+    expect(reglaDe(analizar('robots')).texto).toContain('Aguda acabada en ts: no lleva tilde.');
   });
 });
 

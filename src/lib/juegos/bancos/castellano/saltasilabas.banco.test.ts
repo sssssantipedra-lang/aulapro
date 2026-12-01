@@ -30,6 +30,12 @@ const PROHIBIDAS = new Set([
   'silaba', 'ultimo', 'publico', 'practico', 'circulo', 'calculo', 'titulo', 'liquido', 'fabrica', 'lagrima',
   'articulo', 'pacifico', 'dolar', 'continua', 'continuo', 'deseo', 'recreo', 'rodeo', 'sorteo', 'orbita', 'fabula',
   'sujeto', 'genero', 'opera', 'animo', 'limite', 'deposito', 'habito', 'critico', 'estudio', 'secretaria',
+  // Revisión del 1-12-2026, con un diccionario ortográfico (todas las tildes posibles, con las mismas sílabas):
+  // andén/anden, rocío/roció, diálogo/dialogó, triángulo/trianguló, libro/libró, tomate/tómate, baile/bailé…
+  'anden', 'rocio', 'dialogo', 'triangulo', 'ordenes', 'magnifico', 'musica', 'estomago', 'oxigeno', 'autentico',
+  'mascara', 'cascara', 'cubico', 'rustico', 'ovalo', 'solido', 'lampara', 'capsula', 'arboles', 'lapices',
+  'naufrago', 'musculo', 'angulo', 'japones', 'ademas', 'jamas', 'cartel', 'libro', 'tomate', 'amigo', 'correo',
+  'triunfo', 'aire', 'baile', 'peine', 'aceite', 'tilde', 'sustantivo', 'adjetivo', 'aparato',
 ]);
 
 describe('el banco de palabras de «Saltasílabas»', () => {

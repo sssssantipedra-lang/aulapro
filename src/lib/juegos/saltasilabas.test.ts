@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  BIEN, CAIDA, CIERRE, EXPLICA, PIENSA_TILDE, POR_SILABA, PREVIA, VUELO,
+  BIEN, CAIDA, CIERRE, EXPLICA, PIENSA_TILDE, POR_SILABA, PREVIA, SALTITO, VUELO,
   bancoSaltasilabas, dadosDePartida, duracionExplica, falladasDe, figuraDe, fijada, nuevaPartidaSalta, palabrasDePartida,
   pasoDe, pideVocal, puedeMarcar, reducirSalta, sanearPalabra, type AccionSalta, type ItemSalta, type PartidaSalta,
 } from './saltasilabas';
 import { sanearAjustes } from './ajustes';
+import { analizar } from './silabas';
 import { DEF_SALTASILABAS } from './saltasilabas';
 
 const FOTOGRAMA = 16;
@@ -97,6 +98,16 @@ describe('«Palabras»: marcar la sílaba fuerte antes de que llegue el personaj
     expect(p.equipos[0].orillas).toBe(0);
   });
 
+  it('una llana de dos sílabas se puede marcar ya empezada la carrera, antes de que salte de la orilla', () => {
+    let p = partida('p34', ['mesa']);
+    p = durante(p, PREVIA + 200);
+    expect(p.equipos[0].fase).toBe('carrera');
+    p = haz(p, { tipo: 'marcar', equipo: 0, piedra: 0 });
+    expect(p.equipos[0].marca).toBe(0);
+    p = durante(p, pasoDe(p, false) + VUELO);
+    expect(p.equipos[0].fase).toBe('tilde');
+  });
+
   it('con la marca antes de la tónica, el salto grande se queda corto en la marca', () => {
     let p = partida('p34', ['camión']);
     p = haz(p, { tipo: 'marcar', equipo: 0, piedra: 0 });
@@ -106,11 +117,16 @@ describe('«Palabras»: marcar la sílaba fuerte antes de que llegue el personaj
     expect(p.equipos[0].dondeCae).toBe(0);
   });
 
-  it('la piedra queda fijada cuando el personaje pisa la de antes (la primera, al empezar la carrera)', () => {
+  it('la piedra queda fijada cuando el personaje pisa la de antes (la primera, cuando salta desde la orilla)', () => {
     let p = partida('p34', ['chocolate']);
     expect(puedeMarcar(p.equipos[0], 0)).toBe(true);
     p = durante(p, PREVIA + 10);
     expect(p.equipos[0].fase).toBe('carrera');
+    // Aún en la orilla: la primera se puede marcar
+    expect(fijada(p.equipos[0], 0)).toBe(false);
+    expect(puedeMarcar(p.equipos[0], 0)).toBe(true);
+    p = durante(p, pasoDe(p, false) - SALTITO);
+    expect(p.equipos[0].salida).toBe(true);
     expect(fijada(p.equipos[0], 0)).toBe(true);
     expect(puedeMarcar(p.equipos[0], 0)).toBe(false);
     expect(puedeMarcar(p.equipos[0], 1)).toBe(true);
@@ -233,7 +249,7 @@ describe('las orillas, la gigante, el tiempo y el desempate', () => {
     q = haz(q, { tipo: 'marcar', equipo: i, piedra: e.item!.tonica });
     q = durante(q, PREVIA + (e.item!.tonica + 1) * pasoDe(q, false) + VUELO + 5);
     q = haz(q, { tipo: 'tilde', equipo: i, con: e.item!.tilde });
-    if (q.equipos[i].fase === 'vocal') q = haz(q, { tipo: 'vocal', equipo: i, indice: 0 });
+    if (q.equipos[i].fase === 'vocal') q = haz(q, { tipo: 'vocal', equipo: i, indice: analizar(e.item!.palabra).vocalTilde });
     return q;
   }
 
@@ -279,6 +295,35 @@ describe('las orillas, la gigante, el tiempo y el desempate', () => {
     q = hasta(q, 60_000);
     expect(q.fase).toBe('cierre');
     expect(q.ganador).toEqual([1]);
+  });
+
+  it('la muerte súbita da el mismo molde a los dos aunque uno haya tenido más gigantes', () => {
+    // En 5.º y 6.º las gigantes tienen moldes distintos (sobresdrújulas con diptongo o sin él, esdrújulas con diptongo)
+    const { items, gigantes } = palabrasDePartida('p56', 'palabras');
+    expect(new Set(gigantes.map(x => x.firma)).size).toBeGreaterThan(1);
+    for (let s = 1; s < 25; s++) {
+      let p = nuevaPartidaSalta({ tramo: 'p56', items, gigantes, semilla: s, objetivo: 2, minutos: 3, turbo: false });
+      // El rojo llega a la última orilla y falla tres gigantes (saltándolas); el azul acierta una normal y nada más
+      p = acierta(p, 0);
+      p = durante(p, BIEN + 10);
+      p = acierta(haz(p, { tipo: 'pasar', equipo: 1 }), 1);
+      expect(p.equipos.map(e => e.orillas)).toEqual([1, 1]);
+      for (let k = 0; k < 3; k++) {
+        expect(p.equipos[0].gigante).toBe(true);
+        p = haz(p, { tipo: 'pasar', equipo: 0 });
+      }
+      expect(p.repartoG.dados[0].length).toBeGreaterThan(p.repartoG.dados[1].length);
+      p = hasta(p, 180_000);
+      expect(p.fase).toBe('desempate');
+      for (let r = 0; r < 3 && p.fase === 'desempate'; r++) {
+        const [a, b] = [p.equipos[0].item!, p.equipos[1].item!];
+        expect(a.gigante && b.gigante).toBe(true);
+        expect(a.firma, `semilla ${s}, ronda ${r + 1}`).toBe(b.firma);
+        expect(a.id).not.toBe(b.id);
+        p = haz(p, { tipo: 'marcar', equipo: 0, piedra: a.silabas.length - 1 }, { tipo: 'marcar', equipo: 1, piedra: b.silabas.length - 1 });
+        p = durante(p, 15_000);
+      }
+    }
   });
 
   it('tres desempates sin ganador: empate', () => {

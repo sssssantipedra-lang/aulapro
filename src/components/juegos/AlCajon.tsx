@@ -461,7 +461,7 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
           {partida.ronda === 4 ? t('Relámpago') : t('Ronda {n} de {m}', { n: partida.ronda, m: 3 })}
         </span>
         <span className={`cj-tiempo${turbo ? ' jg-oro' : ''}`} aria-label={t('Quedan {s} segundos', { s: quedan })}>
-          {turbo ? `⚡ ${reloj(restante(partida))}` : reloj(partida.fase === 'cayendo' ? restante(partida) : partida.ronda === 4 ? 30_000 : partida.duracion)}
+          {turbo ? `⚡ ${reloj(restante(partida))}` : reloj(partida.fase === 'cayendo' || partida.fase === 'entre' ? restante(partida) : partida.ronda === 4 ? 30_000 : partida.duracion)}
         </span>
       </span>
       {!partida.solo && <span className="cj-marcador e1" aria-label={t('{nombre}: {n} puntos', { nombre: nombreDe(1), n: partida.equipos[1].puntos })}><MarcaEquipo equipo={1} />{partida.equipos[1].puntos}</span>}

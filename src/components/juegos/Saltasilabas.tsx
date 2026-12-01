@@ -107,7 +107,7 @@ function FinSolo({ partida, personaje, record, barra, reducir, repaso, onOtraVez
   const e = partida.equipos[0];
   const nuevo = !!record && record.ahora > record.antes && record.ahora > 0;
   return (
-    <div className="cu-fin fp ss-fin" role="status">
+    <div className="cu-fin fp ss-fin ss-fin-solo" role="status">
       <div className="cu-barra-fija">{barra}</div>
       <div className={`cu-fin-caja fp-caja ambos con-repaso${listo ? '' : ' espera'}`}>
         <span className="cu-trofeo" aria-hidden="true">{nuevo ? '🏆' : '⭐'}</span>
@@ -421,7 +421,7 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
   return (
     <div
       ref={rootRef}
-      className={`cuerda saltasilabas juego-abierto${reducirMov ? ' quieta' : ''}${ajustes.dislexia ? ' dislexia' : ''}`}
+      className={`cuerda saltasilabas juego-abierto${reducirMov ? ' quieta' : ''}${ajustes.dislexia ? ' dislexia' : ''}${partida?.solo ? ' ss-solo' : ''}`}
       role="dialog" aria-modal="true" aria-label={t('Saltasílabas')}
       data-vista={vista} data-fase={fase}
       onContextMenu={e => e.preventDefault()}
