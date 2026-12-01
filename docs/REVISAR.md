@@ -174,3 +174,35 @@ Pendiente:
 - Caché de los instaladores y versión en `/descargar`: solo importa si se vuelve a las apps nativas (`docs/WEB.md`).
 
 - [ ] (4-11-2026) Volver a sacar la captura de la portada `web/sitio/assets/portada/rubrica.webp`: aún enseña el bloque «Evaluar trabajo con IA», apagado desde el 3-11-2026. Se hace con `scripts/web/capturar-portada.mjs`. La captura de la sección de IA (`assets/app/rubrica.webp`) ya se recortó sin ese bloque.
+
+
+## 8. Juegos para la clase (tanda 1, 1-12-2026)
+
+Cinco juegos en Recursos › «Juegos para la clase» y en el botón del mando de Pizarra y herramientas: «Tirar de la cuerda» y «La recta numérica» (matemáticas), «Saltasílabas» (castellano), «Monstruos glotones» (inglés) y «¡Al cajón!» (ciencias). Detalle de cada uno en `docs/JUEGOS.md`; el plan de los diez y lo que decide el dueño, en `docs/JUEGOS_DISENO.md`, apartado 13. Las pruebas comprueban la forma de los bancos (separación, tipo y tilde contra las reglas, cada tarjeta en su caja, notas de 15 palabras o menos, dibujos que existen, que los dos equipos reciban lo mismo sin repetir); **lo normativo solo lo puede dar por bueno una persona**, y ningún banco se ha enseñado aún a un docente del área.
+
+**Lo que tiene que revisar un docente de cada área** (apartado 13.2), antes de dar cada juego por bueno:
+
+- **Lengua castellana, un maestro o una maestra (Saltasílabas).** El banco de `src/lib/juegos/bancos/castellano/palabras.ts`: 150 dibujos de 1.º y 2.º (si las «sencillas» lo son de verdad: sin trabadas ni vocales juntas), 303 palabras de 3.º y 4.º (27 trampas, como examen, joven u orden, y 30 gigantes) y 271 de 5.º y 6.º (hiatos, diptongos con tilde, monosílabos y 36 gigantes). Sobre todo, que ninguna palabra escrita sin tilde sea otra palabra correcta (las piedras salen sin tildes): se quitaron 40 con un diccionario ortográfico el 1-12-2026, pero un diccionario no conoce todos los verbos. Y las reglas de una línea que salen tras un fallo. También el ritmo con alumnado real (900 y 800 ms por piedra, 1,5 s de vista previa, 5 s para la tilde).
+- **Inglés, un docente (Monstruos glotones).** El banco de `src/lib/juegos/bancos/ingles/` (851 cosas en 19 menús, inglés británico): las trampas (fish y sheep como plurales iguales, news y advice incontables, hour, uniform, one-way, X-ray con a / an), el adjetivo con preposición de 1.º y 2.º de ESO (rehecho en nivel A2), los verbos que admiten -ing y to cambiando el significado (stop, remember, forget, try), MAKE, DO o TAKE y SAY o TELL, la pronunciación de -ed (que solo sale con voz inglesa en el navegador) y las reglas y notas en castellano y en catalán. Y si en 1.º y 2.º, sin voz, el sonido inicial se puede jugar sabiendo solo las palabras que se enseñan en clase.
+- **Ciencias, un docente (¡Al cajón!).** El banco de `src/lib/juegos/bancos/ciencias/` (384 ejemplares en 20 colecciones, en castellano): la caja de cada tarjeta en cada criterio, las doradas y sus notas (el murciélago, el pingüino, la miel…), lo que se dejó fuera por discutible (el tiburón en «¿Cómo nace?», la salamandra común, el tomate, la leche como mezcla, la boca como aparato, los contrafuertes) y las tarjetas de ESO (seis palabras como mucho). Y el ritmo de 1.º y 2.º (una tarjeta cada 3,5 s, tres en el aire), el que más puede cambiar. La versión en valenciano (`va`) está preparada y vacía.
+- **Matemáticas, un maestro y un profesor (cuerda y recta).** Los rangos de cada tramo de las dos (`docs/PIZARRA.md`, «Tirar de la cuerda», y `docs/JUEGOS.md`, «La recta numérica»).
+- **Valenciano, un docente.** Aún no hay juego de valenciano, pero el diccionario de dibujos (`src/lib/juegos/dibujos.ts`) tiene cinco palabras marcadas como dudosas (mussol, llimó, catxerulo, peluix, corda) que no se usan hasta que alguien las revise contra el DNV.
+- **Un hablante de catalán y uno de inglés**: los textos de las pantallas de los cinco juegos (`src/i18n/tanda/juegos*.ts`).
+
+**Lo que tiene que decidir o confirmar el dueño:**
+
+1. Las decisiones de partida del apartado 13 de `docs/JUEGOS_DISENO.md`, tomadas así hasta que diga otra cosa: cada juego sale con los tramos que tienen banco (Saltasílabas, sin ESO: en la galería los tramos de ESO salen tachados y en los ajustes, «Próximamente en este tramo»); inglés británico; Ciencias en castellano; el Turbo fallado de Saltasílabas da 0 en Primaria (restará una orilla en ESO, cuando llegue) y el Desafío de «¡Al cajón!» está encendido desde 3.º y se puede apagar.
+2. Saltasílabas cambia una regla de la especificación (apartado 3): la primera piedra queda fijada cuando el personaje salta desde la orilla, no al empezar la carrera, para que una llana de dos sílabas se pueda marcar sin prisas. Si se prefiere la regla de antes, se deshace en `fijada` de `src/lib/juegos/saltasilabas.ts`.
+3. «¡Al cajón!»: si la ronda acaba con la tarjeta del Desafío en el aire, solo cuenta para quien la mandó si el rival la había cogido con el dedo; si caía sin tocar, para nadie. Y una tarjeta sujeta con el dedo sigue cayendo a los 2,5 s.
+4. «Monstruos glotones»: cuatro menús por tramo de ESO (la especificación decía tres), el antojo no se lee solo con dos equipos (se pisarían las voces) y cada intrusa resta 1 (la especificación propone −2 si en clase compensa meterlo todo). Con un jugador automático el marcador se abre mucho (de 92 a 144 puntos): mirarlo en una clase de verdad antes de tocar los puntos.
+5. El pistolero de la tercera hoja de personajes sigue fuera (lleva un arma de fuego): confirmar.
+6. Las mejoras de matemáticas 4 a 11 del apartado 11 no se han hecho; la 4 (puntos por precisión en la recta) y la 7 («Último tirón» en la cuerda) cambian reglas y necesitan su visto bueno.
+7. Los dibujos: cada juego tiene su tabla de huecos de imagen en `docs/JUEGOS.md` (portada, fondos, trofeo…). Sin ellos se pinta la versión de código.
+
+**Lo que el dueño debería probar en una clase o con sus dispositivos** (todo se ha jugado entero con dos dedos a la vez simulados en Chromium, en 1920 x 1080, 1024 x 768 y 390 x 844 cara a cara, pero nunca con dedos reales):
+
+- Una partida de cada juego en la pantalla digital del aula con dos alumnos tocando a la vez, y en una tableta y un móvil cara a cara.
+- Safari en el iPad y el iPhone: los juegos usan unidades de contenedor (`cqh`, `cqw`), de Safari 16 en adelante, y el sonido con el interruptor de silencio.
+- Una voz inglesa real en el navegador para el menú de -ed de «Monstruos glotones» y la lectura en voz alta de los cinco.
+- En el móvil cara a cara: la letra del plato de «Monstruos glotones» en ESO (palabras largas a unos 11 a 13 px) y el personaje de Saltasílabas, que queda pequeño. Con «reducir movimiento», la caída al agua de Saltasílabas apenas se ve.
+- En Windows 10, algunos emojis de «¡Al cajón!» (🪲, 🪳) pueden salir en blanco y negro.

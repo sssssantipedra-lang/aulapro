@@ -836,8 +836,8 @@ export function MonstruosGlotones({ onClose, clase }: { onClose: () => void; cla
     const cat = menu && mejor ? categoriaDe(menu, mejor.cat) : undefined;
     return (
       <span className="mo-datos">
-        <b>{t('{nombre}: {n} puntos', { nombre: nombreDe(i), n: e.puntos })}</b>
-        <span>{e.perfectos === 1 ? t('1 plato perfecto') : t('{n} platos perfectos', { n: e.perfectos })}</span>
+        {/* Puntos y platos en una línea: con tres por equipo, el final no cabía en 1920 x 1080 sin desplazar */}
+        <span><b>{t('{nombre}: {n} puntos', { nombre: nombreDe(i), n: e.puntos })}</b> · {e.perfectos === 1 ? t('1 plato perfecto') : t('{n} platos perfectos', { n: e.perfectos })}</span>
         {cat && menu && <span className="mo-mejor">{t('Lo que mejor se os da:')} <b>{t(menu.nombre)}</b> <b className="jg-contenido" lang={EN}>({cat.cartel})</b></span>}
       </span>
     );

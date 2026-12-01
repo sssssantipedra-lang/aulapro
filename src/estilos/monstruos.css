@@ -271,6 +271,8 @@
 
 /* El final */
 .mo-trofeo-img { height:clamp(60px, 16vh, 200px); object-fit:contain; }
+/* En horizontal, personajes algo más pequeños: el final lleva dos líneas por equipo y el «Repaso» */
+@media (min-width: 900px) and (orientation: landscape) { .monstruos .fp-caja.con-repaso .fp-personajes { --fp-pj:clamp(64px, 13vh, 170px); } }
 .mo-datos { display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; }
 .mo-mejor { max-width:100%; overflow-wrap:anywhere; }
 .mo-rp { display:inline-flex; align-items:center; gap:.4em; flex-wrap:wrap; }
