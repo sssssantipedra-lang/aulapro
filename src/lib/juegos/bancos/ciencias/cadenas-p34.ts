@@ -18,8 +18,8 @@ export const CADENAS_P34 = cadenasDe('p34', [
     ],
     uniones: [
       ['Del huevo sale un renacuajo que respira por branquias', 'De l’ou ix un cullerot que respira per brànquies'],
-      ['Al renacuajo le crecen primero las patas', 'Al cullerot li creixen primer les potes'],
-      ['Pierde la cola, le salen pulmones y sale del agua', 'Perd la cua, li ixen pulmons i ix de l’aigua'],
+      ['Al renacuajo le salen primero las patas de atrás y luego las de delante', 'Al cullerot li ixen primer les potes de darrere i després les de davant'],
+      ['Le crecen los pulmones, pierde la cola y sale del agua', 'Li creixen els pulmons, perd la cua i ix de l’aigua'],
     ],
     pistas: [
       ['Del huevo sale una larva con cola que nada', 'De l’ou ix una larva amb cua que nada'],
@@ -118,7 +118,7 @@ export const CADENAS_P34 = cadenasDe('p34', [
       ['Después la parte iluminada se va haciendo pequeña', 'Després la part il·luminada es va fent xicoteta'],
     ],
     pistas: [
-      ['Ahora se ve iluminada una mitad que irá creciendo', 'Ara es veu il·luminada una mitat que anirà creixent'],
+      ['Ahora se ve iluminada una mitad que irá creciendo', 'Ara es veu il·luminada una meitat que anirà creixent'],
       ['La parte iluminada sigue creciendo hasta el círculo entero', 'La part il·luminada continua creixent fins al cercle sencer'],
       ['Ahora la parte iluminada empieza a menguar', 'Ara la part il·luminada comença a minvar'],
     ],
@@ -277,7 +277,7 @@ export const CADENAS_P34 = cadenasDe('p34', [
     pregunta: ['¿En qué orden van las edades de la historia?', 'En quin orde van les edats de la història?'],
     pasos: [
       ['Prehistoria', 'Prehistòria', 'his-prehistoria'],
-      ['Edad Antigua', 'Edat Antiga', 'his-romano'],
+      ['Edad Antigua', 'Edat Antiga', 'his-romano', -3000],
       ['Edad Media', 'Edat Mitjana', 'his-castillo', 476],
       ['Edad Moderna', 'Edat Moderna', 'his-carabela', 1492],
       ['Edad Contemporánea', 'Edat Contemporània', 'his-locomotora', 1789],
@@ -289,7 +289,7 @@ export const CADENAS_P34 = cadenasDe('p34', [
       ['La Revolución francesa de 1789 abre la Edad Contemporánea', 'La Revolució francesa de 1789 obri l’Edat Contemporània'],
     ],
     pistas: [
-      ['Se inventa la escritura: llega la época de griegos y romanos', 'S’inventa l’escriptura: arriba l’època de grecs i romans'],
+      ['Se inventa la escritura: llega la época de Egipto, Grecia y Roma', 'S’inventa l’escriptura: arriba l’època d’Egipte, Grècia i Roma'],
       ['Cae Roma y llega la época de castillos y caballeros', 'Cau Roma i arriba l’època de castells i cavallers'],
       ['Unos barcos llegan a América', 'Uns vaixells arriben a Amèrica'],
       ['Llegan las máquinas, las fábricas y el tren', 'Arriben les màquines, les fàbriques i el tren'],
@@ -300,10 +300,10 @@ export const CADENAS_P34 = cadenasDe('p34', [
     pregunta: ['¿Cómo ha cambiado la forma de comunicarnos?', 'Com ha canviat la manera de comunicar-nos?'],
     pasos: [
       ['Pinturas en las cuevas', 'Pintures a les coves', 'nat-cueva'],
-      ['Primera escritura', 'Primera escriptura', 'his-pergamino'],
+      ['Primera escritura', 'Primera escriptura', 'his-pergamino', -3000],
       ['Imprenta', 'Impremta', 'his-imprenta', 1450],
       ['Teléfono', 'Telèfon', 'idi-telefono', 1876],
-      ['Internet', 'Internet', 'tec-ordenador'],
+      ['Internet', 'Internet', 'tec-ordenador', 1990],
     ],
     uniones: [
       ['Después de pintar en las cuevas, se inventa la escritura', 'Després de pintar a les coves, s’inventa l’escriptura'],

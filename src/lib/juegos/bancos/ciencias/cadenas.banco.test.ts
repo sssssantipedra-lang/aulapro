@@ -11,6 +11,7 @@ import { CADENAS, TODAS_LAS_CADENAS, cadenaEn, tieneLenguaCadena, tramoPublicabl
 import type { CadenaBanco, TextoDoble } from './cadenasTipos';
 import { pareceCastellanoDomino, textosDeCadena } from './cadenasSinCastellano';
 import { esCatalogoDomino, esDibujoSvg } from '../../dominoDibujos';
+import { maxCadenas } from '../../domino';
 
 const ILUS = path.resolve(__dirname, '../../../../../public/ilustraciones');
 const palabras = (s: string) => s.trim().split(/\s+/).length;
@@ -65,6 +66,31 @@ describe('el banco de «Efecto dominó»', () => {
         expect(c.ciclo, `${f} ${c.id}`).toBe(cs[0].ciclo);
         expect(c.tramo, `${f} ${c.id}`).toBe(cs[0].tramo);
       }
+    }
+  });
+
+  it('dos cadenas de la misma familia no comparten más de una ficha: mirar la mesa del otro no da la cadena', () => {
+    const familias = new Map<string, CadenaBanco[]>();
+    for (const c of TODAS_LAS_CADENAS) familias.set(c.familia, [...(familias.get(c.familia) ?? []), c]);
+    for (const cs of familias.values()) {
+      for (let a = 0; a < cs.length; a++) {
+        for (let b = a + 1; b < cs.length; b++) {
+          for (const k of [0, 1]) {
+            const pa = new Set(cs[a].pasos.map(p => p.texto[k].toLowerCase()));
+            const comunes = cs[b].pasos.filter(p => pa.has(p.texto[k].toLowerCase())).map(p => p.texto[k]);
+            expect(comunes.length, `${cs[a].id} y ${cs[b].id}: ${comunes.join(', ')}`).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    }
+  });
+
+  it('cada tema de cada tramo llena una partida de 3 cadenas sin repetir ninguna, y la mezcla, una de 6', () => {
+    for (const t of TRAMOS) {
+      const pool = (tema?: string) => CADENAS[t.id].filter(c => !tema || c.tema === tema).map(c => cadenaEn(c, 'es'));
+      expect(maxCadenas(pool('natural'), t.id), `${t.id} natural`).toBeGreaterThanOrEqual(3);
+      expect(maxCadenas(pool('social'), t.id), `${t.id} social`).toBeGreaterThanOrEqual(3);
+      expect(maxCadenas(pool(), t.id), `${t.id} mezcla`).toBeGreaterThanOrEqual(6);
     }
   });
 
@@ -180,6 +206,15 @@ describe('el banco de «Efecto dominó» en valenciano', () => {
       }
     }
     expect(malas).toEqual([]);
+  });
+
+  it('palabras mal escritas que ya se colaron una vez: «estreles» (es «estrelles»)', () => {
+    const prohibidas = [/\bestreles\b/i];
+    const textos = [
+      ...TODAS_LAS_CADENAS.flatMap(c => textosDeCadena(cadenaEn(c, 'va'))),
+      ...['juegosDomino.ts', 'juegosAvion.ts'].map(f => fs.readFileSync(path.resolve(__dirname, '../../../../i18n/tanda', f), 'utf8')),
+    ];
+    for (const t of textos) for (const p of prohibidas) expect(t, t.slice(0, 80)).not.toMatch(p);
   });
 
   it('el valenciano no es el castellano copiado: en cada cadena cambian la pregunta y la mayoría de frases', () => {

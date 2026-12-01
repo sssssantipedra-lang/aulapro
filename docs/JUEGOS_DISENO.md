@@ -1247,9 +1247,9 @@ Criterio: primero lo que más va a gustar en Primaria y lo que menos contenido e
 3. **Saltasílabas** (castellano), de 1.º a 6.º de Primaria. El código calcula casi todo (`silabas.ts`); el banco son listas de palabras. Las frases de ESO, en la tanda 3. **Hecho el 30-11-2026**, con 1.º a 6.º de Primaria: `docs/JUEGOS.md`, «Saltasílabas».
 
 **Tanda 2: tres juegos de construir o de competir**
-4. **Efecto dominó** (ciencias). Reutiliza `useArrastre` y los ejemplares de la tanda 1; el banco de cadenas es pequeño (12 por tramo para publicar). **Hecho el 1-12-2026**, con los cinco tramos, en castellano y en valenciano (69 cadenas): `docs/JUEGOS.md`, «Efecto dominó».
+4. **Efecto dominó** (ciencias). Reutiliza `useArrastre` y los ejemplares de la tanda 1; el banco de cadenas es pequeño (12 por tramo para publicar). **Hecho el 1-12-2026**, con los cinco tramos, en castellano y en valenciano (83 cadenas tras la revisión del mismo día): `docs/JUEGOS.md`, «Efecto dominó».
 5. **Encaixa!** (valenciano), de 1.º a 4.º de Primaria (artículos, contracciones y dígrafs, generados por reglas desde `dibujos.ts` y `noms.ts`). Los pronombres, en la tanda 3. Es el más delicado de multitoque: conviene probarlo en una pantalla digital real antes de seguir. **Hecho el 1-12-2026**, con 1.º a 4.º de Primaria: `docs/JUEGOS.md`, «Encaixa!».
-6. **El avión de las frases** (inglés), de 1.º a 6.º de Primaria (1.º y 2.º por plantillas). **Hecho el 1-12-2026**, con 1.º a 6.º de Primaria (417 frases: 216 por plantillas y 201 escritas a mano): `docs/JUEGOS.md`, «El avión de las frases».
+6. **El avión de las frases** (inglés), de 1.º a 6.º de Primaria (1.º y 2.º por plantillas). **Hecho el 1-12-2026**, con 1.º a 6.º de Primaria (416 frases: 215 por plantillas y 201 escritas a mano): `docs/JUEGOS.md`, «El avión de las frases».
 
 **Tanda 3: los dos juegos de bancos grandes y el ESO que falta**
 7. **El tren de las frases** (castellano), Primaria primero y ESO después (lo más caro de revisar).

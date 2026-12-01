@@ -12,6 +12,9 @@
  * - **Nada se queda colgado** (revisión del 1-12-2026): si lo que se arrastra desaparece a medio arrastre (se acaba la
  *   ronda), al soltar el dedo se termina como cancelado; y si `activo` pasa a falso (la pausa, el final), todo lo
  *   que se estaba arrastrando se suelta cancelado en ese momento.
+ * - **Las asas de cada cosa son siempre las mismas** (revisión del 1-12-2026): `asas(dato, clave)` devuelve el mismo
+ *   objeto para la misma clave mientras el juego esté montado (el dato, el último que se le pasó), así que una pieza
+ *   con `memo` no se vuelve a pintar en cada fotograma solo porque sus manejadores sean otros.
  * Con el teclado no se arrastra: cada juego tiene sus teclas (apartado 2.4).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as PointerEventReact, type RefObject } from 'react';
@@ -123,8 +126,12 @@ export function useArrastre<T>(op: OpcionesArrastre<T>): { asas: (dato: T, clave
     };
   }, [terminar]);
 
-  const asas = useCallback((dato: T, clave: string = String(dato)): AsasArrastre => ({
+  /** Los manejadores de una clave; el dato se lee al ocurrir el evento (el último que se pasó a `asas`). */
+  const datos = useRef(new Map<string, T>());
+  const crear = useCallback((clave: string): AsasArrastre => ({
     onPointerDown: e => {
+      if (!datos.current.has(clave)) return;
+      const dato = datos.current.get(clave) as T;
       if (opRef.current.activo === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
       if ([...activos.current.values()].some(a => a.clave === clave)) return;
       const p = punto(e.clientX, e.clientY);
@@ -152,6 +159,16 @@ export function useArrastre<T>(op: OpcionesArrastre<T>): { asas: (dato: T, clave
     onPointerCancel: e => { if (activos.current.get(e.pointerId)?.clave === clave) terminar(e.pointerId, true); },
     onLostPointerCapture: e => { if (activos.current.get(e.pointerId)?.clave === clave) terminar(e.pointerId, false); },
   }), [punto, terminar, vaciar]);
+
+  const cache = useRef<{ de: typeof crear | null; asas: Map<string, AsasArrastre> }>({ de: null, asas: new Map() });
+  const asas = useCallback((dato: T, clave: string = String(dato)): AsasArrastre => {
+    datos.current.set(clave, dato);
+    const c = cache.current;
+    if (c.de !== crear) { c.de = crear; c.asas = new Map(); }
+    let h = c.asas.get(clave);
+    if (!h) { h = crear(clave); c.asas.set(clave, h); }
+    return h;
+  }, [crear]);
 
   const arrastrando = useCallback((clave: string) => cogidas.has(clave), [cogidas]);
   return { asas, arrastrando };

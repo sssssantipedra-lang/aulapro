@@ -17,6 +17,8 @@ const F = (foco: string, id: string, frase: string, trampas: readonly TrampaCort
 const Q = (dibujos?: Billete['dibujos']): Billete => ({ marca: '?', ...(dibujos ? { dibujos } : {}) });
 const A = (dibujos?: Billete['dibujos']): Billete => ({ marca: '.', ...(dibujos ? { dibujos } : {}) });
 const adj = (a: string, n: string, ej: string) => ({ patron: { regla: 'adj-antes', claves: [a, n], ej } });
+/** «a book»: el dibujo de un solo libro (el de «esc-libro» es una pila, y con «there is» diría lo contrario). */
+const LIBRO = 'cue-libro-magico';
 
 /* ── have got y has got ── */
 
@@ -36,13 +38,14 @@ const HAVE: FraseAvion[] = [
   F('have', 'i-computer', "s:I | v:haven't got | o:a computer", [["hasn't", 'have-got', "haven't"]], A()),
   F('have', 'she-brother', "s:she | v:hasn't got | o:a brother", [["haven't", 'has-got', "hasn't"]], A()),
   F('have', 'he-eyes', 's:he | v:has got | o:blue eyes', [['have', 'has-got', 'has'], ['eye', 'plural-s', 'eyes', 'blue eyes']], A([{ id: 'cue-ojo', n: 2 }]), adj('blue', 'eyes', 'blue eyes')),
-  F('have', 'dog-tail', 's:my dog | v:has got | o:a long tail', [['have', 'has-got', 'has'], ['tails', 'singular', 'tail', 'a long tail']], A([{ id: 'ani-perro' }]), adj('long', 'tail', 'a long tail')),
+  // Lo que dice la frase se ve en el dibujo: las orejas grandes del perro y la cola larga del gato
+  F('have', 'dog-ears', 's:my dog | v:has got | o:big ears', [['have', 'has-got', 'has'], ['ear', 'plural-s', 'ears', 'big ears']], A([{ id: 'ani-perro' }]), adj('big', 'ears', 'big ears')),
   F('have', 'we-pet', "s:we | v:haven't got | o:a pet", [["hasn't", 'have-got', "haven't"]], A()),
   F('have', 'have-they-garden', 'v:have | s:they | v:got | o:a garden', [['has', 'have-got', 'have']], Q(),
     { patron: { regla: 'pregunta-has', claves: ['have', 'they'], ej: 'Have they got a garden?' } }),
-  F('have', 'cat-eyes', 's:the cat | v:has got | o:green eyes', [['have', 'has-got', 'has'], ['eye', 'plural-s', 'eyes', 'green eyes']], A([{ id: 'ani-gato' }]), adj('green', 'eyes', 'green eyes')),
+  F('have', 'cat-tail', 's:the cat | v:has got | o:a long tail', [['have', 'has-got', 'has'], ['tails', 'singular', 'tail', 'a long tail']], A([{ id: 'ani-gato' }]), adj('long', 'tail', 'a long tail')),
   F('have', 'i-new-bike', 's:I | v:have got | o:a new bike', [['has', 'have-got', 'have'], ['an', 'a-consonante', 'a', 'a new bike']], A([{ id: 'tra-bicicleta' }]), adj('new', 'bike', 'a new bike')),
-  F('have', 'has-it-wings', 'v:has | s:it | v:got | o:wings', [['have', 'has-got', 'has'], ['wing', 'plural-s', 'wings', 'two wings']], Q([{ id: 'ani-pajaro' }]),
+  F('have', 'has-it-wings', 'v:has | s:it | v:got | o:wings', [['have', 'has-got', 'has'], ['wing', 'plural-s', 'wings', 'has it got wings']], Q([{ id: 'ani-pajaro' }]),
     { patron: { regla: 'pregunta-has', claves: ['has', 'it'], ej: 'Has it got wings?' } }),
   F('have', 'we-garden', 's:we | v:have got | o:a small garden', [['has', 'have-got', 'have']], A(), adj('small', 'garden', 'a small garden')),
   F('have', 'he-hasnt-car', "s:he | v:hasn't got | o:a car", [["haven't", 'has-got', "hasn't"], ['cars', 'singular', 'car', 'a car']], A()),
@@ -59,7 +62,7 @@ const CAN: FraseAvion[] = [
   F('can', 'fish-trees', "s:fish | v:can't climb | o:trees", [['climbing', 'can-base', 'climb', "can't climb"]], A([{ id: 'ani-pez' }, { id: 'nat-arbol' }])),
   F('can', 'he-guitar', 'v:can | s:he | v:play | o:the guitar', [['plays', 'can-base', 'play', 'can he play']], Q([{ id: 'mus-guitarra' }]),
     { patron: { regla: 'pregunta-can', claves: ['can', 'he'], ej: 'Can he play the guitar?' } }),
-  F('can', 'we-football', 's:we | v:can play | o:football | l:in the park', [['playing', 'can-base', 'play', 'can play']], A([{ id: 'jue-pelota' }, { id: 'lug-parque' }]),
+  F('can', 'we-football', 's:we | v:can play | o:football | l:in the park', [['playing', 'can-base', 'play', 'can play']], A([{ id: 'dep-futbol' }, { id: 'lug-parque' }]),
     { otras: ['l:in the park | s:we | v:can play | o:football'] }),
   F('can', 'penguins', "s:penguins | v:can swim | x:but | s:they | v:can't fly", [['swimming', 'can-base', 'swim', 'can swim']], A([{ id: 'ani-pinguino' }]),
     { otras: ["s:penguins | v:can't fly | x:but | s:they | v:can swim"] }),
@@ -96,7 +99,7 @@ const THERE: FraseAvion[] = [
   F('there', 'any-apples', 'v:are there | o:any apples', [['is', 'there-are', 'are']], Q([{ id: 'com-manzana', n: 3 }]),
     { patron: { regla: 'pregunta-there', claves: ['are', 'there'], ej: 'Are there any apples?' } }),
   F('there', 'book-table', 'v:there is | o:a book | l:on the table', [['are', 'there-is', 'is'], ['under', 'prep-on', 'on']],
-    { marca: '.', lugar: { cosa: { id: 'esc-libro' }, sitio: 'hog-mesa', prep: 'on' } },
+    { marca: '.', lugar: { cosa: { id: LIBRO }, sitio: 'hog-mesa', prep: 'on' } },
     { otras: ['l:on the table | v:there is | o:a book'] }),
   F('there', 'three-ducks', 'v:there are | o:three ducks', [['is', 'there-are', 'are'], ['duck', 'plural-s', 'ducks', 'three ducks']], A([{ id: 'ani-pato', n: 3 }])),
   F('there', 'no-lamp', "v:there isn't | o:a lamp | l:in my bedroom", [["aren't", 'there-is', "isn't"]], A(),
@@ -130,10 +133,9 @@ const THERE: FraseAvion[] = [
 /* ── Lo que pasa ahora: el presente continuo ── */
 
 const AHORA: FraseAvion[] = [
-  F('ahora', 'he-football', 's:he | v:is playing | o:football', [['play', 'be-ing', 'playing', 'he is playing']], { marca: '.', dibujos: [{ id: 'jue-pelota' }], cuando: 'ahora' }),
-  F('ahora', 'they-sea', 's:they | v:are swimming | l:in the sea', [['is', 'be-persona', 'are']], { marca: '.', cuando: 'ahora' },
-    { otras: ['l:in the sea | s:they | v:are swimming'] }),
-  F('ahora', 'you-book', 'v:are | s:you | v:reading | o:a book', [['is', 'be-persona', 'are'], ['read', 'be-ing', 'reading', 'are you reading']], { marca: '?', dibujos: [{ id: 'esc-libro' }], cuando: 'ahora' },
+  F('ahora', 'he-football', 's:he | v:is playing | o:football', [['play', 'be-ing', 'playing', 'he is playing']], { marca: '.', dibujos: [{ id: 'dep-futbol' }], cuando: 'ahora' }),
+  F('ahora', 'they-sea', 's:they | v:are swimming | l:in the sea', [['is', 'be-persona', 'are']], { marca: '.', dibujos: [{ id: 'dep-natacion', n: 2 }], cuando: 'ahora' }),
+  F('ahora', 'you-book', 'v:are | s:you | v:reading | o:a book', [['is', 'be-persona', 'are'], ['read', 'be-ing', 'reading', 'are you reading']], { marca: '?', dibujos: [{ id: LIBRO }], cuando: 'ahora' },
     { patron: { regla: 'pregunta-be', claves: ['are', 'you'], ej: 'Are you reading a book?' } }),
   F('ahora', 'she-apple', 's:she | v:is eating | o:an apple', [['eats', 'be-ing', 'eating', 'she is eating'], ['a', 'an-vocal', 'an', 'an apple']], { marca: '.', dibujos: [{ id: 'com-manzana' }], cuando: 'ahora' }),
   F('ahora', 'i-horse', 's:I | v:am drawing | o:a horse', [['draw', 'be-ing', 'drawing', 'I am drawing'], ['is', 'be-persona', 'am']], { marca: '.', dibujos: [{ id: 'ani-caballo' }], cuando: 'ahora' }),
@@ -150,18 +152,19 @@ const AHORA: FraseAvion[] = [
   F('ahora', 'no-coat', "s:he | v:isn't wearing | o:a coat", [['wear', 'be-ing', 'wearing', "he isn't wearing"]], { marca: '.', cuando: 'ahora' }),
   F('ahora', 'they-ball', 'v:are | s:they | v:playing | x:with a ball', [['is', 'be-persona', 'are']], { marca: '?', dibujos: [{ id: 'jue-pelota' }], cuando: 'ahora' },
     { patron: { regla: 'pregunta-be', claves: ['are', 'they'], ej: 'Are they playing with a ball?' } }),
-  F('ahora', 'snowman', 's:the children | v:are making | o:a big snowman', [['is', 'be-persona', 'are'], ['make', 'be-ing', 'making', 'they are making']], { marca: '.', dibujos: [{ id: 'nat-copo' }], cuando: 'ahora' },
+  F('ahora', 'snowman', 's:the children | v:are making | o:a big snowman', [['is', 'be-persona', 'are'], ['make', 'be-ing', 'making', 'the children are making']], { marca: '.', dibujos: [{ id: 'est-invierno' }], cuando: 'ahora' },
     adj('big', 'snowman', 'a big snowman')),
   F('ahora', 'letter', 's:I | v:am writing | o:a long letter', [['write', 'be-ing', 'writing', 'I am writing'], ['is', 'be-persona', 'am']], { marca: '.', cuando: 'ahora' },
     adj('long', 'letter', 'a long letter')),
-  F('ahora', 'white-horse', 's:she | v:is riding | o:a white horse', [['rides', 'be-ing', 'riding', 'she is riding']], { marca: '.', dibujos: [{ id: 'ani-caballo' }], cuando: 'ahora' },
-    adj('white', 'horse', 'a white horse')),
-  F('ahora', 'red-kite', 's:we | v:are flying | o:a red kite', [['fly', 'be-ing', 'flying', 'we are flying'], ['is', 'be-persona', 'are']], { marca: '.', dibujos: [{ id: 'jue-cometa' }], cuando: 'ahora' },
-    adj('red', 'kite', 'a red kite')),
+  // El adjetivo dice lo que se ve en el dibujo: el caballo es marrón, la cometa, naranja, y el vestido, blanco
+  F('ahora', 'brown-horse', 's:she | v:is riding | o:a brown horse', [['rides', 'be-ing', 'riding', 'she is riding']], { marca: '.', dibujos: [{ id: 'ani-caballo' }], cuando: 'ahora' },
+    adj('brown', 'horse', 'a brown horse')),
+  F('ahora', 'orange-kite', 's:we | v:are flying | o:an orange kite', [['fly', 'be-ing', 'flying', 'we are flying'], ['a', 'an-vocal', 'an', 'an orange kite']], { marca: '.', dibujos: [{ id: 'jue-cometa' }], cuando: 'ahora' },
+    adj('orange', 'kite', 'an orange kite')),
   F('ahora', 'baby-crying', 'v:is | s:the baby | v:crying', [['cry', 'be-ing', 'crying', 'is the baby crying']], { marca: '?', cuando: 'ahora' },
     { patron: { regla: 'pregunta-be', claves: ['is', 'the', 'baby'], ej: 'Is the baby crying?' } }),
-  F('ahora', 'red-dress', 's:my sister | v:is wearing | o:a red dress', [['wears', 'be-ing', 'wearing', 'she is wearing']], { marca: '.', dibujos: [{ id: 'rop-vestido' }], cuando: 'ahora' },
-    adj('red', 'dress', 'a red dress')),
+  F('ahora', 'white-dress', 's:my sister | v:is wearing | o:a white dress', [['wears', 'be-ing', 'wearing', 'my sister is wearing']], { marca: '.', dibujos: [{ id: 'rop-vestido' }], cuando: 'ahora' },
+    adj('white', 'dress', 'a white dress')),
   F('ahora', 'big-orange', 's:he | v:is eating | o:a big orange', [['eats', 'be-ing', 'eating', 'he is eating'], ['an', 'a-consonante', 'a', 'a big orange']], { marca: '.', dibujos: [{ id: 'com-naranja' }], cuando: 'ahora' },
     adj('big', 'orange', 'a big orange')),
 ];
@@ -176,7 +179,7 @@ const lugarQ = (cosa: string, prep: 'in' | 'on' | 'under' | 'next to' | 'behind'
 const primero = (sitio: string, ej: string) => ({ patron: { regla: 'lugar-sujeto', claves: [sitio], ej } });
 
 const LUGAR: FraseAvion[] = [
-  F('lugar', 'book-bed', 's:the book | v:is | l:under the bed', [['on', 'prep-under', 'under']], lugar('esc-libro', 'under', 'hog-cama'), primero('bed', 'the book is under the bed')),
+  F('lugar', 'book-bed', 's:the book | v:is | l:under the bed', [['on', 'prep-under', 'under']], lugar(LIBRO, 'under', 'hog-cama'), primero('bed', 'the book is under the bed')),
   F('lugar', 'cat-bed', 's:the cat | v:is | l:on the bed', [['under', 'prep-on', 'on']], lugar('ani-gato', 'on', 'hog-cama'), primero('bed', 'the cat is on the bed')),
   F('lugar', 'ball-tree', 's:the ball | v:is | l:next to the tree', [['behind', 'prep-next', 'next']], lugar('jue-pelota', 'next to', 'nat-arbol'), primero('tree', 'the ball is next to the tree')),
   F('lugar', 'dog-house', 's:the dog | v:is | l:behind the house', [['under', 'prep-behind', 'behind']], lugar('ani-perro', 'behind', 'lug-casa'), primero('house', 'the dog is behind the house')),

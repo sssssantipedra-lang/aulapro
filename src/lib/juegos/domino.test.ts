@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ARENA, CAIDA, CAMPANA, CASTIGO, CIERRE, ESPERA_FALLO, INTRO, INTRO_GRAN, MAX_DESEMPATES, RAPIDEZ_GRAN, TAMBALEO, TOPE_ESPERA,
-  arenaDe, caidasAhora, cadenaDe, cadenasDePartida, dificilesDePartida, falladasDe, fechaEnTexto, ganadorDe, nuevaPartidaDomino,
-  planificar, puedeEmpujar, puntuar, reducirDomino, siglo, tambaleando,
+  acabaLimpia, arenaDe, caidasAhora, cadenaDe, cadenasDePartida, dificilesDePartida, doradaVale, falladasDe, fechaEnTexto, ganadorDe,
+  maxCadenas, nuevaPartidaDomino, planificar, puedeEmpujar, puntuar, reducirDomino, siglo, tambaleando,
   type AccionDomino, type IndiceEquipo, type PartidaDomino,
 } from './domino';
 import { azarConSemilla } from './azar';
@@ -254,14 +254,16 @@ describe('el reloj de arena', () => {
     expect(arenaDe('p56', false, true)).toBe(135_000);
   });
 
-  it('sin arena, la cadena de ese equipo acaba; y cuando un equipo acaba, al otro le quedan 15 s como mucho', () => {
+  it('sin arena, la cadena de ese equipo acaba; y cuando un equipo acaba limpio, al otro le queda el tope', () => {
+    expect(TOPE_ESPERA).toEqual({ p12: 30_000, p34: 30_000, p56: 30_000, e12: 15_000, e34: 15_000 });
     let p = colocarBien(nueva(), 0);
     p = r(p, { tipo: 'empujar', equipo: 0 });
     p = pasar(p, 4000);
     expect(p.equipos[0].mesa.estado).toBe('hecha');
-    expect(p.equipos[1].mesa.arena).toBeLessThanOrEqual(TOPE_ESPERA);
+    expect(acabaLimpia(p.equipos[0].mesa)).toBe(true);
+    expect(p.equipos[1].mesa.arena).toBeLessThanOrEqual(TOPE_ESPERA.p56);
     expect(p.equipos[1].evento?.tipo).toBe('tope');
-    p = pasar(p, TOPE_ESPERA + 100);
+    p = pasar(p, TOPE_ESPERA.p56 + 100);
     expect(p.equipos[1].mesa.estado).toBe('agotada');
     expect(p.fase).toBe('cierre');
     p = pasar(p, CIERRE + 50);
@@ -269,6 +271,150 @@ describe('el reloj de arena', () => {
     expect(p.equipos[0].resultados).toHaveLength(1);
     expect(p.equipos[0].total).toBeGreaterThanOrEqual(4);
     expect(p.equipos[1].total).toBe(0);
+  });
+});
+
+describe('lo que no compensa: colocar a lo loco', () => {
+  it('quien completa a fuerza de empujones no deja al otro sin tiempo: conserva su arena', () => {
+    let p = nueva();
+    // El rojo, mal tres veces seguidas (los dos primeros cambiados), y bien a la cuarta
+    for (let v = 0; v < 3; v++) {
+      const m = p.equipos[0].mesa;
+      for (let k = m.caidas; k < 5; k++) p = r(p, { tipo: 'colocar', equipo: 0, ficha: k === m.caidas ? m.caidas + 1 : k === m.caidas + 1 ? m.caidas : k, hueco: k });
+      p = r(p, { tipo: 'empujar', equipo: 0 });
+      p = hastaQueCaiga(p, 0);
+      p = pasar(p, ESPERA_FALLO);
+    }
+    p = colocarBien(p, 0);
+    p = r(p, { tipo: 'empujar', equipo: 0 });
+    p = hastaQueCaiga(p, 0);
+    expect(p.equipos[0].mesa.estado).toBe('hecha');
+    expect(acabaLimpia(p.equipos[0].mesa)).toBe(false);
+    expect(p.equipos[0].mesa.primero).toBe(false);
+    p = pasar(p, 200);
+    expect(p.equipos[1].mesa.tope).toBe(false);
+    expect(p.equipos[1].mesa.arena).toBeGreaterThan(TOPE_ESPERA.p56);
+  });
+
+  it('sin arena, el personaje da el empujón final: cae lo que esté bien y cuenta', () => {
+    // Todo bien puesto, sin empujar: la cadena cae entera con el empujón final
+    let p = colocarBien(nueva(), 0);
+    p = pasar(p, p.equipos[0].mesa.arena + 50);
+    expect(p.equipos[0].evento?.tipo).toBe('final');
+    expect(p.equipos[0].mesa.estado).toBe('cayendo');
+    p = hastaQueCaiga(p, 0);
+    expect(p.equipos[0].mesa.estado).toBe('hecha');
+    expect(puntuar(p.equipos[0].mesa, 99, false).base).toBe(3);
+    // Acabar con el empujón final no es acabar el primero
+    expect(p.equipos[0].mesa.primero).toBe(false);
+    // A medias: cae lo bueno del principio y la cadena acaba ahí
+    let q = nueva();
+    for (const [f, h] of [[0, 0], [1, 1], [2, 2], [4, 3]]) q = r(q, { tipo: 'colocar', equipo: 1, ficha: f, hueco: h });
+    q = pasar(q, q.equipos[1].mesa.arena + 50);
+    q = hastaQueCaiga(q, 1);
+    const m = q.equipos[1].mesa;
+    expect(m.estado).toBe('agotada');
+    expect(m.caidas).toBe(3);
+    expect(puntuar(m, 99, false)).toMatchObject({ completa: false, base: 1 });
+    expect(q.equipos[1].falladas).toEqual([{ cadena: m.cadena.id, hueco: 3, intrusa: null }]);
+    // Sin nada que caiga, acaba sin empujón
+    let z = nueva();
+    z = pasar(z, z.equipos[0].mesa.arena + 50);
+    expect(z.equipos[0].mesa.estado).toBe('agotada');
+    expect(z.equipos[0].mesa.empujones).toBe(0);
+  });
+
+  it('la ficha dorada solo vale si la cadena no se ha parado antes en ella ni delante', () => {
+    const m = nueva().equipos[0].mesa;
+    expect(doradaVale({ fallosEn: [0, 0, 0, 0, 0] }, 5, 2)).toBe(true);
+    expect(doradaVale({ fallosEn: [0, 0, 1, 0, 0] }, 5, 2)).toBe(false);
+    expect(doradaVale({ fallosEn: [1, 0, 0, 0, 0] }, 5, 2)).toBe(false);
+    expect(doradaVale({ fallosEn: [0, 0, 0, 1, 0] }, 5, 2)).toBe(true);
+    expect(doradaVale({ fallosEn: [0, 0, 0, 0, 0] }, 2, 2)).toBe(false);
+    expect(puntuar({ ...m, estado: 'hecha', caidas: 5, empujones: 2, fallosEn: [0, 1, 0, 0, 0] }, 3, false).dorada).toBe(false);
+  });
+
+  /**
+   * La simulación de la revisión del 1-12-2026: un equipo que coloca al azar (una ficha cada 0,6 s, sigue la ficha que
+   * se mueve y empuja en cuanto la mesa está llena) contra uno que piensa 30 s y lo pone todo bien. Quien piensa tiene
+   * que ganar siempre.
+   */
+  function simular(tramo: Tramo, piensa: number, semilla: number): [number, number] {
+    const pool = CADENAS[tramo].map(c => cadenaEn(c, 'es'));
+    let p = nuevaPartidaDomino({ pool, tramo, semilla, cadenas: 4 });
+    const azar = azarConSemilla(semilla * 7 + 1).azar;
+    let ronda = -1, inicio = 0, ultimo = 0;
+    for (let k = 0; k < 200_000 && p.fase !== 'recuento' && p.fase !== 'fin'; k++) {
+      if (p.fase === 'repaso') { p = r(p, { tipo: 'seguir' }); continue; }
+      if (p.fase === 'jugando') {
+        if (p.ronda !== ronda) { ronda = p.ronda; inicio = p.ahora; ultimo = p.ahora; }
+        const m = p.equipos[0].mesa;
+        if (m.estado === 'colocando' && p.ahora >= m.bloqueadoHasta && p.ahora - ultimo >= 600) {
+          ultimo = p.ahora;
+          const libre = m.huecos.findIndex((x, j) => x === null && j >= m.caidas && j >= m.fijas);
+          const movibles = m.huecos.map((_, j) => j).filter(j => j >= m.caidas && j >= m.fijas);
+          if (m.pista?.nivel === 2 && m.huecos[m.pista.hueco] !== m.pista.hueco) p = r(p, { tipo: 'colocar', equipo: 0, ficha: m.pista.hueco, hueco: m.pista.hueco });
+          else if (libre >= 0 && m.bandeja.length > 0) p = r(p, { tipo: 'colocar', equipo: 0, ficha: m.bandeja[Math.floor(azar() * m.bandeja.length)], hueco: libre });
+          else {
+            const de = movibles[Math.floor(azar() * movibles.length)], a = movibles[Math.floor(azar() * movibles.length)];
+            if (de !== a) p = r(p, { tipo: 'colocar', equipo: 0, ficha: m.huecos[de]!, hueco: a });
+          }
+          p = r(p, { tipo: 'empujar', equipo: 0 });
+        }
+        const b = p.equipos[1].mesa;
+        if (b.estado === 'colocando' && p.ahora - inicio >= piensa && p.ahora >= b.bloqueadoHasta) p = r(colocarBien(p, 1), { tipo: 'empujar', equipo: 1 });
+      }
+      p = tickA(p, 50);
+    }
+    return [p.equipos[0].total, p.equipos[1].total];
+  }
+
+  for (const t of TRAMOS) {
+    it(`${t.id}: quien piensa 30 s gana siempre a quien coloca al azar`, () => {
+      for (let s = 1; s <= 40; s++) {
+        const [azar, piensa] = simular(t.id, 30_000, s);
+        expect(piensa, `semilla ${s}: azar ${azar}, piensa ${piensa}`).toBeGreaterThan(azar);
+      }
+    });
+  }
+});
+
+describe('sin repetir cadenas', () => {
+  it('ninguna cadena sale dos veces en una partida, y la partida no pasa de lo que cabe', () => {
+    for (const t of TRAMOS) {
+      for (const tema of ['natural', 'social', null] as const) {
+        const pool = CADENAS[t.id].filter(c => !tema || c.tema === tema).map(c => cadenaEn(c, 'es'));
+        for (const mismo of [false, true]) {
+          const cabe = maxCadenas(pool, t.id, mismo);
+          for (let s = 1; s < 60; s++) {
+            const plan = planificar(pool, 6, t.id, azarConSemilla(s).azar, { mismo, revancha: s % 2 ? [pool[0].id] : [] });
+            expect(plan.length).toBe(Math.min(6, cabe));
+            const ids = plan.flatMap(x => (mismo ? [x.cadenas[0]] : x.cadenas));
+            expect(new Set(ids).size, `${t.id} ${tema} ${s}`).toBe(ids.length);
+            expect(plan[plan.length - 1].gran).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('cuántas caben: dos por familia y ronda, una con «Mismo proceso», y la Gran cadena de las más largas', () => {
+    expect(maxCadenas(POOL, 'p56')).toBe(4);
+    expect(maxCadenas(POOL, 'p56', true)).toBe(7);
+    expect(maxCadenas(POOL.slice(0, 2), 'p56')).toBe(1);
+    expect(maxCadenas([], 'p56')).toBe(0);
+  });
+
+  it('el desempate trae una cadena que aún no ha salido', () => {
+    let p = nueva({ cadenas: 3 });
+    p = r(p, { tipo: 'terminarCadena' }, { tipo: 'seguir' });
+    p = pasar(p, INTRO + 50);
+    p = r(p, { tipo: 'terminarCadena' }, { tipo: 'seguir' });
+    p = pasar(p, INTRO_GRAN + 50);
+    p = r(p, { tipo: 'terminarCadena' }, { tipo: 'seguir' });
+    const antes = p.plan.slice(0, 3).flatMap(x => x.cadenas);
+    expect(p.plan[3].desempate).toBe(true);
+    expect(antes).not.toContain(p.plan[3].cadenas[0]);
   });
 });
 
@@ -285,7 +431,7 @@ describe('la partida entera', () => {
       // El rojo completa; el azul se queda sin arena
       p = colocarBien(p, 0);
       p = r(p, { tipo: 'empujar', equipo: 0 });
-      p = pasar(p, 5000 + TOPE_ESPERA + CIERRE);
+      p = pasar(p, 5000 + TOPE_ESPERA.p56 + CIERRE);
       expect(p.fase).toBe('repaso');
       p = r(p, { tipo: 'seguir' });
     }

@@ -53,8 +53,19 @@ export interface DefinicionAjustes {
   nombreMezcla?: { nombre: string; ejemplo?: string };
   /** El título del foco en los ajustes («Colección»). De partida, «Qué se trabaja». */
   tituloFoco?: string;
-  /** La duración: rondas, orillas, minutos… `0` puede ser «sin límite». */
-  duracion: { titulo: string; opciones: readonly OpcionAjuste<number>[]; deTramo?: (t: Tramo) => number };
+  /**
+   * La duración: rondas, orillas, minutos… `0` puede ser «sin límite». `disponible` (opcional): si una opción se puede
+   * elegir con los demás ajustes (las cadenas que caben sin repetir en «Efecto dominó»); si no, sale apagada.
+   */
+  duracion: {
+    titulo: string; opciones: readonly OpcionAjuste<number>[]; deTramo?: (t: Tramo) => number;
+    disponible?: (a: AjustesJuego, id: number) => boolean;
+  };
+  /**
+   * Opcional: los focos que el tramo aún no puede llenar (sin banco suficiente). Salen apagados, como «Próximamente en
+   * este tramo». Quien lo use se encarga de no dejar elegido uno de ellos.
+   */
+  focoPronto?: (t: Tramo, foco: string) => boolean;
   propias?: readonly OpcionPropia[];
   /**
    * Los nombres de los focos son contenido en esta lengua (el atributo `lang`: «ca-ES-valencia»): se enseñan tal cual,

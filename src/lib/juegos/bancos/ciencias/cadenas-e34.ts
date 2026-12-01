@@ -1,22 +1,12 @@
 /**
  * «Efecto dominó», 3.º y 4.º de ESO (Biología y Geología, Física y Química, Tecnología y Geografía e Historia, RD
- * 217/2022): 6 fichas (la «Gran cadena», 7) y dos intrusas. La síntesis de proteínas y la mitosis, las sucesiones
- * ecológicas, el sistema nervioso, las centrales eléctricas, la España de los siglos XIX y XX, la Revolución francesa,
- * el siglo XX y la Unión Europea. Fichas de 7 palabras como mucho. Castellano y valenciano de la AVL.
+ * 217/2022): 6 fichas (la «Gran cadena», 7) y dos intrusas. La síntesis de proteínas y el ciclo celular, las
+ * sucesiones ecológicas, el sistema nervioso, las centrales eléctricas, la España de los siglos XIX y XX, la Revolución
+ * francesa, el siglo XX y la Unión Europea (casi todo, de 4.º) y, de 3.º, la nutrición humana (digestión y
+ * excreción), la población (la transición demográfica) y la economía global (un móvil, del mineral al reciclaje).
+ * Fichas de 7 palabras como mucho. Castellano y valenciano de la AVL.
  */
-import { cadenasDe, type TextoDoble } from './cadenasTipos';
-
-/** El final común de las dos centrales: del giro a la red. */
-const CENTRAL_FIN_UNIONES: readonly TextoDoble[] = [
-  ['La turbina hace girar el alternador, que genera electricidad', 'La turbina fa girar l’alternador, que genera electricitat'],
-  ['El transformador eleva la tensión para perder menos energía', 'El transformador eleva la tensió per a perdre menys energia'],
-  ['Por las líneas de alta tensión llega a la red', 'Per les línies d’alta tensió arriba a la xarxa'],
-];
-const CENTRAL_FIN_PISTAS: readonly TextoDoble[] = [
-  ['El giro llega a la máquina que produce electricidad', 'El gir arriba a la màquina que produïx electricitat'],
-  ['Antes de viajar, hay que subir la tensión', 'Abans de viatjar, cal pujar la tensió'],
-  ['Al final, la electricidad viaja por los cables', 'Al final, l’electricitat viatja pels cables'],
-];
+import { cadenasDe } from './cadenasTipos';
 
 export const CADENAS_E34 = cadenasDe('e34', [
   /* ── Naturaleza: la célula (6) ── */
@@ -45,7 +35,7 @@ export const CADENAS_E34 = cadenasDe('e34', [
   },
   {
     id: 'e34-mitosis', familia: 'e34-celula', tema: 'natural', dificultad: 3,
-    pregunta: ['¿En qué orden se divide una célula por mitosis?', 'En quin orde es dividix una cèl·lula per mitosi?'],
+    pregunta: ['El ciclo celular: ¿en qué orden se divide una célula?', 'El cicle cel·lular: en quin orde es dividix una cèl·lula?'],
     pasos: [['Interfase: se duplica el ADN', 'Interfase: es duplica l’ADN'], ['Profase', 'Profase'], ['Metafase', 'Metafase'], ['Anafase', 'Anafase'], ['Telofase', 'Telofase'], ['Citocinesis', 'Citocinesi']],
     uniones: [
       ['Con el ADN duplicado, los cromosomas se condensan en la profase', 'Amb l’ADN duplicat, els cromosomes es condensen en la profase'],
@@ -62,8 +52,8 @@ export const CADENAS_E34 = cadenasDe('e34', [
       ['Al final, la célula se parte en dos', 'Al final, la cèl·lula es partix en dues'],
     ],
     intrusas: [
-      [['Sobrecruzamiento', 'Sobrecreuament'], ['El sobrecruzamiento ocurre en la meiosis, no en la mitosis', 'El sobrecreuament ocorre en la meiosi, no en la mitosi']],
-      [['Fecundación', 'Fecundació'], ['La fecundación une dos gametos; no es una fase de la mitosis', 'La fecundació unix dos gàmetes; no és una fase de la mitosi']],
+      [['Sobrecruzamiento', 'Entrecreuament'], ['El sobrecruzamiento ocurre en la meiosis, no en la mitosis', 'L’entrecreuament ocorre en la meiosi, no en la mitosi']],
+      [['Fecundación', 'Fecundació'], ['La fecundación une dos gametos; no es una fase del ciclo celular', 'La fecundació unix dos gàmetes; no és una fase del cicle cel·lular']],
     ],
   },
 
@@ -93,14 +83,14 @@ export const CADENAS_E34 = cadenasDe('e34', [
   },
   {
     id: 'e34-sucesion-secundaria', familia: 'e34-sucesion', tema: 'natural', dificultad: 3,
-    pregunta: ['¿Cómo se recupera un bosque mediterráneo tras un incendio?', 'Com es recupera un bosc mediterrani després d’un incendi?'],
+    pregunta: ['¿Cómo se recupera un bosque mediterráneo tras un incendio que lo arrasó todo?', 'Com es recupera un bosc mediterrani després d’un incendi que ho va arrasar tot?'],
     pasos: [['Incendio', 'Incendi'], ['Suelo con cenizas', 'Sòl amb cendres'], ['Hierbas', 'Herbes'], ['Matorral de jaras y romero', 'Matoll d’estepes i romer'], ['Pinar', 'Pinar'], ['Encinar maduro', 'Carrascar madur']],
     uniones: [
       ['El fuego quema las plantas, pero el suelo queda', 'El foc crema les plantes, però el sòl queda'],
       ['Sobre las cenizas brotan pronto las hierbas', 'Sobre les cendres brollen prompte les herbes'],
       ['Después crece el matorral de jaras y romero', 'Després creix el matoll d’estepes i romer'],
       ['Los pinos, que crecen deprisa, forman un pinar', 'Els pins, que creixen de pressa, formen un pinar'],
-      ['A la sombra de los pinos crecen las encinas', 'A l’ombra dels pins creixen les carrasques'],
+      ['A la sombra de los pinos vuelven las encinas, que también rebrotan de raíz', 'A l’ombra dels pins tornen les carrasques, que també rebroten d’arrel'],
     ],
     pistas: [
       ['Tras el fuego, el suelo queda negro y desnudo', 'Després del foc, el sòl queda negre i nu'],
@@ -154,22 +144,22 @@ export const CADENAS_E34 = cadenasDe('e34', [
       ['El ojo capta la imagen', 'L’ull capta la imatge'],
       ['El nervio óptico la lleva', 'El nervi òptic la porta'],
       ['El cerebro decide chutar', 'El cervell decidix xutar'],
-      ['La médula transmite la orden', 'La medul·la transmet la resposta'],
+      ['La médula transmite la orden', 'La medul·la transmet l’ordre'],
       ['Los músculos de la pierna se contraen', 'Els músculs de la cama es contrauen'],
     ],
     uniones: [
       ['La luz que refleja el balón entra en el ojo', 'La llum que reflectix la pilota entra en l’ull'],
       ['La retina convierte la imagen en impulsos nerviosos', 'La retina convertix la imatge en impulsos nerviosos'],
       ['Los impulsos llegan al cerebro, que los interpreta', 'Els impulsos arriben al cervell, que els interpreta'],
-      ['La orden baja por la médula espinal', 'La resposta baixa per la medul·la espinal'],
+      ['La orden baja por la médula espinal', 'L’ordre baixa per la medul·la espinal'],
       ['Las neuronas motoras contraen los músculos y chutamos', 'Les neurones motores contrauen els músculs i xutem'],
     ],
     pistas: [
       ['Un órgano de los sentidos recibe la luz', 'Un òrgan dels sentits rep la llum'],
       ['Un nervio lleva la información', 'Un nervi porta la informació'],
       ['Un órgano del encéfalo decide qué hacer', 'Un òrgan de l’encèfal decidix què fer'],
-      ['La orden baja por dentro de la columna', 'La resposta baixa per dins de la columna'],
-      ['La orden llega al efector, que se contrae', 'La resposta arriba a l’efector, que es contrau'],
+      ['La orden baja por dentro de la columna', 'L’ordre baixa per dins de la columna'],
+      ['La orden llega al efector, que se contrae', 'L’ordre arriba a l’efector, que es contrau'],
     ],
     intrusas: [
       [['Glándula suprarrenal', 'Glàndula suprarenal'], ['Es una glándula: libera hormonas, no lleva el impulso nervioso', 'És una glàndula: allibera hormones, no porta l’impuls nerviós']],
@@ -186,13 +176,17 @@ export const CADENAS_E34 = cadenasDe('e34', [
       ['El combustible arde y su calor llega a la caldera', 'El combustible crema i la seua calor arriba a la caldera'],
       ['En la caldera el agua hierve y se hace vapor a presión', 'A la caldera l’aigua bull i es fa vapor a pressió'],
       ['El vapor empuja las palas de la turbina', 'El vapor empeny les pales de la turbina'],
-      ...CENTRAL_FIN_UNIONES,
+      ['La turbina hace girar el alternador, que genera electricidad', 'La turbina fa girar l’alternador, que genera electricitat'],
+      ['El transformador eleva la tensión para perder menos energía', 'El transformador eleva la tensió per a perdre menys energia'],
+      ['Por las líneas de alta tensión llega a la red', 'Per les línies d’alta tensió arriba a la xarxa'],
     ],
     pistas: [
       ['El calor va a un depósito lleno de agua', 'La calor va a un dipòsit ple d’aigua'],
       ['El agua caliente cambia de estado', 'L’aigua calenta canvia d’estat'],
       ['El gas a presión mueve unas palas', 'El gas a pressió mou unes pales'],
-      ...CENTRAL_FIN_PISTAS,
+      ['El giro llega a la máquina que produce electricidad', 'El gir arriba a la màquina que produïx electricitat'],
+      ['Antes de viajar, hay que subir la tensión', 'Abans de viatjar, cal pujar la tensió'],
+      ['Al final, la electricidad viaja por los cables', 'Al final, l’electricitat viatja pels cables'],
     ],
     intrusas: [
       [['Placa solar', 'Placa solar'], ['Una placa solar convierte la luz en electricidad sin quemar nada', 'Una placa solar convertix la llum en electricitat sense cremar res']],
@@ -202,18 +196,30 @@ export const CADENAS_E34 = cadenasDe('e34', [
   {
     id: 'e34-hidraulica', familia: 'e34-centrales', tema: 'natural', dificultad: 3,
     pregunta: ['¿Cómo funciona una central hidroeléctrica?', 'Com funciona una central hidroelèctrica?'],
-    pasos: [['Agua en el embalse', 'Aigua a l’embassament'], ['Cae por la tubería', 'Cau per la canonada'], ['Gana velocidad', 'Guanya velocitat'], ['Turbina', 'Turbina'], ['Alternador', 'Alternador'], ['Transformador', 'Transformador'], ['Red eléctrica', 'Xarxa elèctrica']],
+    pasos: [
+      ['Agua en el embalse', 'Aigua a l’embassament'],
+      ['Se abren las compuertas', 'S’obrin les comportes'],
+      ['Baja rápida por la tubería forzada', 'Baixa ràpida per la canonada forçada'],
+      ['Mueve las palas de la turbina', 'Mou les pales de la turbina'],
+      ['El alternador produce electricidad', 'L’alternador produïx electricitat'],
+      ['Sube la tensión', 'Puja la tensió'],
+      ['Llega a las ciudades', 'Arriba a les ciutats'],
+    ],
     uniones: [
-      ['El agua del embalse tiene energía potencial y baja por la tubería', 'L’aigua de l’embassament té energia potencial i baixa per la canonada'],
-      ['Al caer, la energía potencial se vuelve energía cinética', 'En caure, l’energia potencial es torna energia cinètica'],
-      ['El agua rápida empuja las palas de la turbina', 'L’aigua ràpida empeny les pales de la turbina'],
-      ...CENTRAL_FIN_UNIONES,
+      ['Al abrir las compuertas, el agua del embalse empieza a salir', 'En obrir les comportes, l’aigua de l’embassament comença a eixir'],
+      ['Al bajar por la tubería, la energía potencial se vuelve cinética', 'En baixar per la canonada, l’energia potencial es torna cinètica'],
+      ['El agua rápida choca con las palas y hace girar la turbina', 'L’aigua ràpida xoca amb les pales i fa girar la turbina'],
+      ['El eje de la turbina mueve el alternador, que genera electricidad', 'L’eix de la turbina mou l’alternador, que genera electricitat'],
+      ['Un transformador sube la tensión para perder menos energía', 'Un transformador puja la tensió per a perdre menys energia'],
+      ['Por las líneas de alta tensión, la electricidad llega a las ciudades', 'Per les línies d’alta tensió, l’electricitat arriba a les ciutats'],
     ],
     pistas: [
-      ['El agua almacenada baja por un tubo', 'L’aigua emmagatzemada baixa per un tub'],
-      ['Al bajar, el agua va cada vez más rápida', 'En baixar, l’aigua va cada vegada més ràpida'],
+      ['Para que el agua salga hay que abrir algo', 'Perquè l’aigua isca cal obrir alguna cosa'],
+      ['El agua cae deprisa por un tubo muy inclinado', 'L’aigua cau de pressa per un tub molt inclinat'],
       ['El agua rápida mueve unas palas', 'L’aigua ràpida mou unes pales'],
-      ...CENTRAL_FIN_PISTAS,
+      ['El giro pasa a un generador', 'El gir passa a un generador'],
+      ['Antes de viajar lejos, la electricidad cambia de tensión', 'Abans de viatjar lluny, l’electricitat canvia de tensió'],
+      ['Al final, la electricidad llega a hogares y fábricas', 'Al final, l’electricitat arriba a llars i fàbriques'],
     ],
     intrusas: [
       [['Caldera', 'Caldera'], ['En una hidroeléctrica no se calienta agua: no hay caldera', 'En una hidroelèctrica no s’escalfa aigua: no hi ha caldera']],
@@ -279,7 +285,7 @@ export const CADENAS_E34 = cadenasDe('e34', [
     ],
     intrusas: [
       [['Congreso de Viena', 'Congrés de Viena'], ['El Congreso de Viena, en 1815, quiso borrar la Revolución', 'El Congrés de Viena, el 1815, va voler esborrar la Revolució']],
-      [['Restauración de los reyes', 'Restauració dels reis'], ['La Restauración devuelve el poder a los reyes: es el fin, no la Revolución', 'La Restauració torna el poder als reis: és la fi, no la Revolució']],
+      [['Independencia de las Trece Colonias', 'Independència de les Tretze Colònies'], ['Fue en América, en 1776, antes de la Revolución francesa', 'Va ser a Amèrica, el 1776, abans de la Revolució francesa']],
     ],
   },
 
@@ -342,6 +348,134 @@ export const CADENAS_E34 = cadenasDe('e34', [
     intrusas: [
       [['Creación de la ONU', 'Creació de l’ONU'], ['La ONU reúne a países de todo el mundo, no solo de Europa', 'L’ONU reunix països de tot el món, no sols d’Europa']],
       [['Creación de la OTAN', 'Creació de l’OTAN'], ['La OTAN es una alianza militar, no la Unión Europea', 'L’OTAN és una aliança militar, no la Unió Europea']],
+    ],
+  },
+
+  /* ── Naturaleza, 3.º de ESO: la nutrición humana (6) ── */
+  {
+    id: 'e34-digestion', familia: 'e34-nutricion', tema: 'natural', dificultad: 3,
+    pregunta: ['¿Cómo pasan a la sangre los nutrientes de una comida?', 'Com passen a la sang els nutrients d’un menjar?'],
+    pasos: [
+      ['Masticación con saliva', 'Masticació amb saliva'],
+      ['Bolo por el esófago', 'Bol per l’esòfag'],
+      ['Quimo en el estómago', 'Quim a l’estómac'],
+      ['Jugo pancreático y bilis', 'Suc pancreàtic i bilis'],
+      ['Absorción en las vellosidades intestinales', 'Absorció en les vellositats intestinals'],
+      ['Los nutrientes pasan a la sangre', 'Els nutrients passen a la sang'],
+    ],
+    uniones: [
+      ['La saliva humedece el alimento y empieza a digerir el almidón', 'La saliva humiteja l’aliment i comença a digerir el midó'],
+      ['El bolo alimenticio baja por el esófago con movimientos peristálticos', 'El bol alimentari baixa per l’esòfag amb moviments peristàltics'],
+      ['El jugo gástrico y los movimientos del estómago forman el quimo', 'El suc gàstric i els moviments de l’estómac formen el quim'],
+      ['En el duodeno, el jugo pancreático y la bilis siguen la digestión', 'En el duodè, el suc pancreàtic i la bilis continuen la digestió'],
+      ['Las vellosidades absorben los nutrientes y los pasan a los capilares', 'Les vellositats absorbixen els nutrients i els passen als capil·lars'],
+    ],
+    pistas: [
+      ['El alimento ablandado baja por un tubo', 'L’aliment estovat baixa per un tub'],
+      ['En una bolsa ácida se mezcla con jugo gástrico', 'En una bossa àcida es mescla amb suc gàstric'],
+      ['En el duodeno llegan jugos de dos órganos cercanos', 'Al duodè arriben sucs de dos òrgans pròxims'],
+      ['Los pliegues del intestino delgado captan lo digerido', 'Els plecs de l’intestí prim capten el que s’ha digerit'],
+      ['Al final, lo absorbido viaja por los capilares', 'Al final, el que s’ha absorbit viatja pels capil·lars'],
+    ],
+    inicio: ['Empieza en la boca, con los dientes y una secreción', 'Comença a la boca, amb les dents i una secreció'],
+    intrusas: [
+      [['Filtración en el riñón', 'Filtració al ronyó'], ['El riñón filtra la sangre: es excreción, no digestión', 'El ronyó filtra la sang: és excreció, no digestió']],
+      [['Intercambio de gases en los alvéolos', 'Intercanvi de gasos en els alvèols'], ['Los alvéolos son del aparato respiratorio, no del digestivo', 'Els alvèols són de l’aparell respiratori, no del digestiu']],
+    ],
+  },
+  {
+    id: 'e34-excrecion', familia: 'e34-nutricion', tema: 'natural', dificultad: 3,
+    pregunta: ['¿Cómo se forma y se elimina la orina?', 'Com es forma i s’elimina l’orina?'],
+    pasos: [
+      ['La sangre llega por la arteria renal', 'La sang arriba per l’artèria renal'],
+      ['Filtración en el glomérulo', 'Filtració en el glomèrul'],
+      ['Reabsorción en el túbulo', 'Reabsorció en el túbul'],
+      ['La orina baja por el uréter', 'L’orina baixa per l’urèter'],
+      ['Se acumula en la vejiga', 'S’acumula en la bufeta'],
+      ['Sale por la uretra', 'Ix per la uretra'],
+    ],
+    uniones: [
+      ['La arteria renal lleva la sangre con desechos a las nefronas', 'L’artèria renal porta la sang amb residus a les nefrones'],
+      ['En el túbulo se recuperan el agua y las sustancias útiles', 'En el túbul es recuperen l’aigua i les substàncies útils'],
+      ['Lo que queda es orina, que sale del riñón por el uréter', 'El que queda és orina, que ix del ronyó per l’urèter'],
+      ['El uréter lleva la orina hasta la vejiga', 'L’urèter porta l’orina fins a la bufeta'],
+      ['Cuando la vejiga se llena, la orina sale por la uretra', 'Quan la bufeta s’ompli, l’orina ix per la uretra'],
+    ],
+    pistas: [
+      ['En un ovillo de capilares, el plasma sale de la sangre', 'En un cabdell de capil·lars, el plasma ix de la sang'],
+      ['Un tubo de la nefrona recupera lo que sirve', 'Un tub de la nefrona recupera el que servix'],
+      ['Lo que sobra sale del riñón por un conducto', 'El que sobra ix del ronyó per un conducte'],
+      ['La orina se guarda en un saco elástico', 'L’orina es guarda en un sac elàstic'],
+      ['Al final sale al exterior por otro conducto', 'Al final ix a l’exterior per un altre conducte'],
+    ],
+    inicio: ['Empieza cuando la sangre con desechos llega al riñón', 'Comença quan la sang amb residus arriba al ronyó'],
+    intrusas: [
+      [['Absorción en el intestino', 'Absorció a l’intestí'], ['El intestino absorbe nutrientes: es digestión, no excreción', 'L’intestí absorbix nutrients: és digestió, no excreció']],
+      [['Sudor en la piel', 'Suor a la pell'], ['El sudor también excreta, pero no forma la orina', 'La suor també excreta, però no forma l’orina']],
+    ],
+  },
+
+  /* ── Historia y sociedad, 3.º de ESO: población y economía (6) ── */
+  {
+    id: 'e34-demografia', familia: 'e34-geografia', tema: 'social', dificultad: 3,
+    pregunta: ['La transición demográfica: ¿cómo cambia la población de un país?', 'La transició demogràfica: com canvia la població d’un país?'],
+    pasos: [
+      ['Muchos nacimientos y muchas muertes', 'Molts naixements i moltes morts'],
+      ['Mejoran la higiene y la medicina', 'Milloren la higiene i la medicina'],
+      ['Baja la mortalidad', 'Baixa la mortalitat'],
+      ['La población crece muy deprisa', 'La població creix molt de pressa'],
+      ['Baja la natalidad', 'Baixa la natalitat'],
+      ['Población estable y envejecida', 'Població estable i envellida'],
+    ],
+    uniones: [
+      ['Con la industrialización mejoran la higiene, la alimentación y la medicina', 'Amb la industrialització milloren la higiene, l’alimentació i la medicina'],
+      ['Con mejor salud muere menos gente, sobre todo menos niños', 'Amb millor salut mor menys gent, sobretot menys xiquets'],
+      ['Siguen naciendo muchos niños y mueren pocos: la población se dispara', 'Continuen naixent molts xiquets i en moren pocs: la població es dispara'],
+      ['Con la vida urbana y el trabajo de las mujeres, nacen menos niños', 'Amb la vida urbana i el treball de les dones, naixen menys xiquets'],
+      ['Con pocos nacimientos y pocas muertes, la población envejece', 'Amb pocs naixements i poques morts, la població envellix'],
+    ],
+    pistas: [
+      ['Llegan avances que hacen la vida más sana', 'Arriben avanços que fan la vida més sana'],
+      ['Por eso, cada año muere menos gente', 'Per això, cada any mor menys gent'],
+      ['Nacen muchos y mueren pocos', 'Naixen molts i en moren pocs'],
+      ['Las familias empiezan a tener menos hijos', 'Les famílies comencen a tindre menys fills'],
+      ['Al final hay pocos jóvenes y muchas personas mayores', 'Al final hi ha pocs joves i moltes persones majors'],
+    ],
+    inicio: ['Empieza en una sociedad agraria con epidemias y hambre', 'Comença en una societat agrària amb epidèmies i fam'],
+    intrusas: [
+      [['Sube la mortalidad infantil', 'Puja la mortalitat infantil'], ['En la transición la mortalidad infantil baja, no sube', 'En la transició la mortalitat infantil baixa, no puja']],
+      [['Llegada a América', 'Arribada a Amèrica'], ['Es un hecho histórico, no una fase de la transición demográfica', 'És un fet històric, no una fase de la transició demogràfica']],
+    ],
+  },
+  {
+    id: 'e34-movil', familia: 'e34-geografia', tema: 'social', dificultad: 3,
+    pregunta: ['Un producto global: ¿cómo se fabrica y llega un teléfono móvil?', 'Un producte global: com es fabrica i arriba un telèfon mòbil?'],
+    pasos: [
+      ['Se extraen minerales como el coltán', 'S’extrauen minerals com el coltan'],
+      ['Se fabrican los componentes', 'Es fabriquen els components'],
+      ['Se monta el teléfono', 'Es munta el telèfon'],
+      ['Un barco lo transporta', 'Un vaixell el transporta'],
+      ['Se vende en una tienda', 'Es ven en una botiga'],
+      ['Se reciclan sus materiales', 'Es reciclen els seus materials'],
+    ],
+    uniones: [
+      ['Con los minerales extraídos, las fábricas hacen chips y baterías', 'Amb els minerals extrets, les fàbriques fan xips i bateries'],
+      ['Los componentes de muchos países se montan en una fábrica', 'Els components de molts països es munten en una fàbrica'],
+      ['Los teléfonos montados cruzan el océano en contenedores', 'Els telèfons muntats creuen l’oceà en contenidors'],
+      ['Al llegar, se distribuyen a las tiendas y se venden', 'En arribar, es distribuïxen a les botigues i es venen'],
+      ['Al acabar su vida útil, se recuperan sus materiales', 'En acabar la seua vida útil, se’n recuperen els materials'],
+    ],
+    pistas: [
+      ['Con esas materias primas se hacen piezas pequeñas', 'Amb eixes matèries primeres es fan peces xicotetes'],
+      ['Las piezas se juntan en una cadena de montaje', 'Les peces s’ajunten en una cadena de muntatge'],
+      ['El producto viaja miles de kilómetros por mar', 'El producte viatja milers de quilòmetres per mar'],
+      ['Llega al sector terciario y alguien lo compra', 'Arriba al sector terciari i algú el compra'],
+      ['Cuando ya no sirve, no se tira: se aprovecha', 'Quan ja no servix, no es tira: s’aprofita'],
+    ],
+    inicio: ['Empieza en una mina, en el sector primario', 'Comença en una mina, en el sector primari'],
+    intrusas: [
+      [['Se ordeña una vaca', 'Es muny una vaca'], ['Ordeñar es de la ganadería: no sirve para hacer un móvil', 'Munyir és de la ramaderia: no servix per a fer un mòbil']],
+      [['Se siembra trigo', 'Se sembra blat'], ['El trigo es un alimento: no forma parte del móvil', 'El blat és un aliment: no forma part del mòbil']],
     ],
   },
 ]);

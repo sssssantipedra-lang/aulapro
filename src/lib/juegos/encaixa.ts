@@ -12,8 +12,14 @@
  *   `useArrastre`, y aquí una pieza cogida no se puede volver a coger). Soltarla fuera de un hueco la devuelve
  *   (`soltar`); en un hueco (`colocar`), encaja o rebota; en el cajón (`guardar`), se la guarda el equipo 20 s.
  * - **Acierto**: el encargo se cierra en una caja que va al camión (1,2 s) y entra otro. **Fallo**: la pieza vuelve a
- *   la cinta, el encargo enseña el porqué 2 s (en valenciano, `explica`) y el taller queda bloqueado 1,2 s; al segundo
- *   fallo en el mismo encargo, la pieza buena se marca en la cinta (lo pinta la pantalla).
+ *   la cinta y el taller queda bloqueado **mientras el encargo enseña el porqué** (en valenciano, `explica`): 2 s
+ *   (2,6 s en 1.º y 2.º), un cuarto de segundo más con cada fallo seguido, hasta medio segundo más (revisión del
+ *   1-12-2026: con un bloqueo más corto que el porqué, soltar piezas al azar ganaba a pensar). Al segundo fallo en
+ *   el mismo encargo, la pieza buena se marca en la cinta (lo pinta la pantalla).
+ * - **Nadie frena al otro** (apartado 2.3): la pantalla dice de qué lado ha cogido el dedo la pieza (`des`). Una pieza
+ *   mala que un dedo del otro lado suelta en un encargo no le cuenta como fallo a ese equipo: rebota y el encargo
+ *   enseña el porqué, sin bloqueo, sin error y sin repaso. Una buena encaja igual (no frena a nadie). Al cajón de un
+ *   equipo solo van piezas cogidas desde su lado.
  * - **Pieza dorada** (desde 3.º, cada 40 s): un encargo dorado a la vez en los dos talleres, con la misma pieza buena
  *   y frases distintas; por la cinta pasa una sola pieza dorada (dos veces como mucho) y la caja vale 2.
  * - **Encàrrec exprés**: el equipo que va 3 cajas por detrás recibe un encargo que vale 2, con su pieza en los 4 s
@@ -38,11 +44,17 @@ export type VelocitatCinta = 'lenta' | 'normal' | 'rapida' | 'parada';
 export const VELOCITATS: Record<VelocitatCinta, number> = { lenta: 1.4, normal: 1, rapida: 0.8, parada: 1 };
 export const ACCEL_PER_MINUT = 0.1;
 export const ACCEL_MAX = 1.4;
-/** Lo que el taller queda bloqueado tras un fallo. */
-export const BLOQUEIG = 1200;
-/** Lo que el encargo enseña el porqué tras un fallo (en 1.º y 2.º, un poco más). */
+/** Lo que el encargo enseña el porqué tras un fallo (en 1.º y 2.º, un poco más): el taller queda bloqueado lo mismo. */
 export const MOTIU = 2000;
 export const MOTIU_P12 = 2600;
+/** El bloqueo tras un fallo, sin fallos seguidos (el del porqué de 3.º y 4.º). */
+export const BLOQUEIG = MOTIU;
+/** Lo que se alarga el bloqueo con cada fallo más del mismo equipo en los últimos 20 s, y lo más que se alarga. */
+export const BLOQUEIG_PAS = 750;
+export const BLOQUEIG_MAX_EXTRA = 2250;
+/** El aviso de que ahí solo va la pieza dorada (sin fallo). */
+export const AVIS_DAURADA = 1500;
+export const FINESTRA_FALLOS = 20000;
 /** Lo que tarda la caja en llegar al camión, y el encargo nuevo en aparecer. */
 export const LLIURAMENT = 1200;
 export const NOU_ENCARREC = 1500;
@@ -74,6 +86,8 @@ export type LlocPeca =
 
 export interface Peca {
   uid: number;
+  /** Las veces que se ha soltado sola por tenerla demasiado en la mano: el dedo que la tenía ya no la mueve. */
+  solta?: number;
   forma: string;
   daurada?: boolean;
   lloc: LlocPeca;
@@ -97,13 +111,13 @@ export interface Encarrec {
   desde: number;
   /** Cerrado: cuándo y con qué pieza. */
   fet?: { en: number; forma: string };
-  /** El último porqué de un fallo, hasta `fins`. */
-  motiu?: { text: string; forma: string; fins: number; n: number };
+  /** El último porqué de un fallo, hasta `fins`; `info`: no es un fallo, solo que ahí va la pieza dorada. */
+  motiu?: { text: string; forma: string; fins: number; n: number; info?: 'daurada' };
   /** El dorado que se ha llevado el otro equipo (o se ha acabado). */
   perdut?: number;
 }
 
-export type TipusEvento = 'acierto' | 'fallo' | 'bloqueado' | 'noDaurada' | 'perdida' | 'guardar' | 'expres' | 'daurada';
+export type TipusEvento = 'acierto' | 'fallo' | 'rebot' | 'bloqueado' | 'noDaurada' | 'perdida' | 'guardar' | 'expres' | 'daurada';
 
 export interface EventoEncaixa {
   n: number;
@@ -120,7 +134,11 @@ export interface EquipEncaixa {
   encarrecs: Encarrec[];
   daurat: Encarrec | null;
   caixes: number;
+  /** Bloqueado hasta (tiempo de juego), desde `bloqueigDes`. */
   bloquejat: number;
+  bloqueigDes: number;
+  /** Cuándo fueron los fallos de los últimos `FINESTRA_FALLOS` ms: muchos seguidos alargan el bloqueo. */
+  recents: number[];
   /** Lo fallado (id del encargo y la pieza puesta), sin repetir encargo. */
   fallats: { id: string; forma: string }[];
   encerts: number;
@@ -178,14 +196,15 @@ export type AccionEncaixa =
   | { tipo: 'tick'; ahora: number }
   | { tipo: 'coger'; uid: number }
   | { tipo: 'soltar'; uid: number }
-  | { tipo: 'colocar'; uid: number; equipo: IndiceEquipo; encarrec: number }
-  | { tipo: 'guardar'; uid: number; equipo: IndiceEquipo }
+  /** `des`: el equipo del lado desde el que se cogió la pieza (sin él, el del taller: el teclado, las pruebas). */
+  | { tipo: 'colocar'; uid: number; equipo: IndiceEquipo; encarrec: number; des?: IndiceEquipo }
+  | { tipo: 'guardar'; uid: number; equipo: IndiceEquipo; des?: IndiceEquipo }
   | { tipo: 'disposicio'; safates: number; maxEnc: number };
 
 /* ── Ayudas de lectura ── */
 
 export const equipBuit = (): EquipEncaixa => ({
-  encarrecs: [], daurat: null, caixes: 0, bloquejat: 0, fallats: [], encerts: 0, errors: 0, evento: null, ultimExpres: -Infinity,
+  encarrecs: [], daurat: null, caixes: 0, bloquejat: 0, bloqueigDes: 0, recents: [], fallats: [], encerts: 0, errors: 0, evento: null, ultimExpres: -Infinity,
 });
 
 /** Si una bandeja está en la cinta. */
@@ -235,6 +254,15 @@ export function restante(p: PartidaEncaixa): number | null {
   if (p.meta.tipo === 'temps') return Math.max(0, p.meta.ms - p.ahora);
   return null;
 }
+
+/** El porqué de un fallo en cada tramo. */
+export const motiuDe = (tramo: Tramo): number => (tramo === 'p12' ? MOTIU_P12 : MOTIU);
+/** El bloqueo tras un fallo, si es el n.º `seguits` de los últimos 20 s (1, el único): el porqué y, con cada fallo
+ * más, un poco más. Quien piensa casi nunca pasa del primero; quien suelta piezas al azar, sí. */
+export const bloqueigDe = (tramo: Tramo, seguits: number): number => motiuDe(tramo) + Math.min(BLOQUEIG_MAX_EXTRA, BLOQUEIG_PAS * Math.max(0, seguits - 1));
+
+/** Si el encargo enseña ahora su porqué (o el aviso de la dorada). */
+export const motiuVisible = (c: Encarrec, ahora: number): boolean => !!c.motiu && ahora < c.motiu.fins;
 
 /** La velocidad de la cinta ahora (acelera un 10 % cada minuto, hasta 1,4 veces). */
 export const acceleracio = (ahora: number): number => Math.min(ACCEL_MAX, 1 + ACCEL_PER_MINUT * Math.max(0, ahora) / 60000);
@@ -287,8 +315,8 @@ export function reducirEncaixa(p: PartidaEncaixa, a: AccionEncaixa): PartidaEnca
       return { ...p, peces: p.peces.map(x => (x.uid === a.uid ? { ...x, cogida: p.ahora } : x)) };
     }
     case 'soltar': return deixar(p, a.uid);
-    case 'colocar': return colocar(p, a.uid, a.equipo, a.encarrec);
-    case 'guardar': return guardar(p, a.uid, a.equipo);
+    case 'colocar': return colocar(p, a.uid, a.equipo, a.encarrec, a.des ?? a.equipo);
+    case 'guardar': return guardar(p, a.uid, a.equipo, a.des ?? a.equipo);
     case 'disposicio': {
       const safates = Math.max(3, a.safates);
       if (safates === p.safates && a.maxEnc === p.maxEnc) return p;
@@ -326,7 +354,7 @@ const conEvento = (p: PartidaEncaixa, i: IndiceEquipo, ev: Omit<EventoEncaixa, '
   return { ...p, equips, n: p.n + 1 };
 };
 
-function colocar(p: PartidaEncaixa, uid: number, i: IndiceEquipo, encUid: number): PartidaEncaixa {
+function colocar(p: PartidaEncaixa, uid: number, i: IndiceEquipo, encUid: number, des: IndiceEquipo): PartidaEncaixa {
   if (p.fase !== 'jugant' && p.fase !== 'mortSubita') return deixar(p, uid);
   const x = p.peces.find(y => y.uid === uid);
   if (!x) return p;
@@ -337,21 +365,37 @@ function colocar(p: PartidaEncaixa, uid: number, i: IndiceEquipo, encUid: number
   const e = p.equips[i];
   const enc = obertsDe(e).find(c => c.uid === encUid);
   if (!enc) return deixar(p, uid);
-  if (p.ahora < e.bloquejat) return conEvento(deixar(p, uid), i, { tipo: 'bloqueado', encarrec: encUid });
+  const alie = des !== i;
+  // Bloqueado: la pieza vuelve (si viene del otro lado, sin avisar a nadie)
+  if (p.ahora < e.bloquejat) return alie ? deixar(p, uid) : conEvento(deixar(p, uid), i, { tipo: 'bloqueado', encarrec: encUid });
+  const ambMotiu = (q: PartidaEncaixa, motiu: NonNullable<Encarrec['motiu']>, fallo: boolean): Partial<EquipEncaixa> => {
+    const canvia = (c: Encarrec): Encarrec => (c.uid === enc.uid ? { ...c, motiu, ...(fallo ? { fallos: c.fallos + 1 } : {}) } : c);
+    const eq = q.equips[i];
+    return { encarrecs: eq.encarrecs.map(canvia), daurat: eq.daurat ? canvia(eq.daurat) : null };
+  };
   // La pieza dorada solo va en el encargo dorado, y el dorado solo con ella: sin fallo, vuelve
-  if (!!x.daurada !== !!enc.daurat) return conEvento(deixar(p, uid), i, { tipo: 'noDaurada', encarrec: encUid, forma: x.forma });
+  if (!!x.daurada !== !!enc.daurat) {
+    const q = deixar(p, uid);
+    const motiu = { text: '', forma: x.forma, fins: p.ahora + AVIS_DAURADA, n: p.n, info: 'daurada' as const };
+    return conEvento(q, i, { tipo: 'noDaurada', encarrec: encUid, forma: x.forma }, ambMotiu(q, motiu, false));
+  }
 
   if (enc.item.bones.includes(x.forma)) return encert(p, x, i, enc);
 
-  // Fallo: la pieza vuelve, el porqué en el encargo y el taller bloqueado un momento
   const q = deixar(p, uid);
   const text = explica(enc.item, x.forma);
-  const motiu = { text, forma: x.forma, fins: p.ahora + (p.tramo === 'p12' ? MOTIU_P12 : MOTIU), n: p.n };
-  const canvia = (c: Encarrec): Encarrec => (c.uid === enc.uid ? { ...c, fallos: c.fallos + 1, motiu } : c);
+  // Del otro lado: rebota con su porqué, sin fallo, sin bloqueo y sin repaso (nadie frena al otro)
+  if (alie) {
+    const motiu = { text, forma: x.forma, fins: p.ahora + motiuDe(p.tramo), n: p.n };
+    return conEvento(q, i, { tipo: 'rebot', encarrec: enc.uid, forma: x.forma, texto: text }, ambMotiu(q, motiu, false));
+  }
+  // Fallo: la pieza vuelve y el taller queda bloqueado mientras el encargo enseña el porqué
+  const recents = [...e.recents.filter(t => p.ahora - t < FINESTRA_FALLOS), p.ahora];
+  const bloquejat = p.ahora + bloqueigDe(p.tramo, recents.length);
+  const motiu = { text, forma: x.forma, fins: bloquejat, n: p.n };
   const fallats = e.fallats.some(f => f.id === enc.item.id) ? e.fallats : [...e.fallats, { id: enc.item.id, forma: x.forma }];
   return conEvento(q, i, { tipo: 'fallo', encarrec: enc.uid, forma: x.forma, texto: text }, {
-    encarrecs: e.encarrecs.map(canvia), daurat: e.daurat ? canvia(e.daurat) : null,
-    bloquejat: p.ahora + BLOQUEIG, fallats, errors: e.errors + 1,
+    ...ambMotiu(q, motiu, true), bloquejat, bloqueigDes: p.ahora, recents, fallats, errors: e.errors + 1,
   });
 }
 
@@ -378,9 +422,10 @@ function encert(p: PartidaEncaixa, x: Peca, i: IndiceEquipo, enc: Encarrec): Par
   return q;
 }
 
-function guardar(p: PartidaEncaixa, uid: number, i: IndiceEquipo): PartidaEncaixa {
+function guardar(p: PartidaEncaixa, uid: number, i: IndiceEquipo, des: IndiceEquipo): PartidaEncaixa {
   const x = p.peces.find(y => y.uid === uid);
-  if (!x || !p.cajo || x.daurada || (p.fase !== 'jugant' && p.fase !== 'mortSubita')) return x ? deixar(p, uid) : p;
+  // Al cajón de un equipo solo van piezas cogidas desde su lado
+  if (!x || !p.cajo || x.daurada || des !== i || (p.fase !== 'jugant' && p.fase !== 'mortSubita')) return x ? deixar(p, uid) : p;
   if (x.lloc.tipo === 'cajo') return deixar(p, uid);
   if (x.lloc.tipo === 'cinta' && x.cogida === null && !safataVisible(p, x.lloc.safata)) return p;
   if (p.peces.some(y => y.lloc.tipo === 'cajo' && y.lloc.equip === i)) return deixar(p, uid);
@@ -411,8 +456,9 @@ function tick(p0: PartidaEncaixa, ahora: number): PartidaEncaixa {
   let daurdaPerduda = false;
   for (const x of p.peces) {
     if (x.cogida !== null && ahora - x.cogida > MAX_COGIDA) {
+      // `solta` cambia: el dedo que la tenía ya no la mueve ni la suelta en ningún sitio (la pantalla lo mira)
       const y = alliberar(p, x);
-      if (y) peces.push(y);
+      if (y) peces.push({ ...y, solta: (x.solta ?? 0) + 1 });
       continue;
     }
     if (x.lloc.tipo === 'cinta' && x.cogida === null && p.avance - x.lloc.safata >= p.safates) {

@@ -80,9 +80,10 @@ const nomDeDibuix = (d: Dibujo, g = d.va.genero): Nom => ({
 
 /**
  * Fuera de 1.º y 2.º, a propósito: las palabras que no cambian en plural (el globus y els globus, el llapis y els
- * llapis, el cactus): con la palabra sola valdrían los dos artículos. Y el pescado, que es «peix» como el pez.
+ * llapis, el cactus): con la palabra sola valdrían los dos artículos. El pescado, que es «peix» como el pez. Y
+ * «pilot», que hoy es de género común (el pilot, la pilot): con el dibujo solo valdrían «el» y «la».
  */
-const FORA_P12 = new Set(['tra-globo', 'fes-globos', 'esc-lapices', 'nat-cactus', 'com-pescado']);
+const FORA_P12 = new Set(['tra-globo', 'fes-globos', 'esc-lapices', 'nat-cactus', 'com-pescado', 'pro-piloto']);
 
 function encarrecsArticleP12(): EncarrecEncaixa[] {
   return DIBUJOS
@@ -111,7 +112,8 @@ function encarrecsDigrafs(): EncarrecEncaixa[] {
   return DIGRAF_PARAULES.map(p => {
     const d = partsDigraf(p);
     return {
-      id: `p12d-${p.id}`, tramos: ['p12'], foco: 'digrafs', firma: `d|${d.digraf}`, tipus: 'digraf',
+      // IX y TX comparten molde (los dos llevan la x): con una sola palabra de IX, no tendría pareja
+      id: `p12d-${p.id}`, tramos: ['p12'], foco: 'digrafs', firma: `d|${d.digraf === 'ix' || d.digraf === 'tx' ? 'x' : d.digraf}`, tipus: 'digraf',
       abans: d.abans, despres: d.despres, bones: [d.digraf], trampes: TRAMPES_DIGRAF[d.digraf], frase: d.paraula,
       regla: REGLA_DIGRAF[d.digraf], dibuix: p.dibuix, veu: d.paraula, digraf: d.digraf, paraula: d.paraula,
       decideix: [d.abans.length, d.abans.length + 2],
@@ -157,6 +159,8 @@ function encarrecsContraccions(): EncarrecEncaixa[] {
       const art: Article = articleDe(n);
       const motiu = motiuArticle(n);
       const bona = contraccio(pl.prep, art);
+      // La primera es la que se escribe en la frase; la de `tambe`, si la hay, encaja también
+      const bones = pl.tambe ? [bona, contraccio(pl.tambe, art)] : [bona];
       const tros = ambArticle(bona, n.nom);
       const frase = [abans, tros, despresText].filter(Boolean).join(' ');
       const posNom = (abans ? abans.length + 1 : 0) + tros.length - n.nom.length;
@@ -165,7 +169,7 @@ function encarrecsContraccions(): EncarrecEncaixa[] {
       const trampa = excepcio || n.trampa || (art === "l'" && n.g === 'm');
       out.push({
         id: `p34c-${pl.id}-${n.id}`, tramos: ['p34'], foco: 'contraccions', firma: `p|${bona}`, tipus: 'prep',
-        abans, despres: [n.nom, despresText].filter(Boolean).join(' '), bones: [bona], trampes: trampesPrep(pl.prep, n),
+        abans, despres: [n.nom, despresText].filter(Boolean).join(' '), bones, trampes: trampesPrep(pl.prep, n).filter(x => !bones.includes(x)),
         frase, regla: reglaPrep(pl.prep, art, motiu), veu: n.nom, nom: n, prep: pl.prep,
         ...(n.dibuix ? { dibuix: n.dibuix } : {}),
         ...(trampa ? { trampa: true } : {}),
@@ -197,7 +201,7 @@ export function explica(e: EncarrecEncaixa, posat: string): string {
 /** Lo que pesa cada firma al elegir el molde del siguiente encargo: las excepciones salen menos, pero salen. */
 export function pesFirma(firma: string): number {
   const [tipo, x] = firma.split('|');
-  if (tipo === 'd') return x === 'll' ? 2.5 : x === 'tx' ? 1 : 1.5;
+  if (tipo === 'd') return x === 'll' ? 2.5 : 1.5;
   if (tipo === 'a') {
     // 1.º y 2.º: por el artículo
     if (x === 'el' || x === 'la' || x === "l'") return 3;

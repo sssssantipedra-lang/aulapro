@@ -167,9 +167,9 @@ const genereText = (g: Genere): string => (g === 'm' ? 'masculí' : 'femení');
 
 export const REGLA_ARTICLE: Record<MotiuArticle, string> = {
   plural: 'En plural, els o les: no s\'apostrofen mai.',
-  lletra: 'Els noms de les lletres són femenins i no s\'apostrofen.',
+  lletra: 'Els noms de les lletres són femenins: davant d\'ells no s\'apostrofa.',
   una: 'La una, l\'hora, no s\'apostrofa.',
-  semi: 'La i o la u que sonen com a consonant no s\'apostrofen.',
+  semi: 'Davant de i o u que sonen com a consonant, no s\'apostrofa.',
   hAspirada: 'Davant de h aspirada no s\'apostrofa.',
   consonant: 'Davant de consonant: el o la.',
   'masc-vocal': 'Masculí davant de vocal o de h: l\'.',
@@ -210,12 +210,12 @@ export function explicaArticle(n: Nom, posat: Article, frase: string): string {
     if (posat === "l'") return `En plural no s'apostrofa mai: ${frase}.`;
     if (n.hora) return `Les hores porten l'article les: ${frase}.`;
     if (!plPosat) return `${Nom} és plural: ${frase}.`;
-    return `${Nom} és ${genereText(n.g)}: ${frase}.`;
+    return `${Nom} és ${genereText(n.g)} plural: ${frase}.`;
   }
   if (plPosat) return `${Nom} és singular: ${frase}.`;
   const m = motiuArticle(n);
   const lletra = iuInicial(n.nom) ?? 'i';
-  if (m === 'lletra') return posat === "l'" ? `Els noms de les lletres no s'apostrofen: ${frase}.` : `Les lletres són femenines: ${frase}.`;
+  if (m === 'lletra') return posat === "l'" ? `Davant del nom d'una lletra no s'apostrofa: ${frase}.` : `Les lletres són femenines: ${frase}.`;
   if (m === 'una') return posat === "l'" ? `La una, l'hora, no s'apostrofa: ${frase}.` : `Una és femení: ${frase}.`;
   if (m === 'semi') return posat === "l'" ? `La ${lletra} sona com a consonant: no s'apostrofa, ${frase}.` : `${Nom} és ${genereText(n.g)}: ${frase}.`;
   if (m === 'hAspirada') return posat === "l'" ? `La h sona: no s'apostrofa, ${frase}.` : `${Nom} és ${genereText(n.g)}: ${frase}.`;

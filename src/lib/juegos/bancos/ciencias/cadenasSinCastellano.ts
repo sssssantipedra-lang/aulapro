@@ -56,6 +56,12 @@ export const COMUNES_DOMINO = new Set<string>([
   'sensitiva', 'sistema', 'sobra', 'solar', 'solidifica', 'supera', 'tala', 'telofase', 'terror', 'tolosa',
   'trafalgar', 'transformador', 'tren', 'tres', 'turbina', 'usa', 'usada', 'usar', 'van', 'vencen', 'vibra',
   'vibrar', 'vida', 'viena', 'viii', 'visibles', 'vota', 'xix', 'xviii', 'xx', 'york',
+  // Las de la revisión del 1-12-2026, también en el DNV
+  'barcelona', 'circula', 'compacta', 'compra', 'corona', 'costa', 'cultura', 'esperar', 'esplendor', 'han', 'honor',
+  'mallorca', 'moriscos', 'motor', 'muralla', 'polis', 'tela', 'transporta', 'unir', 'visigoda', 'zona',
+  'dispara', 'excreta', 'filtra', 'global', 'higiene', 'infantil', 'medicina', 'nefrona', 'orina', 'peces', 'plasma',
+  'renal', 'saliva', 'sana', 'tira', 'urbana', 'útil',
+  'enormes', 'partícula',
 ]);
 
 const palabrasDe = (t: string): string[] => t.toLowerCase().split(/[^a-zà-ÿ·]+/u).filter(Boolean);

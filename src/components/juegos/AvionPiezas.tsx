@@ -119,7 +119,9 @@ function Escena({ l }: { l: NonNullable<Billete['lugar']> }) {
 
 /** El billete: lo que la frase tiene que decir. Arriba de cada cielo. */
 export function BilleteVista({ b, oculto }: { b: Billete; oculto?: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  // Con la interfaz en inglés, «Always», «Never» o «Usually» serían el globo que hay que coger: solo el icono
+  const soloIcono = lang === 'en' && (b.cuando === 'siempre' || b.cuando === 'nunca' || b.cuando === 'normalmente');
   if (oculto) return <div className="av-billete oculto" aria-hidden="true"><span className="av-b-marca">?</span></div>;
   const partes: ReactNode[] = [];
   if (b.lugar) partes.push(<Escena key="l" l={b.lugar} />);
@@ -136,13 +138,13 @@ export function BilleteVista({ b, oculto }: { b: Billete; oculto?: boolean }) {
       {b.marca && (
         <span className={`av-b-marca${b.marca === '?' ? ' pregunta' : ''}`} title={t(b.marca === '?' ? 'Es una pregunta' : 'Es una frase')}>
           {b.marca === '?' ? <b aria-hidden="true">?</b> : <b className="punto" aria-hidden="true" />}
-          <small>{t(b.marca === '?' ? 'Pregunta' : 'Frase')}</small>
+          <small>{t(b.marca === '?' ? 'Pregunta' : 'Frase@@billete')}</small>
         </span>
       )}
       <span className="av-b-centro">{partes}</span>
       {(b.cuando || b.pista) && (
         <span className="av-b-lado">
-          {b.cuando && <span className="av-b-cuando"><b aria-hidden="true">{ICONO_CUANDO[b.cuando]}</b>{t(NOMBRE_CUANDO[b.cuando])}</span>}
+          {b.cuando && <span className="av-b-cuando"><b aria-hidden="true">{ICONO_CUANDO[b.cuando]}</b>{!soloIcono && t(NOMBRE_CUANDO[b.cuando])}</span>}
           {b.pista && <span className="av-b-pista jg-contenido" lang={EN}>{b.pista}</span>}
         </span>
       )}

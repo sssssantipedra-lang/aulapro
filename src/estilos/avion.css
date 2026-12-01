@@ -95,8 +95,13 @@
 .av-mapa i.cero { background:#f87171; box-shadow:none; }
 .av-mapa i.ahora { background:#fde047; box-shadow:0 0 0 3px rgba(250,204,21,.5); }
 .av-mapa-n { font-size:.8em; color:#475569; }
-.av-saltar { display:inline-flex; align-items:center; gap:4px; min-width:40px; min-height:36px; padding:4px 8px; border-radius:10px; border:1.5px solid #cbd5e1; background:#fff; color:#475569; font-size:clamp(12px, 1.5vmin, 16px); font-weight:800; }
-.av-saltar.armada { background:#fde047; border-color:#ca8a04; color:#1e1b4b; }
+/* «Saltar una frase», del docente, en la barra común: con dos equipos, «¿De qué equipo?» */
+.av-saltar-caja { position:relative; display:inline-flex; }
+.av-saltar-menu { position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%); z-index:40; display:flex; flex-direction:column; gap:6px; width:max-content; max-width:min(320px, 90vw); padding:8px; border-radius:14px; background:#fff; color:#0f172a; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+.av-saltar-t { font-size:14px; font-weight:800; color:#475569; }
+.av-saltar-eq { display:flex; align-items:center; gap:8px; min-height:44px; padding:6px 12px; border-radius:10px; border:2px solid #dc2626; background:#fff; color:#0f172a; font-size:15px; font-weight:800; text-align:left; }
+.av-saltar-eq.e1 { border-color:#2563eb; border-style:double; border-width:4px; }
+.av-saltar-eq:disabled { opacity:.45; }
 
 /* ── El billete ── */
 .av-billete { position:relative; flex:0 0 auto; display:flex; align-items:center; gap:clamp(6px, 1.4vmin, 18px); min-height:54px; height:clamp(58px, 16vmin, 190px); padding:4px clamp(8px, 1.4vmin, 18px); border-radius:12px; background:#fffbeb; border:2px dashed #f59e0b; box-shadow:0 3px 0 rgba(180,83,9,.25); }
@@ -237,14 +242,14 @@
 @keyframes av-planea { 0% { translate:0 0; rotate:0deg; } 100% { translate:60% 260%; rotate:18deg; } }
 .av-avion.f-listo .av-avion-in { transition:none; }
 
-/* El porqué, arriba del cielo, a la altura del avión */
-.av-porque { position:absolute; top:3%; z-index:6; transform:translateX(-50%); width:max-content; display:flex; flex-direction:column; gap:2px; padding:6px 12px; border-radius:12px; background:#fff; border:3px solid #dc2626; color:#0f172a; box-shadow:0 8px 20px rgba(15,23,42,.3); animation:av-sale .25s ease-out both; text-align:center; }
-.av-porque.acierto { border-color:#16a34a; background:#f0fdf4; top:auto; bottom:4%; }
-@keyframes av-sale { from { opacity:0; translate:0 -8px; } to { opacity:1; translate:0 0; } }
-.av-pq-w { font-size:clamp(16px, 2.6vmin, 32px); font-weight:900; }
+/* El porqué, abajo, sobre la pancarta (no tapa globos); la letra sale del ancho del cielo (--pq-w, --pq-r) */
+.av-porque { position:absolute; left:50%; bottom:clamp(4px, .8vmin, 10px); z-index:7; transform:translateX(-50%); width:max-content; max-width:calc(100% - 12px); display:flex; flex-direction:column; gap:2px; padding:6px 14px; border-radius:14px; background:#fff; border:3px solid #dc2626; color:#0f172a; box-shadow:0 -6px 20px rgba(15,23,42,.3); animation:av-sale .25s ease-out both; text-align:center; pointer-events:none; }
+.av-porque.acierto { border-color:#16a34a; background:#f0fdf4; }
+@keyframes av-sale { from { opacity:0; translate:0 8px; } to { opacity:1; translate:0 0; } }
+.av-pq-w { font-size:var(--pq-w, clamp(16px, 2.6vmin, 32px)); font-weight:900; line-height:1.1; }
 .av-pq-w s { color:#dc2626; text-decoration-thickness:3px; }
 .av-pq-w b { color:#15803d; }
-.av-pq-regla { font-size:clamp(13px, 1.9vmin, 22px); font-weight:700; line-height:1.25; color:#334155; }
+.av-pq-regla { font-size:var(--pq-r, clamp(13px, 1.9vmin, 22px)); font-weight:700; line-height:1.25; color:#334155; }
 
 /* Los avisos: el vuelo final, el recorrido terminado y el sello de estrellas */
 .av-aviso { position:absolute; left:50%; top:42%; z-index:6; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 22px; border-radius:16px; background:rgba(15,23,42,.88); color:#fff; font-weight:900; font-size:clamp(18px, 3.4vmin, 44px); text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.4); }

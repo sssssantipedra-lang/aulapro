@@ -1,7 +1,7 @@
 /**
  * «Efecto dominó», 1.º y 2.º de Primaria (Conocimiento del Medio, RD 157/2022, primer ciclo): de 3 a 4 fichas, sin
  * intrusas y todo con dibujo (del catálogo de la app, un emoji o un dibujo de código): se juega sin saber leer. La
- * «Gran cadena» lleva 4 fichas. Cada texto, en castellano y en valenciano de la AVL (`cadenasTipos.ts`).
+ * «Gran cadena» lleva 4 fichas. Los dibujos de personas, unas veces niña y otras niño (abuela, niña), o sin persona. Cada texto, en castellano y en valenciano de la AVL (`cadenasTipos.ts`).
  */
 import { cadenasDe } from './cadenasTipos';
 
@@ -46,12 +46,12 @@ export const CADENAS_P12 = cadenasDe('p12', [
     ],
     uniones: [
       ['De cada huevo sale una oruga con mucha hambre', 'De cada ou ix una eruga amb molta fam'],
-      ['La oruga come hojas y se encierra en una crisálida', 'L’eruga menja fulles i es tanca en una crisàlide'],
+      ['La oruga come hojas, se cuelga y se convierte en crisálida', 'L’eruga menja fulles, es penja i es convertix en crisàlide'],
       ['Dentro de la crisálida cambia y sale una mariposa', 'Dins de la crisàlide canvia i ix una papallona'],
     ],
     pistas: [
       ['De cada huevo sale un animal pequeño y alargado', 'De cada ou ix un animal xicotet i allargat'],
-      ['Cuando ha comido mucho, se envuelve y se queda quieta', 'Quan ha menjat molt, s’embolica i es queda quieta'],
+      ['Cuando ha comido mucho, se cuelga, se queda quieta y se pone dura', 'Quan ha menjat molt, es penja, es queda quieta i es fa dura'],
       ['Al final sale volando con alas de colores', 'Al final ix volant amb ales de colors'],
     ],
   },
@@ -100,7 +100,7 @@ export const CADENAS_P12 = cadenasDe('p12', [
     ],
     pistas: [
       ['¿Qué calienta el hielo desde el cielo?', 'Què escalfa el gel des del cel?'],
-      ['El hielo caliente ya no es duro: se vuelve líquido', 'El gel calent ja no és dur: es torna líquid'],
+      ['Con el calor, el hielo ya no es duro: se vuelve líquido', 'Amb la calor, el gel ja no és dur: es torna líquid'],
     ],
   },
 
@@ -132,7 +132,7 @@ export const CADENAS_P12 = cadenasDe('p12', [
     pistas: [
       ['Después, el sol está muy alto en el cielo', 'Després, el sol està molt alt en el cel'],
       ['Luego el sol baja y comienza a ponerse', 'Després el sol baixa i comença a pondre’s'],
-      ['Al final, el cielo se oscurece y salen las estrellas', 'Al final, el cel s’enfosquix i ixen les estreles'],
+      ['Al final, el cielo se oscurece y salen las estrellas', 'Al final, el cel s’enfosquix i ixen les estrelles'],
     ],
   },
 
@@ -164,9 +164,9 @@ export const CADENAS_P12 = cadenasDe('p12', [
     ],
   },
 
-  /* ── Historia y sociedad: paso a paso (3) ── */
+  /* ── Naturaleza: cuidamos el cuerpo (3) ── */
   {
-    id: 'p12-dientes', familia: 'p12-pasos', tema: 'social', dificultad: 1,
+    id: 'p12-dientes', familia: 'p12-higiene', tema: 'natural', dificultad: 1,
     pregunta: ['¿Cómo nos lavamos los dientes?', 'Com ens rentem les dents?'],
     pasos: [
       ['Pasta en el cepillo', 'Pasta en el raspall', '🪥', undefined, 'cepillo'],
@@ -183,16 +183,52 @@ export const CADENAS_P12 = cadenasDe('p12', [
     ],
   },
   {
+    id: 'p12-manos', familia: 'p12-higiene', tema: 'natural', dificultad: 1,
+    pregunta: ['¿Cómo nos lavamos las manos?', 'Com ens rentem les mans?'],
+    pasos: [
+      ['Mojarse las manos', 'Mullar-se les mans', 'com-agua'],
+      ['Frotar con jabón', 'Fregar amb sabó', '🧼', undefined, 'jabon'],
+      ['Aclarar y secar', 'Esbandir i eixugar', 'cue-mano'],
+    ],
+    uniones: [
+      ['Con las manos mojadas, las frotamos con jabón', 'Amb les mans mullades, les freguem amb sabó'],
+      ['El jabón hace espuma: la quitamos con agua y nos secamos', 'El sabó fa escuma: la llevem amb aigua i ens eixuguem'],
+    ],
+    pistas: [
+      ['Ahora ponemos algo que hace espuma', 'Ara posem una cosa que fa escuma'],
+      ['Al final quitamos la espuma y cogemos la toalla', 'Al final llevem l’escuma i agafem la tovallola'],
+    ],
+  },
+
+  /* ── Historia y sociedad: paso a paso (3) ── */
+  {
+    id: 'p12-calle', familia: 'p12-pasos', tema: 'social', dificultad: 1,
+    pregunta: ['¿Cómo cruzamos la calle?', 'Com creuem el carrer?'],
+    pasos: [
+      ['Pararse en la acera', 'Parar-se a la vorera', '🛑', undefined, 'acera'],
+      ['Esperar el semáforo verde', 'Esperar el semàfor verd', '🚦', undefined, 'semaforo'],
+      ['Cruzar por el paso de cebra', 'Creuar pel pas de vianants', '🚸', undefined, 'paso-cebra'],
+    ],
+    uniones: [
+      ['Nos paramos en la acera y miramos el semáforo', 'Ens parem a la vorera i mirem el semàfor'],
+      ['Con el muñeco verde, miramos a los lados y cruzamos', 'Amb el ninot verd, mirem als costats i creuem'],
+    ],
+    pistas: [
+      ['Miramos la luz que nos dice cuándo pasar', 'Mirem la llum que ens diu quan passar'],
+      ['Con la luz verde, pasamos por las rayas blancas', 'Amb la llum verda, passem per les ratlles blanques'],
+    ],
+  },
+  {
     id: 'p12-carta', familia: 'p12-pasos', tema: 'social', dificultad: 1,
     pregunta: ['¿Cómo llega una carta?', 'Com arriba una carta?'],
     pasos: [
       ['Escribir la carta', 'Escriure la carta', 'idi-carta'],
       ['Echarla al buzón', 'Tirar-la a la bústia', '📮', undefined, 'buzon'],
-      ['El cartero la reparte', 'El carter la repartix', 'pro-cartero'],
+      ['La reparten por las casas', 'La repartixen per les cases', '📬', undefined, 'reparto'],
     ],
     uniones: [
       ['Escribimos la carta y la echamos al buzón', 'Escrivim la carta i la tirem a la bústia'],
-      ['El cartero recoge las cartas y las lleva a cada casa', 'El carter arreplega les cartes i les porta a cada casa'],
+      ['El servicio de correos recoge las cartas y las lleva a cada casa', 'El servei de correus arreplega les cartes i les porta a cada casa'],
     ],
     pistas: [
       ['Con la carta lista, la llevamos a una caja de la calle', 'Amb la carta llesta, la portem a una caixa del carrer'],
@@ -204,15 +240,15 @@ export const CADENAS_P12 = cadenasDe('p12', [
   {
     id: 'p12-persona', familia: 'p12-tiempo', tema: 'social', dificultad: 1,
     pregunta: ['¿Cómo crece una persona?', 'Com creix una persona?'],
-    pasos: [['Bebé', 'Bebé', '👶', undefined, 'bebe'], ['Niño', 'Xiquet', 'per-nino'], ['Adulto', 'Adult', '🧑', undefined, 'adulto'], ['Persona mayor', 'Persona major', 'per-abuelo']],
+    pasos: [['Bebé', 'Bebé', '👶', undefined, 'bebe'], ['Niña o niño', 'Xiqueta o xiquet', 'per-nina'], ['Adulto', 'Adult', '🧑', undefined, 'adulto'], ['Persona mayor', 'Persona major', 'per-abuela']],
     uniones: [
       ['El bebé crece y aprende a andar y a hablar', 'El bebé creix i aprén a caminar i a parlar'],
-      ['El niño crece y se hace adulto', 'El xiquet creix i es fa adult'],
+      ['La niña o el niño crece y se hace adulto', 'La xiqueta o el xiquet creix i es fa adult'],
       ['Con los años, el adulto se hace mayor', 'Amb els anys, l’adult es fa major'],
     ],
     pistas: [
       ['El bebé crece y ya va al colegio', 'El bebé creix i ja va a l’escola'],
-      ['El niño crece y ya trabaja', 'El xiquet creix i ja treballa'],
+      ['Sigue creciendo y ya trabaja', 'Continua creixent i ja treballa'],
       ['Pasan muchos años y tiene el pelo blanco', 'Passen molts anys i té els cabells blancs'],
     ],
   },
@@ -223,7 +259,7 @@ export const CADENAS_P12 = cadenasDe('p12', [
       ['Despertarse', 'Despertar-se', '⏰', undefined, 'despertador'],
       ['Desayunar', 'Esmorzar', '🥣', undefined, 'desayuno'],
       ['Ir al colegio', 'Anar a l’escola', 'esc-mochila'],
-      ['Irse a dormir', 'Anar a dormir', 'per-nino-durmiendo'],
+      ['Irse a dormir', 'Anar a dormir', '🛏️', undefined, 'cama'],
     ],
     uniones: [
       ['Nos despertamos y desayunamos para tener energía', 'Ens despertem i esmorzem per a tindre energia'],

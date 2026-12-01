@@ -9,13 +9,14 @@
  *   último que toca; un dedo del otro equipo nunca mueve este avión. Cara a cara, en el cielo girado las coordenadas
  *   se dan la vuelta.
  * - **Teclado** (en el juego): el globo elegido lleva un anillo; ir a por él es W o ↑.
- * - **Lector de pantalla**: cada globo es un botón («globo: plays») que, pulsado con el teclado, manda el avión a por él.
+ * - **Lector de pantalla**: cada globo es un botón («Globo: plays») que, pulsado con el teclado, manda el avión a por él.
+ * - **El porqué** de un fallo sale abajo, sobre la pancarta, para no tapar globos, con la letra a la medida del cielo.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
-import { SkipForward, Volume2 } from 'lucide-react';
+import { Volume2 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import {
-  DESPEGA, PLANEA, RIZO, disposicion, enPancarta, fraseEscrita, ordenacionDesde, posicionGlobo,
+  DESPEGA, PLANEA, RIZO, disposicion, enPancarta, fraseEscrita, frasesHechas, ordenacionDesde, posicionGlobo,
   type EquipoAvion, type GloboAvion, type IndiceEquipo, type PartidaAvion,
 } from '../../lib/juegos/avion';
 import { textoRegla, type Texto3 } from '../../lib/juegos/bancos/ingles/avion-banco';
@@ -27,7 +28,6 @@ import { Chispas, Sello } from './Efectos';
 import { Avioneta, BilleteVista, EN, FondoCielo, Gotas, SenalVista } from './AvionPiezas';
 import { COLOR_FUNCION, FORMA_FUNCION } from '../../lib/juegos/avionDibujos';
 import type { PosePersonaje } from './Personaje';
-import { ESPERA_CONFIRMAR } from './usoJuego';
 
 /** Los colores de los globos (que no delatan si una palabra es trampa: salen al azar por su id). */
 const COLORES_GLOBO = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa', '#f472b6', '#2dd4bf'];
@@ -55,7 +55,6 @@ export interface PropsPanelAvion {
   onCielo: (i: IndiceEquipo, w: number, h: number) => void;
   onApuntar: (i: IndiceEquipo, x: number, y: number) => void;
   onPerseguir: (i: IndiceEquipo, id: string) => void;
-  onSaltar: (i: IndiceEquipo) => void;
   efecto: (e: Efecto) => void;
   /** Leer sola la frase al acabarla (solo con toda la clase: con dos equipos, una voz cortaría a la otra). */
   decir: ((texto: string) => void) | null;
@@ -124,6 +123,8 @@ export function PanelAvion(p: PropsPanelAvion) {
     };
     const s = sonido[ev.tipo];
     if (s && !(ev.tipo === 'listo' && !p.solo)) efecto(s);
+    // En 1.º y 2.º, con voz inglesa, la palabra buena se oye (el porqué lo tendría que leer el docente)
+    if (ev.tipo === 'revienta' && p12 && p.oir && e.porque?.bien) p.oir(e.porque.bien);
     if (ev.tipo === 'pop' || ev.tipo === 'dorada' || ev.tipo === 'revienta') {
       const id = window.setTimeout(() => setDestello({ n: ev.n, x: e.avion.x, y: e.avion.y, tipo: ev.tipo === 'revienta' ? 'revienta' : 'pop' }), 0);
       return () => window.clearTimeout(id);
@@ -142,14 +143,6 @@ export function PanelAvion(p: PropsPanelAvion) {
     const fichas = ordenacionDesde(e.frase, e.pancarta.map(x => x.palabra));
     decir(fraseEscrita(fichas.map(x => x.palabra), e.frase.billete.marca));
   }, [ev?.n]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  /* ── «Saltar esta frase»: con dos toques ── */
-  const [armado, setArmado] = useState(false);
-  useEffect(() => {
-    if (!armado) return;
-    const id = window.setTimeout(() => setArmado(false), ESPERA_CONFIRMAR);
-    return () => window.clearTimeout(id);
-  }, [armado]);
 
   /* ── Dónde está cada globo ── */
   const disp = useMemo(() => disposicion(e.globos, partida.tramo, e.cielo, partida.viento), [e.globos, partida.tramo, e.cielo, partida.viento]);
@@ -185,16 +178,15 @@ export function PanelAvion(p: PropsPanelAvion) {
   const acabada = partida.estado === 'fin';
   const pq = e.porque && !p.oculto && !acabada ? e.porque : null;
   const regla = pq ? textoRegla(pq.regla, p.idioma, { w: pq.palabra, bien: pq.bien, ej: pq.ej }) : '';
-  // A la altura del avión, sin salirse del cielo (la tarjeta mide como mucho el 86 % o 520 px)
-  const anchoPq = Math.min(e.cielo.w * 0.86, 520);
-  const pqX = Math.max(anchoPq / 2 + 6, Math.min(e.cielo.w - anchoPq / 2 - 6, avion.x));
-  // Y junto al avión (donde reventó el globo): debajo si está arriba y encima si está abajo
-  const separa = Math.max(34, e.cielo.h * 0.09);
-  const pqV: CSSProperties = avion.y < e.cielo.h * 0.45
-    ? { top: Math.min(avion.y + separa, e.cielo.h * 0.6) }
-    : { bottom: Math.min(e.cielo.h - avion.y + separa, e.cielo.h * 0.6), top: 'auto' };
+  // Abajo, sobre la pancarta (no tapa globos), y con la letra a la medida del cielo: en la pantalla digital se lee
+  // desde el fondo del aula
+  const pqEstilo = {
+    '--pq-w': `${Math.round(Math.max(18, Math.min(44, e.cielo.w * 0.045)))}px`,
+    '--pq-r': `${Math.round(Math.max(14, Math.min(28, e.cielo.w * 0.029)))}px`,
+  } as CSSProperties;
 
   const queda = partida.recorrido > 0 ? partida.recorrido : null;
+  const hechas = frasesHechas(e);
   const ayudaViva = e.ayuda && ahora >= e.ayuda.desde && ahora <= e.ayuda.hasta ? new Set(e.ayuda.ids) : null;
 
   return (
@@ -204,22 +196,14 @@ export function PanelAvion(p: PropsPanelAvion) {
         {!p.solo && <span className="av-nombre"><MarcaEquipo equipo={i} />{p.nombre}</span>}
         <span className="av-estrellas" aria-label={t('{n} estrellas', { n: e.estrellas })}><b aria-hidden="true">★</b>{e.estrellas}</span>
         <Gotas n={Math.max(0, e.gotas)} max={p12 ? 4 : 3} />
-        <span className="av-mapa" aria-label={queda ? t('Frase {n} de {m}', { n: Math.min(e.k + 1, queda), m: queda }) : t('Frase {n}', { n: e.k + 1 })}>
+        {/* El recorrido cuenta las frases hechas: una sin combustible o saltada no avanza */}
+        <span className="av-mapa" aria-label={queda ? t('Frase {n} de {m}', { n: Math.min(hechas + 1, queda), m: queda }) : t('Frase {n}', { n: e.k + 1 })}>
           {queda
-            ? Array.from({ length: recorrido }, (_, k) => {
-              const r = e.resultados.find(x => x.k === k);
-              return <i key={k} className={r ? (r.estrellas > 0 ? 'hecha' : 'cero') : k === e.k ? 'ahora' : ''} aria-hidden="true" />;
-            })
+            ? Array.from({ length: recorrido }, (_, k) => (
+              <i key={k} className={k < hechas ? 'hecha' : k === hechas && e.fase !== 'listo' ? 'ahora' : ''} aria-hidden="true" />
+            ))
             : <span className="av-mapa-n" aria-hidden="true">{t('Frase {n}', { n: e.k + 1 })}</span>}
         </span>
-        {e.fase === 'vuela' && (
-          <Boton
-            alSoltar className={`av-saltar${armado ? ' armada' : ''}`} aria-label={t('Saltar esta frase')} title={t('Saltar esta frase (dos toques)')}
-            onPulsar={teclado => { if (armado || teclado) { setArmado(false); p.onSaltar(i); } else setArmado(true); }}
-          >
-            <SkipForward size={18} aria-hidden="true" />{armado && <span>{t('¿Saltar?')}</span>}
-          </Boton>
-        )}
       </div>
 
       {/* ── El billete ── */}
@@ -259,16 +243,6 @@ export function PanelAvion(p: PropsPanelAvion) {
           </span>
         </span>
 
-        {/* El porqué, en el sitio (arriba, a la altura del avión) */}
-        {pq && (
-          <div key={`${pq.desde}`} className={`av-porque ${pq.tipo}`} style={{ left: pqX, maxWidth: anchoPq, ...(pq.tipo === 'fallo' ? pqV : {}) }} role="note">
-            {pq.tipo === 'fallo'
-              ? <span className="av-pq-w"><s lang={EN}>{pq.palabra}</s>{pq.bien && <> <span aria-hidden="true">→</span> <b lang={EN}>{pq.bien}</b></>}</span>
-              : <span className="av-pq-w"><b lang={EN}>{pq.palabra}</b> <span aria-hidden="true">✓</span></span>}
-            <span className="av-pq-regla">{regla}</span>
-          </div>
-        )}
-
         {/* El vuelo final y la remontada (esta no se anuncia) */}
         {e.doble && e.fase === 'despega' && !p.oculto && !acabada && (
           <div className="av-aviso oro"><span>{t('¡Vuelo final!')}</span><small>{t('Esta frase vale doble')}</small></div>
@@ -286,6 +260,16 @@ export function PanelAvion(p: PropsPanelAvion) {
           <span className="av-sello quieto" aria-hidden="true">{'★'.repeat(Math.min(estrellasFrase, 8))}</span>
         )}
       </div>
+
+      {/* ── El porqué: abajo, sobre la pancarta, para no tapar globos ── */}
+      {pq && (
+        <div key={`${pq.desde}`} className={`av-porque ${pq.tipo}`} style={pqEstilo} role="note">
+          {pq.tipo === 'fallo'
+            ? <span className="av-pq-w"><s lang={EN}>{pq.palabra}</s>{pq.bien && <> <span aria-hidden="true">→</span> <b lang={EN}>{pq.bien}</b></>}</span>
+            : <span className="av-pq-w"><b lang={EN}>{pq.palabra}</b> <span aria-hidden="true">✓</span></span>}
+          <span className="av-pq-regla">{regla}</span>
+        </div>
+      )}
 
       {/* ── La pancarta ── */}
       <div className={`av-pancarta${e.fase === 'rizo' ? ' entera' : ''}${fantasma ? ' fantasma' : ''}`} lang={EN}>
@@ -318,6 +302,7 @@ function GloboVista({ g, e, disp, ahora, quieto, despega, ayuda, cursor, activo,
   g: GloboAvion; e: EquipoAvion; disp: ReturnType<typeof disposicion>; ahora: number; quieto: boolean;
   despega: boolean; ayuda: boolean; cursor: boolean; activo: boolean; onPerseguir: () => void;
 }) {
+  const { t } = useI18n();
   const s = disp.sitios[g.id];
   if (!s) return null;
   const libre = g.estado === 'libre';
@@ -344,12 +329,14 @@ function GloboVista({ g, e, disp, ahora, quieto, despega, ayuda, cursor, activo,
     <button
       type="button" className={clase} style={estilo} data-globo={libre ? g.id : undefined}
       tabIndex={libre && activo ? 0 : -1} disabled={!libre}
-      aria-label={g.tipo === 'punto' ? (g.palabra === '?' ? 'globo: ?' : 'globo: .') : `globo: ${g.palabra}`} lang={EN}
+      aria-label={g.tipo === 'punto'
+        ? t(g.palabra === '?' ? 'Globo de la interrogación' : g.palabra === '.' ? 'Globo del punto' : 'Globo de la estrella')
+        : t('Globo: {w}', { w: g.palabra })}
       onClick={ev => { if (ev.detail === 0 && libre && activo) onPerseguir(); }}
     >
       <span className="av-globo-cuerpo">
         {senal && <SenalVista s={senal} />}
-        <span className="av-globo-w jg-contenido">{g.tipo === 'punto' && g.palabra === '.' ? '•' : g.palabra}</span>
+        <span className="av-globo-w jg-contenido" lang={EN}>{g.tipo === 'punto' && g.palabra === '.' ? '•' : g.palabra}</span>
         {g.estado === 'tachado' && <span className="av-tacha" aria-hidden="true" />}
       </span>
       <span className="av-globo-hilo" aria-hidden="true" />

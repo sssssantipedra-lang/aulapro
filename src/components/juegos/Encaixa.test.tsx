@@ -107,8 +107,9 @@ describe('Encaixa!', () => {
     expect(screen.getByRole('region', { name: 'Equip vermell' })).toBeTruthy();
     const bo = esperaJugada(0, true);
     const mal = esperaJugada(1, false, [bo.peca]);
-    fireEvent.pointerDown(bo.peca, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
-    fireEvent.pointerDown(mal.peca, { pointerId: 2, button: 0, clientX: 20, clientY: 20 });
+    // Cada dedo baja en la mitad de la cinta de su equipo (el rojo a la izquierda y abajo; el azul a la derecha y arriba)
+    fireEvent.pointerDown(bo.peca, { pointerId: 1, button: 0, clientX: 10, clientY: 480 });
+    fireEvent.pointerDown(mal.peca, { pointerId: 2, button: 0, clientX: 800, clientY: 20 });
     expect(bo.peca.classList.contains('en-ma') || peces().some(p => p.classList.contains('en-ma'))).toBe(true);
     debajo = [bo.card];
     fireEvent.pointerUp(bo.peca, { pointerId: 1, clientX: 30, clientY: 30 });
@@ -124,10 +125,33 @@ describe('Encaixa!', () => {
     expect(motiu?.textContent).toContain(mal.item.frase);
     expect(azul.querySelector('.en-bloqueig')).toBeTruthy();
     expect(azul.querySelector('.sr-only[role="status"]')?.textContent).toMatch(/^Errada:/);
-    // El porqué se va a los 2 s y el bloqueo, a 1,2 s
-    pasar(2200);
+    // El taller queda bloqueado mientras se ve el porqué (2 s en 3.º y 4.º), y la pausa lo para
+    pasar(1000);
+    expect(azul.querySelector('.en-bloqueig')).toBeTruthy();
+    expect(azul.querySelector('.en-motiu')).toBeTruthy();
+    pasar(1200);
     expect(azul.querySelector('.en-motiu')).toBeNull();
     expect(azul.querySelector('.en-bloqueig')).toBeNull();
+  });
+
+  it('nadie frena al otro: una pieza mala cogida desde el lado rojo y soltada en el taller azul rebota sin bloquearlo', () => {
+    hastaLaPartida();
+    const mal = esperaJugada(1, false);
+    fireEvent.pointerDown(mal.peca, { pointerId: 1, button: 0, clientX: 10, clientY: 480 });
+    debajo = [mal.card];
+    fireEvent.pointerUp(mal.peca, { pointerId: 1, clientX: 40, clientY: 40 });
+    pasar(100);
+    const azul = screen.getByRole('region', { name: 'Equip blau' });
+    expect(azul.querySelector('.en-motiu')?.textContent).toContain(mal.item.frase);
+    expect(azul.querySelector('.en-bloqueig')).toBeNull();
+    // Y al cajón azul no va una pieza cogida desde el lado rojo
+    const otra = peces().find(p => !p.classList.contains('daurada'))!;
+    fireEvent.pointerDown(otra, { pointerId: 3, button: 0, clientX: 10, clientY: 480 });
+    debajo = [azul.querySelector('[data-cajo="1"]')!];
+    fireEvent.pointerUp(otra, { pointerId: 3, clientX: 40, clientY: 40 });
+    pasar(100);
+    expect(azul.querySelector('[data-cajo="1"]')?.getAttribute('aria-label')).toBeTruthy();
+    expect(azul.querySelector('.sr-only[role="status"]')?.textContent ?? '').not.toMatch(/calaix/i);
   });
 
   it('dos dedos sobre la misma pieza: se la queda el primero', () => {

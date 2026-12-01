@@ -156,7 +156,8 @@ describe('las explicaciones (en valenciano, 15 palabras como mucho)', () => {
     expect(explicaArticle(f('història', { iu: 'atona' }), "l'", 'la història')).toBe("La i és àtona: no s'apostrofa, la història.");
     expect(explicaArticle(f('universitat', { iu: 'atona' }), "l'", 'la universitat')).toBe("La u és àtona: no s'apostrofa, la universitat.");
     expect(explicaArticle(f('illa', { iu: 'tonica' }), 'la', "l'illa")).toBe("La i és tònica: s'apostrofa, l'illa.");
-    expect(explicaArticle(f('essa', { lletra: true }), "l'", 'la essa')).toBe("Els noms de les lletres no s'apostrofen: la essa.");
+    expect(explicaArticle(f('essa', { lletra: true }), "l'", 'la essa')).toBe("Davant del nom d'una lletra no s'apostrofa: la essa.");
+    expect(explicaArticle(f('dents', { pl: true }), 'els', 'les dents')).toBe('Dents és femení plural: les dents.');
     expect(explicaArticle(f('una', { una: true }), "l'", 'la una')).toBe("La una, l'hora, no s'apostrofa: la una.");
     expect(explicaArticle(f('iaia', { semi: true }), "l'", 'la iaia')).toBe("La i sona com a consonant: no s'apostrofa, la iaia.");
     expect(explicaArticle(m('gos'), "l'", 'el gos')).toBe("Comença per consonant: no s'apostrofa, el gos.");

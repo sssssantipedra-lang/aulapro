@@ -9,6 +9,11 @@
  *   tocan la misma, se la queda el primero (`useArrastre` no deja coger lo que ya está cogido, y el reductor tampoco).
  * - **Soltar**: en un encargo (el hueco o toda su tarjeta, con un margen generoso), encaja o rebota; en el cajón del
  *   taller, se guarda; en cualquier otro sitio, vuelve a la cinta con un deslizamiento corto.
+ * - **De qué lado es cada dedo** (revisión del 1-12-2026): al coger, se apunta el lado de la cinta donde baja el dedo
+ *   (`equipDelDit`; la pieza de un cajón, la de su equipo) y se pasa al soltar, para que una pieza mala soltada en el
+ *   taller del otro no le cuente como fallo.
+ * - **Lo que se tiene demasiado en la mano** vuelve solo a la cinta (`Peca.solta` cambia): el dedo que la tenía ya no
+ *   la mueve ni la suelta en ningún sitio, y otro dedo la puede coger.
  * - **Legible desde los dos lados**: cara a cara, cada pieza lleva el texto dos veces, como un naipe.
  * Con «reducir movimiento», la cinta avanza a saltos de bandeja y nada se desliza.
  */
@@ -17,7 +22,7 @@ import { useI18n } from '../../i18n';
 import { useArrastre, type AsasArrastre, type PuntoArrastre } from '../../hooks/useArrastre';
 import { posicioCinta, safataVisible, type IndiceEquipo, type PartidaEncaixa, type Peca } from '../../lib/juegos/encaixa';
 import { FORMA_EQUIPO } from '../../lib/juegos/equipos';
-import { destiEn, type Desti } from '../../lib/juegos/encaixaPantalla';
+import { destiEn, equipDelDit, type Desti } from '../../lib/juegos/encaixaPantalla';
 
 /** El texto de una pieza: el apóstrofo, naranja y grande («muerde» la vocal). */
 export function TextPeca({ forma }: { forma: string }) {
@@ -85,7 +90,8 @@ export interface PropsCapaPeces {
   ajudes: readonly [ReadonlySet<string>, ReadonlySet<string>];
   seleccio: readonly [number | null, number | null];
   onCoger: (uid: number) => boolean;
-  onDeixar: (uid: number, desti: Desti, cancelat: boolean) => void;
+  /** `des`: el equipo del lado de la cinta donde bajó el dedo (o el del cajón de donde salió la pieza). */
+  onDeixar: (uid: number, desti: Desti, cancelat: boolean, des: IndiceEquipo) => void;
   /** Mientras se arrastra: lo que hay debajo de cada dedo (para iluminarlo). */
   onSobre: (sobre: readonly Desti[]) => void;
   /** Cambia cuando cambia la disposición (para volver a medir la cinta y los cajones). */
@@ -100,7 +106,10 @@ export interface PropsCapaPeces {
 export function CapaPeces(p: PropsCapaPeces) {
   const { t } = useI18n();
   const capaRef = useRef<HTMLDivElement>(null);
-  const [mans, setMans] = useState<ReadonlyMap<number, { x: number; y: number; desti: Desti }>>(() => new Map());
+  const [mans, setMans] = useState<ReadonlyMap<number, { x: number; y: number; desti: Desti; solta: number }>>(() => new Map());
+  // El lado de cada dedo, por pieza y vez que se ha soltado sola (`uid.solta`)
+  const dits = useRef(new Map<string, IndiceEquipo>());
+  const soltaDe = (uid: number) => props.current.partida.peces.find(x => x.uid === uid)?.solta ?? 0;
   const [tornant, setTornant] = useState<ReadonlySet<number>>(() => new Set());
   const props = useRef(p);
   useLayoutEffect(() => { props.current = p; });
@@ -118,28 +127,39 @@ export function CapaPeces(p: PropsCapaPeces) {
     if (clau(ant) !== clau(desti)) props.current.onSobre([...sobreRef.current.values()].filter(Boolean));
   }, []);
 
-  const { asas } = useArrastre<number>({
+  const geoRef = useRef<{ cinta: Rect | null }>({ cinta: null });
+  const { asas } = useArrastre<{ uid: number; solta: number }>({
     zona: capaRef,
     activo: p.activa,
-    alEmpezar: (uid, pt) => {
-      if (!props.current.onCoger(uid)) return false;
-      setMans(m => new Map(m).set(uid, { x: pt.x, y: pt.y, desti: null }));
+    alEmpezar: ({ uid, solta }, pt) => {
+      if (solta !== soltaDe(uid) || !props.current.onCoger(uid)) return false;
+      const peca = props.current.partida.peces.find(x => x.uid === uid);
+      const cinta = geoRef.current.cinta;
+      const des: IndiceEquipo = props.current.partida.solo ? 0 : peca?.lloc.tipo === 'cajo' ? peca.lloc.equip
+        : cinta ? equipDelDit(pt.x, pt.y, cinta, props.current.horitzontal) : 0;
+      dits.current.set(`${uid}.${solta}`, des);
+      setMans(m => new Map(m).set(uid, { x: pt.x, y: pt.y, desti: null, solta }));
       return true;
     },
-    alMover: (uid, pt) => {
+    alMover: ({ uid, solta }, pt) => {
+      // El dedo de una pieza que se ha soltado sola ya no la mueve
+      if (solta !== soltaDe(uid)) return;
       const { cx, cy } = client(pt);
       const desti = destiEn(cx, cy, capaRef.current?.parentElement ?? null);
-      setMans(m => new Map(m).set(uid, { x: pt.x, y: pt.y, desti }));
+      setMans(m => new Map(m).set(uid, { x: pt.x, y: pt.y, desti, solta }));
       avisarSobre(uid, desti);
     },
-    alSoltar: (uid, pt, cancelat) => {
+    alSoltar: ({ uid, solta }, pt, cancelat) => {
+      const des = dits.current.get(`${uid}.${solta}`) ?? 0;
+      dits.current.delete(`${uid}.${solta}`);
+      setMans(m => { if (m.get(uid)?.solta !== solta) return m; const n = new Map(m); n.delete(uid); return n; });
+      if (solta !== soltaDe(uid)) return;
       const { cx, cy } = client(pt);
       const desti = cancelat ? null : destiEn(cx, cy, capaRef.current?.parentElement ?? null);
-      setMans(m => { const n = new Map(m); n.delete(uid); return n; });
       avisarSobre(uid, undefined);
       setTornant(s => new Set(s).add(uid));
       window.setTimeout(() => setTornant(s => { const n = new Set(s); n.delete(uid); return n; }), 320);
-      props.current.onDeixar(uid, desti, cancelat);
+      props.current.onDeixar(uid, desti, cancelat, des);
     },
   });
 
@@ -170,15 +190,18 @@ export function CapaPeces(p: PropsCapaPeces) {
     return () => obs.disconnect();
   }, [p.cintaRef, p.clau]);
   const { cinta, cajons } = geo;
+  useLayoutEffect(() => { geoRef.current = { cinta }; });
   const { partida } = p;
   const V = partida.safates;
 
   const peces: ReactNode[] = [];
   for (const x of partida.peces) {
-    const ma = mans.get(x.uid);
+    const ma0 = mans.get(x.uid);
+    // Lo que se ha soltado solo, aunque el dedo siga encima, vuelve a su sitio
+    const ma = ma0 && ma0.solta === (x.solta ?? 0) && x.cogida !== null ? ma0 : undefined;
     let pos: { x: number; y: number } | null = null;
     let entrada = 1;
-    if (x.cogida !== null && ma) pos = ma;
+    if (ma) pos = ma;
     else if (x.lloc.tipo === 'cinta' && cinta && safataVisible(partida, x.lloc.safata)) {
       const f = posicioCinta(partida, x, p.saltar)!;
       const u = f * V;
@@ -198,7 +221,7 @@ export function CapaPeces(p: PropsCapaPeces) {
     peces.push(
       <PecaMobil
         key={x.uid} peca={x} x={pos.x} y={pos.y} doble={p.doble} enMa={!!ma} tornant={tornant.has(x.uid)} entrada={entrada}
-        marques={marques} seleccio={seleccio} asas={asas(x.uid, String(x.uid))}
+        marques={marques} seleccio={seleccio} asas={asas({ uid: x.uid, solta: x.solta ?? 0 }, `${x.uid}.${x.solta ?? 0}`)}
         etiqueta={x.daurada ? t('Pieza dorada: {forma}', { forma: x.forma }) : t('Pieza: {forma}', { forma: x.forma })}
       />,
     );

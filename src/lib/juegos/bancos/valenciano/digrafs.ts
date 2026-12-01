@@ -3,7 +3,10 @@
  * dibujo del catálogo con un hueco donde va ll, ny, ix o tx. Se escribe la palabra con el dígrafo entre corchetes
  * («cava[ll]»). Revisadas a mano una a una: **ninguna pieza de la cinta forma otra palabra correcta** en el hueco
  * (por eso no están «peix», que con LL sería «pell», ni «cabanya», que con N sería «cabana», ni «estrella», que con
- * NY sería «estrenya»). Las palabras son las de `lib/juegos/dibujos.ts` (DNV) o, si el dibujo no está allí, las del
+ * NY sería «estrenya»; tras la revisión del 1-12-2026, tampoco «llit», «ull», «olla», «lleó», «llop», «bruixa» ni
+ * «aixeta», que con N, X o L serían «nit», «un», «ona», «neó», «xop», «bruna» y «aleta», ni «sabatilles», por si
+ * «sabatines»; la prueba del banco lo vigila con `PARAULES_PROHIBIDES`). «Cavall» se queda: con N sería «cavan», que
+ * no es una forma valenciana (la GNV da «caven»). Las palabras son las de `lib/juegos/dibujos.ts` (DNV) o, si el dibujo no está allí, las del
  * mismo DNV («cavaller», «sabatilles», «senyal»).
  */
 import type { Digraf } from '../../encaixaRegles';
@@ -21,25 +24,19 @@ export const DIGRAF_PARAULES: readonly ParaulaDigraf[] = [
   // LL
   D('cava[ll]', 'ani-caballo'),
   D('ove[ll]a', 'ani-oveja'),
-  D('u[ll]', 'cue-ojo'),
   D('coni[ll]', 'ani-conejo'),
   D('abe[ll]a', 'ani-abeja'),
   D('caste[ll]', 'his-castillo'),
   D('[ll]ibre', 'esc-libro'),
   D('[ll]una', 'esp-luna'),
-  D('[ll]op', 'cue-lobo'),
-  D('[ll]eó', 'ani-leon'),
-  D('[ll]it', 'hog-cama'),
   D('oce[ll]', 'ani-pajaro'),
   D('ore[ll]a', 'cue-oreja'),
-  D('o[ll]a', 'hog-olla'),
   D('papa[ll]ona', 'ani-mariposa'),
   D('meda[ll]a', 'esc-medalla'),
   D('[ll]anterna', 'obj-linterna'),
   D('u[ll]eres', 'tie-gafas'),
   D('ga[ll]ina', 'ani-gallina'),
   D('cava[ll]er', 'his-caballero'),
-  D('sabati[ll]es', 'dep-zapatillas'),
   D('motxi[ll]a', 'esc-mochila'),
   D('pinze[ll]s', 'art-pinceles'),
   D('cerve[ll]', 'cue-cerebro'),
@@ -48,12 +45,19 @@ export const DIGRAF_PARAULES: readonly ParaulaDigraf[] = [
   D('casta[ny]es', 'fes-castanas'),
   D('se[ny]al', 'seg-stop'),
   // IX
-  D('bru[ix]a', 'cue-bruja'),
   D('madu[ix]a', 'com-fresa'),
-  D('a[ix]eta', 'hog-grifo'),
   // TX
   D('co[tx]e', 'tra-coche'),
   D('mo[tx]illa', 'esc-mochila'),
+];
+
+/**
+ * Lo que formaría una pieza de la cinta en el hueco de alguna palabra que ya no está (o que nunca entró): otras
+ * palabras correctas. La prueba del banco pone cada pieza del foco en cada hueco y comprueba que no sale ninguna.
+ */
+export const PARAULES_PROHIBIDES: readonly string[] = [
+  'nit', 'un', 'ona', 'neó', 'xop', 'bruna', 'aleta', 'pell', 'cabana', 'estrenya', 'sabatines', 'calla', 'collí',
+  'cana', 'pena', 'bany', 'any', 'coll', 'xixa',
 ];
 
 /** El dígrafo de la palabra y lo que va antes y después del hueco. */

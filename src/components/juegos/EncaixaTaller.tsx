@@ -5,15 +5,18 @@
  * - Cada encargo es una tarjeta de cartón con su dibujo, el texto y el hueco (`data-encarrec`: la capa de las piezas
  *   la encuentra al soltar; toda la tarjeta es zona de captura). Al encajar, la pieza hace clic con un sello, en una
  *   contracción se ve la fusión (a + el → al) y la tarjeta se cierra en una caja que vuela al camión mientras el
- *   personaje corre. Al rebotar, la tarjeta enseña el porqué en valenciano 2 s, con la letra que decide resaltada, el
- *   taller tiembla un poco y se bloquea 1,2 s (con su barra). Tras dos fallos en el mismo encargo, su hueco brilla.
- * - Lo que pasa lo lleva el evento del equipo (`evento.n`): los efectos se ponen con temporizadores locales, así el
- *   taller no se vuelve a pintar en cada fotograma de la cinta.
+ *   personaje corre. Al rebotar, la tarjeta enseña el porqué en valenciano, con la letra que decide resaltada, el
+ *   taller tiembla un poco y queda bloqueado mientras se ve (con su barra). Tras dos fallos en el mismo encargo, su
+ *   hueco brilla.
+ * - **El porqué y el bloqueo salen del estado de la partida** (`motius` y `bloquejat`, que calcula la pantalla con el
+ *   tiempo de juego): con la pausa se quedan. Lo que solo adorna (la pose, el temblor, la nota de un acierto difícil)
+ *   lo lleva el evento del equipo (`evento.n`) con temporizadores locales, que se quitan al salir; así el taller no
+ *   se vuelve a pintar en cada fotograma de la cinta.
  */
-import { memo, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Lock, Volume2 } from 'lucide-react';
 import { useI18n } from '../../i18n';
-import { BLOQUEIG, LLIURAMENT, MOTIU, MOTIU_P12, type Encarrec, type EquipEncaixa, type IndiceEquipo, type MetaEncaixa } from '../../lib/juegos/encaixa';
+import { LLIURAMENT, type Encarrec, type EquipEncaixa, type IndiceEquipo, type MetaEncaixa } from '../../lib/juegos/encaixa';
 import type { Efecto } from '../../lib/juegos/efectos';
 import { llegirPecaPrep } from '../../lib/juegos/encaixaRegles';
 import { Boton } from './Boton';
@@ -112,6 +115,9 @@ export interface PropsTaller {
   majuscules: boolean;
   cajo: boolean;
   solo: boolean;
+  /** Los encargos que enseñan ahora su porqué (sus uid, separados por comas) y si el taller está bloqueado. */
+  motius: string;
+  bloquejat: boolean;
   /** Los encargos que tienen una pieza encima ahora (al arrastrar) y el cajón. */
   sobre: ReadonlySet<string>;
   /** El encargo elegido con el teclado. */
@@ -124,19 +130,17 @@ export interface PropsTaller {
   forma: 'ancho' | 'alto';
 }
 
-/** Lo que se ve tras los eventos de un equipo hasta que su temporizador lo quita. */
+/** Lo que adorna tras los eventos de un equipo hasta que su temporizador lo quita. */
 interface Efectes {
   n: number;
-  motius: ReadonlyMap<number, { text: string; n: number; info?: boolean }>;
-  bloqueig: number;
   pose: { p: PosePersonaje; n: number };
   tremola: number;
   nota: { n: number; text: string; regla: string } | null;
   caixaVola: number;
 }
-const SENSE_EFECTES: Efectes = { n: 0, motius: new Map(), bloqueig: 0, pose: { p: 'quieto', n: 0 }, tremola: 0, nota: null, caixaVola: 0 };
+const SENSE_EFECTES: Efectes = { n: 0, pose: { p: 'quieto', n: 0 }, tremola: 0, nota: null, caixaVola: 0 };
 
-function aplicarEvento(f: Efectes, e: EquipEncaixa, reduir: boolean, nomesDaurada: string): Efectes {
+function aplicarEvento(f: Efectes, e: EquipEncaixa, reduir: boolean): Efectes {
   const ev = e.evento!;
   const g: Efectes = { ...f, n: ev.n };
   if (ev.tipo === 'acierto') {
@@ -145,13 +149,8 @@ function aplicarEvento(f: Efectes, e: EquipEncaixa, reduir: boolean, nomesDaurad
     const enc = [...e.encarrecs, e.daurat].find(c => c?.uid === ev.encarrec);
     if (ev.trampa && enc) g.nota = { n: ev.n, text: enc.item.frase, regla: enc.item.regla };
   } else if (ev.tipo === 'fallo') {
-    if (ev.texto && ev.encarrec !== undefined) g.motius = new Map(f.motius).set(ev.encarrec, { text: ev.texto, n: ev.n });
-    g.bloqueig = ev.n;
     g.pose = { p: 'triste', n: ev.n };
     if (!reduir) g.tremola = ev.n;
-  } else if (ev.tipo === 'noDaurada' && ev.encarrec !== undefined) {
-    // Sin fallo: solo se dice que ahí va la dorada (o que la dorada va en el encargo dorado)
-    g.motius = new Map(f.motius).set(ev.encarrec, { text: nomesDaurada, n: ev.n, info: true });
   }
   return g;
 }
@@ -162,14 +161,18 @@ export const TallerEncaixa = memo(function TallerEncaixa(p: PropsTaller) {
   const fons = useHueco(HUECO_ENCAIXA(`fondo-primaria-${p.forma}`));
   // Los efectos de cada evento: se ponen al pintar (con el evento nuevo) y se quitan con un temporizador
   const [fx, setFx] = useState<Efectes>(() => ({ ...SENSE_EFECTES, n: e.evento?.n ?? 0 }));
-  if (e.evento && e.evento.n !== fx.n) setFx(aplicarEvento(fx, e, p.reduir, t('Aquí solo encaja la pieza dorada ★')));
-  const motiuMs = p.tramo === 'p12' ? MOTIU_P12 : MOTIU;
+  if (e.evento && e.evento.n !== fx.n) setFx(aplicarEvento(fx, e, p.reduir));
+  // Los temporizadores de los adornos: siguen aunque llegue otro evento (cada uno quita lo suyo) y se quitan al salir
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => { for (const id of timers.current) window.clearTimeout(id); timers.current = []; }, []);
   useEffect(() => {
     const ev = e.evento;
     if (!ev || ev.n !== fx.n) return;
     const n = ev.n;
-    const timers: number[] = [];
-    const despres = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
+    const despres = (ms: number, f: () => void) => {
+      const id = window.setTimeout(() => { timers.current = timers.current.filter(x => x !== id); f(); }, ms);
+      timers.current.push(id);
+    };
     if (ev.tipo === 'acierto') {
       p.efecte('acierto');
       despres(120, () => p.efecte('pop'));
@@ -177,28 +180,20 @@ export const TallerEncaixa = memo(function TallerEncaixa(p: PropsTaller) {
       despres(2200, () => setFx(x => (x.nota?.n === n ? { ...x, nota: null } : x)));
     } else if (ev.tipo === 'fallo') {
       p.efecte('fallo');
-      const uid = ev.encarrec;
-      despres(motiuMs, () => setFx(x => {
-        if (uid === undefined || x.motius.get(uid)?.n !== n) return x;
-        const m = new Map(x.motius); m.delete(uid); return { ...x, motius: m };
-      }));
-      despres(BLOQUEIG, () => setFx(x => (x.bloqueig === n ? { ...x, bloqueig: 0 } : x)));
       despres(600, () => setFx(x => (x.pose.n === n ? { ...x, pose: { p: 'quieto', n } } : x)));
       despres(450, () => setFx(x => (x.tremola === n ? { ...x, tremola: 0 } : x)));
-    } else if (ev.tipo === 'noDaurada') {
-      p.efecte('nada');
-      const uid = ev.encarrec;
-      despres(1500, () => setFx(x => {
-        if (uid === undefined || x.motius.get(uid)?.n !== n) return x;
-        const m = new Map(x.motius); m.delete(uid); return { ...x, motius: m };
-      }));
-    } else if (ev.tipo === 'bloqueado' || ev.tipo === 'perdida') p.efecte('nada');
+    } else if (ev.tipo === 'noDaurada' || ev.tipo === 'rebot' || ev.tipo === 'bloqueado' || ev.tipo === 'perdida') p.efecte('nada');
     else if (ev.tipo === 'guardar') p.efecte('fijar');
     else if (ev.tipo === 'expres') p.efecte('turbo');
-    // Los temporizadores siguen aunque llegue otro evento: cada uno solo quita lo suyo
   }, [fx.n]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { motius, bloqueig, tremola, nota, caixaVola } = fx;
+  const { tremola, nota, caixaVola } = fx;
   const pose = fx.pose.p;
+  // El porqué de cada encargo y el bloqueo, del estado de la partida
+  const vius = new Set(p.motius ? p.motius.split(',').map(Number) : []);
+  const motiuDe = (c: Encarrec): string | null => {
+    if (!vius.has(c.uid) || !c.motiu) return null;
+    return c.motiu.info === 'daurada' ? t('Aquí solo encaja la pieza dorada ★') : c.motiu.text;
+  };
 
   const encarrecs = [...e.encarrecs].sort((a, b) => a.pos - b.pos);
   const totes: Encarrec[] = e.daurat ? [e.daurat, ...encarrecs] : encarrecs;
@@ -208,6 +203,12 @@ export const TallerEncaixa = memo(function TallerEncaixa(p: PropsTaller) {
       {fons ? <img className="en-fons-img" src={fons} alt="" draggable={false} /> : <span className="en-fons" aria-hidden="true"><span className="en-finestra f1" /><span className="en-finestra f2" /><span className="en-prestatge" /></span>}
       <div className="en-cap">
         {!p.solo && <span className="en-nom"><MarcaEquipo equipo={equip} />{p.nom}</span>}
+        {/* El candado y lo que queda de bloqueo, en la cabecera: siempre a la vista */}
+        {p.bloquejat && (
+          <span key={e.bloquejat} className="en-bloqueig-ind" aria-hidden="true">
+            <Lock size={22} aria-hidden="true" /><span className="en-bloqueig-barra" style={{ animationDuration: `${Math.max(1, e.bloquejat - e.bloqueigDes)}ms` }} />
+          </span>
+        )}
         <span className="en-compte" aria-label={t(e.caixes === 1 ? '{n} caja' : '{n} cajas', { n: e.caixes })}>
           <span className="en-compte-n">{e.caixes}</span>{metaN > 0 && <span className="en-compte-de">/{metaN}</span>}
         </span>
@@ -216,14 +217,12 @@ export const TallerEncaixa = memo(function TallerEncaixa(p: PropsTaller) {
         {totes.map(c => (
           <TargetaEncarrec
             key={c.uid} enc={c} equip={equip} majuscules={p.majuscules} sobre={p.sobre.has(`e${c.uid}`)} triat={p.triat === c.uid}
-            motiu={motius.get(c.uid)?.text ?? null} info={!!motius.get(c.uid)?.info} fet={c.fet ? c.fet.forma : null} ajuda={!c.fet && c.fallos >= 2} onVeu={p.veu}
+            motiu={motiuDe(c)} info={!!c.motiu?.info} fet={c.fet ? c.fet.forma : null} ajuda={!c.fet && c.fallos >= 2} onVeu={p.veu}
           />
         ))}
-        {bloqueig > 0 && (
-          <span key={bloqueig} className="en-bloqueig" role="status">
-            <Lock size={26} aria-hidden="true" /><span className="en-bloqueig-barra" style={{ animationDuration: `${BLOQUEIG}ms` }} />
-          </span>
-        )}
+        {/* La sombra, debajo de la tarjeta que enseña el porqué; sin `role="status"`: el porqué ya lo dice el aviso del
+            equipo («Fallo: …») */}
+        {p.bloquejat && <span className="en-bloqueig" aria-hidden="true" />}
       </div>
       <div className="en-peu">
         {/* Con cada caja, el personaje la lleva corriendo al camión y vuelve */}
@@ -239,7 +238,7 @@ export const TallerEncaixa = memo(function TallerEncaixa(p: PropsTaller) {
         )}
       </div>
       {nota && (
-        <span key={nota.n} className="en-nota" role="status">
+        <span key={nota.n} className="en-nota">
           <b lang={LANG}>{t('¡Muy bien!')} {nota.text}</b>
           <small lang={LANG}>{nota.regla}</small>
         </span>

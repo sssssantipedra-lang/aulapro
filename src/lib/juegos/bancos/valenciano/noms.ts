@@ -31,9 +31,11 @@ export const NOMS: readonly NomBanc[] = [
   m('drac', 'drac', { dibuix: 'cue-dragon' }),
   m('nas', 'nas', { dibuix: 'cue-nariz', trampa: true }),
   m('cor', 'cor', { dibuix: 'cue-corazon' }),
-  m('front', 'front', { trampa: true }),
+  // «Front» y «costum» admiten los dos géneros según la fuente (DIEC2: m. o f.): no salen hasta que lo confirme un
+  // docente de valenciano con el DNV (docs/REVISAR.md, apartado 8)
+  m('front', 'front', { trampa: true, dubtosa: true }),
   m('dubte', 'dubte', { trampa: true }),
-  m('costum', 'costum', { trampa: true, context: 'de la casa' }),
+  m('costum', 'costum', { trampa: true, context: 'de la casa', dubtosa: true }),
   m('pa', 'pa', { dibuix: 'com-pan' }),
   m('formatge', 'formatge', { dibuix: 'com-queso' }),
   m('gelat', 'gelat', { dibuix: 'com-helado' }),
@@ -49,7 +51,6 @@ export const NOMS: readonly NomBanc[] = [
   m('vei', 'veí'),
   m('mestre', 'mestre', { dibuix: 'pro-docente' }),
   m('metge', 'metge', { dibuix: 'pro-medico' }),
-  m('dentista', 'dentista'),
   m('cuiner', 'cuiner', { dibuix: 'pro-cocinero' }),
   m('forner', 'forner', { dibuix: 'pro-panadero' }),
   m('bomber', 'bomber', { dibuix: 'pro-bombero' }),
@@ -264,8 +265,6 @@ export const NOMS: readonly NomBanc[] = [
   f('illa', 'illa', { iu: 'tonica', dibuix: 'nat-isla', context: 'del tresor' }),
   f('ungla', 'ungla', { iu: 'tonica', context: 'del dit' }),
   f('urna', 'urna', { iu: 'tonica', context: 'de vidre' }),
-  f('hidra', 'hidra', { iu: 'tonica' }),
-  f('hipica', 'hípica', { iu: 'tonica' }),
 
   /* ── Masculinos plurales: els, nunca con apóstrofo ── */
   mp('gossos', 'gossos', { dibuix: 'ani-perro' }),

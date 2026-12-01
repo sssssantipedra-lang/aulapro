@@ -33,6 +33,12 @@ export const PLANEA = 3200;
 export const SALTA = 2000;
 /** El mareo tras coger un globo que no iba: no se puede pilotar. */
 export const MAREO = 1200;
+/**
+ * El mareo crece con los fallos seguidos (sin un acierto en medio, también de una frase a otra): 1,2 s, 2 s y 2,5 s,
+ * dentro del margen de la regla 2.5.2. Tocar globos al azar no compensa.
+ */
+export const MAREOS: readonly number[] = [MAREO, 2000, 2500];
+export const mareoDe = (seguidos: number): number => MAREOS[Math.min(MAREOS.length, Math.max(1, seguidos)) - 1];
 /** Lo que tarda en volver una palabra buena cogida fuera de sitio. */
 export const HUYE = 1500;
 /** Lo que se ve el porqué de un fallo y la tarjeta de un acierto con trampa. */
@@ -41,8 +47,17 @@ export const ACIERTO = 1900;
 /** La ayuda (desde el segundo fallo en la frase): el globo que va después brilla un momento, tras el porqué. */
 export const AYUDA_DESDE = 1300;
 export const AYUDA_HASTA = 3900;
-/** Cuando un equipo acaba el recorrido, al otro le quedan como mucho 30 s para la frase en curso. */
+/**
+ * Cuando un equipo acaba el recorrido, al otro le quedan 30 s como mucho: puede acabar la frase en curso y seguir con
+ * otras mientras quede plazo (lo que tenga a medias al acabarse no cuenta, como cuando se juega por tiempo).
+ */
 export const LIMITE_FIN = 30000;
+/**
+ * El recorrido se acaba con las frases **hechas** (con alguna estrella): una sin combustible o saltada no acerca el
+ * final, así que tocar globos al azar no termina la partida antes. Para que nunca se alargue sin fin, un equipo que
+ * intenta tres veces más frases que el recorrido deja de volar; eso no pone el plazo de 30 s al otro.
+ */
+export const TOPE_INTENTOS = 3;
 /** Con tiempo, las frases que empiezan en el último minuto valen doble (el vuelo final). */
 export const VUELO_FINAL = 60000;
 /** Con 3 estrellas o más por detrás, la frase siguiente lleva una trampa menos (y el globo dorado si lo hay). */
@@ -311,6 +326,8 @@ export interface EquipoAvion {
   evento: EventoAvion | null;
   /** El globo elegido con el teclado. */
   cursor: string | null;
+  /** Fallos seguidos sin un acierto en medio (el mareo crece con ellos). */
+  seguidos: number;
 }
 
 export type EstadoPartida = 'jugando' | 'fin';
@@ -414,14 +431,15 @@ function empezarFrase(p: PartidaAvion, i: IndiceEquipo, ahora: number, cielo: Ci
   ];
   const globos = barajar(az.azar, crudos).map((g, n) => ({ ...g, id: `g${k}-${n}` }));
   const pista = pistaDe(cielo);
-  const doble = p.recorrido > 0 ? k === p.recorrido - 1 : p.duracion - ahora <= VUELO_FINAL;
+  const hechas = antes ? antes.resultados.filter(x => x.estrellas > 0).length : 0;
+  const doble = p.recorrido > 0 ? hechas === p.recorrido - 1 : p.duracion - ahora <= VUELO_FINAL;
   const { p: p2, ev } = evento({ ...p, reparto: r.reparto, semilla: az.semilla() }, 'nueva', ahora);
   const e: EquipoAvion = {
     k, frase: f, globos, pancarta: [], gotas: gotasDe(p.tramo), fallos: 0, doradaCogida: false, doble, remontada,
     avion: { x: pista.x, y: pista.y, mira: 1, ruta: null, mareo: 0, movio: false },
     fase: 'despega', finFase: ahora + DESPEGA, cielo,
     estrellas: antes?.estrellas ?? 0, fallosTotales: antes?.fallosTotales ?? 0, resultados: antes?.resultados ?? [],
-    falladas: antes?.falladas ?? [], porque: null, ayuda: null, evento: ev, cursor: null,
+    falladas: antes?.falladas ?? [], porque: null, ayuda: null, evento: ev, cursor: null, seguidos: antes?.seguidos ?? 0,
   };
   return conEquipo(p2, i, e);
 }
@@ -537,11 +555,13 @@ function tickEquipo(p: PartidaAvion, i: IndiceEquipo, ahora: number, dt: number)
   if (e.fase === 'rizo' || e.fase === 'planea') {
     if (ahora < e.finFase) return conEquipo(p, i, e);
     const p2 = conEquipo(p, i, e);
-    // Acaba el recorrido o, si el otro ya lo acabó, esta era su última frase (la que tenía en curso)
-    const acabo = (p.recorrido > 0 && e.k + 1 >= p.recorrido) || p.limite !== null;
-    if (acabo) {
+    // Acaba el recorrido (con las frases hechas): al otro le quedan 30 s, en los que puede seguir haciendo frases (lo
+    // que tenga a medias cuando se acaben no cuenta). Con el tope de intentos deja de volar, sin poner plazo al otro
+    const hecho = p.recorrido > 0 && frasesHechas(e) >= p.recorrido;
+    const tope = p.recorrido > 0 && e.resultados.length >= p.recorrido * TOPE_INTENTOS;
+    if (hecho || tope) {
       const { p: p3, ev } = evento(p2, 'listo', ahora);
-      const limite = p3.solo ? p3.limite : p3.limite ?? ahora + LIMITE_FIN;
+      const limite = p3.solo || !hecho ? p3.limite : p3.limite ?? ahora + LIMITE_FIN;
       return { ...conEquipo(p3, i, { ...e, fase: 'listo', evento: ev, porque: null, ayuda: null }), limite };
     }
     return empezarFrase(p2, i, ahora, e.cielo);
@@ -658,7 +678,7 @@ function coger(p: PartidaAvion, i: IndiceEquipo, id: string, ahora: number): Par
       const r = evento(p2, 'completa', ahora, g.palabra);
       p3 = r.p; evento2 = r.ev;
     }
-    e = { ...e, pancarta, globos, doradaCogida: e.doradaCogida || g.tipo === 'dorada', evento: evento2, porque, ayuda: null, cursor: null };
+    e = { ...e, pancarta, globos, doradaCogida: e.doradaCogida || g.tipo === 'dorada', evento: evento2, porque, ayuda: null, cursor: null, seguidos: 0 };
     // Persiguiendo, se para; pilotando con el dedo, sigue hacia el dedo
     return conEquipo(p3, i, e);
   }
@@ -667,13 +687,14 @@ function coger(p: PartidaAvion, i: IndiceEquipo, id: string, ahora: number): Par
   const porQue = porQueFallo(e.frase, palabras, g);
   const fallos = e.fallos + 1;
   const gotas = e.gotas - 1;
+  const seguidos = e.seguidos + 1;
   const { p: p2, ev } = evento(p, 'revienta', ahora, g.palabra);
   const globos = conGlobos(x => ({ ...x, estado: g.tipo === 'trampa' ? 'tachado' : 'huye', desde: ahora }));
   const falladas = [...e.falladas, { k: e.k, frase: e.frase.id, palabra: g.palabra, regla: porQue.regla, bien: porQue.bien, ej: porQue.ej }];
   const base: EquipoAvion = {
-    ...e, globos, fallos, gotas, fallosTotales: e.fallosTotales + 1, falladas, evento: ev, cursor: null,
+    ...e, globos, fallos, gotas, fallosTotales: e.fallosTotales + 1, falladas, evento: ev, cursor: null, seguidos,
     porque: { tipo: 'fallo', ...porQue, palabra: g.palabra, desde: ahora, hasta: ahora + PORQUE },
-    avion: { ...e.avion, ruta: null, mareo: ahora + MAREO, movio: false },
+    avion: { ...e.avion, ruta: null, mareo: ahora + mareoDe(seguidos), movio: false },
   };
   if (gotas <= 0) {
     const res: ResultadoFrase = { id: e.frase.id, k: e.k, estrellas: 0, fallos, dorada: false, sinGasolina: true, saltada: false, doble: e.doble };

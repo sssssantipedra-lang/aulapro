@@ -11,12 +11,15 @@
  *   las une; la mal puesta se tambalea y se queda en pie (o, si era una intrusa, sale despedida); la dorada brilla.
  * - Con «reducir movimiento», sin caídas: las fichas se oscurecen en orden con una marca ✓ y la mal puesta lleva una
  *   onda.
+ * - «¡Empuja!» va abajo, entre la mesa y la bandeja (al alcance de un niño en una pantalla digital), y tocar al
+ *   personaje con la mesa llena también empuja. En el desempate, la mesa de quien acaba queda boca abajo hasta que acabe
+ *   el otro (los dos tienen la misma cadena).
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Hand, Volume2 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import {
-  caidasAhora, esIntrusa, fechaEnTexto, huecoDe, movible, puedeEmpujar, puedeTocar, rondaActual, siglo, tambaleando, textoFicha, textoPista,
+  caidasAhora, doradaVale, esIntrusa, fechaEnTexto, huecoDe, movible, puedeEmpujar, puedeTocar, rondaActual, siglo, tambaleando, textoFicha, textoPista,
   type AccionDomino, type IndiceEquipo, type MesaDomino, type PartidaDomino,
 } from '../../lib/juegos/domino';
 import { langDe } from '../../lib/juegos/lenguaContenido';
@@ -39,6 +42,19 @@ function repartoBandeja(t: number, ancho: number, alto: number): { filas: number
     if (nota > mejor.nota) mejor = { filas, porFila, nota };
   }
   return mejor;
+}
+
+/**
+ * La mesa en una fila o en dos (en zigzag): la que deja las fichas más anchas. Con dos, la ficha es más baja (la mitad
+ * de la mesa), pero cada columna es casi el doble de ancha: en ESO, la letra de las placas se lee desde el fondo.
+ */
+function filasDeMesa(n: number, w: number, h: number, eso: boolean): 1 | 2 {
+  if (n <= 4 || w <= 0 || h <= 0) return 1;
+  const mesaH = Math.max(0, h - 56) * 1.7 / 2.7;
+  const una = Math.min(0.88 * w / (n + 1.4), 0.94 * mesaH / 1.7);
+  const cols = Math.ceil(n / 2);
+  const dos = Math.min(0.88 * w / (cols + 0.7), 0.94 * (mesaH / 2 - 8) / (eso ? 1.15 : 1.35));
+  return dos > una * 1.2 ? 2 : 1;
 }
 
 /** El tamaño de un elemento, al cambiar. */
@@ -116,7 +132,7 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
   const bandejaRef = useRef<HTMLDivElement>(null);
   const tamEscena = useTam(escena);
   const tamBandeja = useTam(bandejaRef);
-  const filas: 1 | 2 = tamEscena.w > 0 && tamEscena.w < 560 && n > 4 ? 2 : 1;
+  const filas = filasDeMesa(n, tamEscena.w, tamEscena.h, eso);
   const col = colocacion(n, filas);
   // La columna del personaje y la de la campana, más estrechas que las de las fichas
   const plantilla = filas === 1
@@ -133,7 +149,7 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
   useEffect(() => {
     if (caidas > ultimaCaida.current && cas) {
       nota(caidas - 1);
-      if (caidas - 1 === ronda.dorada && !esIntrusa(m, m.huecos[ronda.dorada] ?? 0)) window.setTimeout(() => efecto('punto'), 120);
+      if (caidas - 1 === ronda.dorada && !esIntrusa(m, m.huecos[ronda.dorada] ?? 0) && doradaVale(m, caidas, ronda.dorada)) window.setTimeout(() => efecto('punto'), 120);
       if (caidas === n) window.setTimeout(() => efecto('campana'), 200);
     }
     ultimaCaida.current = caidas;
@@ -146,13 +162,13 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
   const ev = e.evento;
   const sonado = useRef(ev?.n ?? 0);
   // El saltito del empujón: mientras cae la cadena que acaba de empujar
-  const salto = ev?.tipo === 'empuja' ? ev.n : 0;
+  const salto = ev?.tipo === 'empuja' || ev?.tipo === 'final' ? ev.n : 0;
   useEffect(() => {
     if (!ev || ev.n <= sonado.current) return;
     sonado.current = ev.n;
     if (ev.tipo === 'coloca') efecto('fijar');
     else if (ev.tipo === 'quita') efecto('pop');
-    else if (ev.tipo === 'empuja') efecto('tambor');
+    else if (ev.tipo === 'empuja' || ev.tipo === 'final') efecto('tambor');
     else if (ev.tipo === 'agotada') efecto('nada');
     else if (ev.tipo === 'tope') efecto('silbato');
   }, [ev, efecto]);
@@ -243,7 +259,8 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
 
   /* ── La franja: la frase que une las dos últimas fichas caídas, la pista tras un fallo o el aviso ── */
   let franja: { texto: string; clase: string; contenido: boolean } | null = null;
-  if (cayendo && caidas >= 2 && !tambalea) franja = { texto: c.uniones[caidas - 2], clase: 'union', contenido: true };
+  if (cayendo && cas?.final && caidas < 2 && !tambalea) franja = { texto: t('Se acabó la arena: ¡empujón final!'), clase: 'mal', contenido: false };
+  else if (cayendo && caidas >= 2 && !tambalea) franja = { texto: c.uniones[caidas - 2], clase: 'union', contenido: true };
   else if (tambalea && cas?.para !== null && cas) {
     franja = cas.intrusa
       ? { texto: t('¡No es de esta cadena!'), clase: 'mal', contenido: false }
@@ -255,12 +272,24 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
 
   const arenaS = Math.ceil(m.arena / 1000);
   const frac = m.arena / m.arenaTotal;
-  const doradaCaida = caidas > ronda.dorada && m.huecos[ronda.dorada] === ronda.dorada;
+  const doradaCaida = doradaVale(m, caidas, ronda.dorada) && m.huecos[ronda.dorada] === ronda.dorada;
   const fallaPara = tambalea && cas ? cas.para : null;
+  // En el desempate los dos tienen la misma cadena: la de quien acaba se tapa hasta que acabe el otro
+  const tapada = ronda.desempate && hecha && !partida.solo && !otroAcabo;
+  const empuja = () => { onAccion({ tipo: 'empujar', equipo: i }); onSel(i, null); };
+  const botonEmpuja = (
+    <Boton
+      className={`do-empuja${listo ? ' listo jg-latido' : ''}`} disabled={!listo}
+      aria-label={t('Empujar la cadena (tecla {tecla})', { tecla: p.teclaEmpujar })}
+      onPulsar={empuja}
+    >
+      <Hand size={22} aria-hidden="true" />{t('¡Empuja!')}
+    </Boton>
+  );
 
   return (
     <div
-      className={`do-panel e${i}${eso ? ' eso' : ''}${p12 ? ' p12' : ''}${hecha ? ' hecha' : ''}${agotada ? ' agotada' : ''}${p.oculta ? ' oculta' : ''}`}
+      className={`do-panel e${i}${eso ? ' eso' : ''}${p12 ? ' p12' : ''}${hecha ? ' hecha' : ''}${agotada ? ' agotada' : ''}${p.oculta ? ' oculta' : ''}${tapada ? ' tapada' : ''}`}
       style={{ '--cols': col.columnas, '--filas': filas, '--pf': reparto.porFila, '--fb': reparto.filas, '--do-pj': `${altoPj}px` } as CSSProperties}
     >
       <div className="do-cab">
@@ -271,13 +300,6 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
           {p.reducirMov && <span className="do-barra-arena" aria-hidden="true"><span style={{ width: `${frac * 100}%` }} /></span>}
           <b>{arenaS}</b>
         </span>
-        <Boton
-          className={`do-empuja${listo ? ' listo jg-latido' : ''}`} disabled={!listo}
-          aria-label={t('Empujar la cadena (tecla {tecla})', { tecla: p.teclaEmpujar })}
-          onPulsar={() => { onAccion({ tipo: 'empujar', equipo: i }); onSel(i, null); }}
-        >
-          <Hand size={22} aria-hidden="true" />{t('¡Empuja!')}
-        </Boton>
       </div>
 
       <p className="do-pregunta jg-contenido" lang={lang}>
@@ -291,7 +313,7 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
 
       <div ref={escena} className={`do-escena${filas === 1 ? ' una-fila' : ''}${fallaPara !== null && !p.reducirMov ? ' jg-tiembla' : ''}`}>
         <Fondo eso={eso} forma={tamEscena.w >= tamEscena.h ? 'ancho' : 'alto'} />
-        <ol className="do-mesa" aria-label={t('La mesa')} style={{ '--filas': filas, '--do-k': filas === 1 ? 1.7 : eso ? 1.15 : 1.35, '--plantilla': plantilla } as CSSProperties}>
+        <ol className="do-mesa" data-filas={filas} aria-label={t('La mesa')} style={{ '--filas': filas, '--do-k': filas === 1 ? 1.7 : eso ? 1.15 : 1.35, '--plantilla': plantilla } as CSSProperties}>
           {m.huecos.map((f, k) => {
             const lugar = col.hueco(k);
             const fija = k < m.fijas;
@@ -300,7 +322,7 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
             const esLaQueFalla = fallaPara === k;
             const dorada = k === ronda.dorada && caida && doradaCaida;
             const paso = f !== null && f < n ? c.pasos[f] : null;
-            const texto = f !== null ? textoFicha(c, f) : '';
+            const texto = f !== null ? (tapada ? '' : textoFicha(c, f)) : '';
             const etiqueta = f === null
               ? t('Hueco {k} de {n}, vacío', { k: k + 1, n })
               : t('Hueco {k} de {n}: {ficha}', { k: k + 1, n, ficha: texto }) + (caida ? `, ${t('caída')}` : '') + (fija ? `, ${t('aquí empieza')}` : '');
@@ -318,7 +340,7 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
                   <button
                     type="button" aria-label={etiqueta} aria-pressed={sel === f}
                     className={[
-                      'do-ficha', eso ? 'eso' : '', paso?.imagen && !eso ? 'con-dibujo' : 'texto', fija ? 'fija' : '',
+                      'do-ficha', eso ? 'eso' : '', paso?.imagen && !eso && !tapada ? 'con-dibujo' : 'texto', fija ? 'fija' : '', tapada ? 'boca-abajo' : '',
                       caida ? 'caida' : '', cae ? 'cae' : '', esLaQueFalla ? (cas?.intrusa ? 'despedida' : 'tambalea') : '',
                       dorada ? 'oro' : '', sel === f ? 'sel' : '', busca ? 'busca' : '', arrastrando(String(f)) ? 'en-mano' : '',
                       esIntrusa(m, f) ? 'intrusa' : '',
@@ -327,11 +349,12 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
                     {...(movible(m, k) && tocar ? asas(f, String(f)) : {})}
                     onClick={ev2 => { if (ev2.detail === 0) tap(f); }}
                   >
-                    {paso && !eso && <DibujoPaso paso={paso} />}
+                    {paso && !eso && !tapada && <DibujoPaso paso={paso} />}
                     <span className="do-texto jg-contenido" lang={lang}>{texto}</span>
+                    {!fija && !tapada && <span className="do-num" aria-hidden="true">{k + 1}</span>}
                     {fija && <span className="do-fija">{t('Aquí empieza')}</span>}
-                    {paso?.fecha !== undefined && caida && <span className="do-fecha">{fechaEnTexto(paso.fecha, c.lengua)}</span>}
-                    {paso?.fecha !== undefined && !caida && m.siglos && <span className="do-siglo">{t('s. {s}', { s: siglo(paso.fecha, c.lengua) })}</span>}
+                    {paso?.fecha !== undefined && caida && !tapada && <span className="do-fecha">{fechaEnTexto(paso.fecha, c.lengua)}</span>}
+                    {paso?.fecha !== undefined && !caida && m.siglos && <span className="do-siglo jg-contenido" lang={lang}>{sigloEnTexto(paso.fecha, c.lengua)}</span>}
                     {caida && p.reducirMov && <span className="do-marca" aria-hidden="true">✓</span>}
                     {esLaQueFalla && p.reducirMov && <span className="do-onda" aria-hidden="true">〰</span>}
                     {dorada && <span className="do-insignia" aria-hidden="true">★</span>}
@@ -344,10 +367,17 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
             <Campana eso={eso} suena={hecha || caidas === n} />
             {hecha && !p.reducirMov && <span key="chispas" className="do-meta-chispas"><Chispas n={14} alcance={60} /></span>}
           </li>
+          {filas === 2 && (
+            <li className="do-giro" style={{ gridRow: '1 / 3', gridColumn: col.columnas } as CSSProperties} aria-hidden="true">
+              <svg viewBox="0 0 40 100" preserveAspectRatio="none"><path d="M6 22 C 38 22, 38 78, 6 78" /><path className="do-giro-punta" d="M14 70 L 5 78 L 14 86" /></svg>
+            </li>
+          )}
           <li
-            className={`do-pj${vueltaPj ? ' vuelta' : ''}${lugarPj === col.meta ? ' en-meta' : ''}${salto && cayendo ? ' empuja' : ''}`}
+            className={`do-pj${vueltaPj ? ' vuelta' : ''}${lugarPj === col.meta ? ' en-meta' : ''}${salto && cayendo ? ' empuja' : ''}${listo ? ' puede' : ''}`}
             style={{ gridRow: lugarPj.fila, gridColumn: lugarPj.col } as CSSProperties} aria-hidden="true"
             key={salto && cayendo ? `pj${salto}` : 'pj'}
+            // Con la mesa llena, tocar al personaje también empuja (el botón sigue siendo lo que lee el lector de pantalla)
+            onPointerDown={listo ? ev2 => { ev2.preventDefault(); empuja(); } : undefined}
           >
             <Personaje id={p.personaje} pose={pose} alto="var(--do-pj)" mirando={vueltaPj ? 'izquierda' : 'derecha'} reducir={p.reducirMov} />
           </li>
@@ -356,6 +386,8 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
         {doradaCaida && cayendo && <span key={`oro${ronda.dorada}`} className="do-sello-pos"><Sello color="#a16207">{t('+1 dorada')}</Sello></span>}
         {hecha && m.primero && <span className="do-sello-pos primero"><Sello color="#15803d">{t('¡Primero! +1')}</Sello></span>}
 
+        <div className="do-medio">
+        {botonEmpuja}
         <div className={`do-franja${franja ? ` ${franja.clase}` : ''}`} aria-hidden="true">
           {franja && (
             <span key={`${franja.clase}${franja.texto}`} className={franja.contenido ? 'jg-contenido' : undefined} lang={franja.contenido ? lang : undefined}>
@@ -368,12 +400,15 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
             <Boton className="cu-ico do-voz" aria-label={t('Leer en voz alta')} onPulsar={() => p.decir?.(franja!.texto)}><Volume2 size={18} /></Boton>
           )}
         </div>
+        </div>
 
         <div
-          ref={bandejaRef} data-bandeja className={`do-bandeja${hecha ? ' lectura' : ''}`}
+          ref={bandejaRef} data-bandeja className={`do-bandeja${hecha ? ' lectura' : ''}${tapada ? ' tapada' : ''}`}
           onPointerDown={ev2 => { if (ev2.target === ev2.currentTarget) tapBandeja(); }}
         >
-          {hecha ? (
+          {tapada ? (
+            <p className="do-espera-otro">{t('¡Cadena completa! Esperad a que acabe el otro equipo.')}</p>
+          ) : hecha ? (
             /* Tiempo muerto: la cadena caída con todas sus frases (leerlas es repaso) */
             <ol className="do-lectura jg-contenido" lang={lang} aria-label={t('La cadena completa')}>
               {c.pasos.map((x, k) => (
@@ -400,7 +435,7 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
                     >
                       {paso && !eso && <DibujoPaso paso={paso} />}
                       <span className="do-texto jg-contenido" lang={lang}>{texto}</span>
-                      {paso?.fecha !== undefined && m.siglos && <span className="do-siglo">{t('s. {s}', { s: siglo(paso.fecha, c.lengua) })}</span>}
+                      {paso?.fecha !== undefined && m.siglos && <span className="do-siglo jg-contenido" lang={lang}>{sigloEnTexto(paso.fecha, c.lengua)}</span>}
                     </button>
                   </li>
                 );
@@ -433,6 +468,12 @@ function PanelDominoSinMemo(p: PropsPanelDomino) {
 
 const llenaMesa = (m: MesaDomino) => m.huecos.every(x => x !== null);
 
+/**
+ * El siglo de una ficha de Historia, en la lengua de la ficha («s. XV», «s. III a. C.»; en valenciano, «s. III aC»): es
+ * contenido, no interfaz, así que no se traduce.
+ */
+const sigloEnTexto = (fecha: number, lengua: 'es' | 'va'): string => `s. ${siglo(fecha, lengua)}`;
+
 /** El suelo: el dibujo del dueño (sala de juegos o línea del tiempo, ancho o alto) o el de código. */
 function Fondo({ eso, forma }: { eso: boolean; forma: 'ancho' | 'alto' }) {
   const src = useHueco(HUECO_DOMINO(`fondo-${eso ? 'linea' : 'sala'}-${forma}`));
@@ -442,5 +483,30 @@ function Fondo({ eso, forma }: { eso: boolean; forma: 'ancho' | 'alto' }) {
     : <div className="do-fondo prim" aria-hidden="true"><span className="do-alfombra" /></div>;
 }
 
-/** Con `memo`: no se vuelve a pintar si en la pantalla cambia otra cosa (un aviso, el nombre que se edita). */
-export const PanelDomino = memo(PanelDominoSinMemo);
+/**
+ * Lo que cuenta para pintar la mitad de un equipo. En cada fotograma la partida es otra (el reloj avanza y la arena de
+ * la mesa baja), pero la mitad solo se vuelve a pintar si cambia algo que se ve: la mesa (salvo la arena, que se mira
+ * por segundos y por medio por ciento), el estado de la partida o, mientras cae la cadena o el personaje está triste,
+ * el reloj.
+ */
+function mismoPanel(a: PropsPanelDomino, b: PropsPanelDomino): boolean {
+  for (const k of Object.keys(a) as (keyof PropsPanelDomino)[]) if (k !== 'partida' && a[k] !== b[k]) return false;
+  const pa = a.partida, pb = b.partida, i = a.equipo;
+  if (pa === pb) return true;
+  if (pa.fase !== pb.fase || pa.ronda !== pb.ronda || pa.plan !== pb.plan || pa.solo !== pb.solo || pa.tramo !== pb.tramo) return false;
+  const ea = pa.equipos[i], eb = pb.equipos[i];
+  if (ea.total !== eb.total || ea.evento !== eb.evento) return false;
+  const ma = ea.mesa, mb = eb.mesa;
+  const campos: (keyof MesaDomino)[] = ['cadena', 'huecos', 'bandeja', 'fuera', 'caidas', 'empujones', 'estado', 'cascada', 'pista', 'siglos', 'primero', 'tope', 'fallosEn', 'arenaTotal'];
+  if (campos.some(k => ma[k] !== mb[k])) return false;
+  if (Math.ceil(ma.arena / 1000) !== Math.ceil(mb.arena / 1000) || Math.round(ma.arena / ma.arenaTotal * 200) !== Math.round(mb.arena / mb.arenaTotal * 200)) return false;
+  if ((pa.ahora >= ma.bloqueadoHasta) !== (pb.ahora >= mb.bloqueadoHasta)) return false;
+  const otro = i === 0 ? 1 : 0;
+  if (pa.equipos[otro].mesa.estado !== pb.equipos[otro].mesa.estado) return false;
+  // El reloj solo cuenta mientras cae la cadena o el personaje está triste (un segundo tras un fallo)
+  const vivo = (q: PartidaDomino) => q.equipos[i].mesa.estado === 'cayendo' || (!!q.equipos[i].evento && q.ahora - q.equipos[i].evento!.en < 1100);
+  return !(vivo(pa) || vivo(pb)) || pa.ahora === pb.ahora;
+}
+
+/** Con `memo`: no se vuelve a pintar si en la pantalla cambia otra cosa (un aviso, el nombre que se edita, la arena). */
+export const PanelDomino = memo(PanelDominoSinMemo, mismoPanel);

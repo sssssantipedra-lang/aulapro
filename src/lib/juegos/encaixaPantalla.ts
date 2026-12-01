@@ -53,3 +53,14 @@ export function destiEn(clientX: number, clientY: number, arrel: ParentNode | nu
   return millor ? llegir(millor.el) : null;
 }
 
+
+/**
+ * De qué equipo es el dedo que coge una pieza de la cinta (revisión del 1-12-2026, «nadie frena al otro»): la
+ * pantalla no sabe de quién es cada dedo, así que se mira el lado de la cinta donde baja. En tres columnas (la cinta
+ * de arriba abajo), la mitad izquierda es del rojo y la derecha, del azul; cara a cara (la cinta de lado a lado), la
+ * mitad de abajo es del rojo y la de arriba, del azul. `cinta`: su caja, en las mismas coordenadas que el punto.
+ */
+export function equipDelDit(x: number, y: number, cinta: { x: number; y: number; w: number; h: number }, horitzontal: boolean): IndiceEquipo {
+  if (horitzontal) return y < cinta.y + cinta.h / 2 ? 1 : 0;
+  return x < cinta.x + cinta.w / 2 ? 0 : 1;
+}

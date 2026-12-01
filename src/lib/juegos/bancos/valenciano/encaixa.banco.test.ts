@@ -16,7 +16,7 @@ import {
 } from '../../encaixaRegles';
 import { BANC_ENCAIXA, encarrecPerId, explica, pesFirma } from './index';
 import { NOMS } from './noms';
-import { DIGRAF_PARAULES, partsDigraf } from './digrafs';
+import { DIGRAF_PARAULES, PARAULES_PROHIBIDES, partsDigraf } from './digrafs';
 import { PLANTILLES } from './frases';
 
 const paraules = (s: string) => s.trim().split(/\s+/).length;
@@ -34,9 +34,9 @@ describe('el banco de «Encaixa!»', () => {
   it('tiene el tamaño previsto en cada tramo y foco', () => {
     const n = (t: 'p12' | 'p34', f: string) => itemsDe(BANC_ENCAIXA, t, f).length;
     expect(n('p12', 'article')).toBeGreaterThanOrEqual(150);
-    expect(n('p12', 'digrafs')).toBeGreaterThanOrEqual(30);
+    expect(n('p12', 'digrafs')).toBeGreaterThanOrEqual(20);
     expect(n('p34', 'articles')).toBeGreaterThanOrEqual(150);
-    expect(n('p34', 'contraccions')).toBeGreaterThanOrEqual(250);
+    expect(n('p34', 'contraccions')).toBeGreaterThanOrEqual(240);
     expect(n('p34', MEZCLA)).toBe(n('p34', 'articles') + n('p34', 'contraccions'));
   });
 
@@ -141,7 +141,35 @@ describe('el banco de «Encaixa!»', () => {
       vistes.add(p.marcada);
     }
     // Las palabras que con otra pieza serían otra palabra no están
-    for (const fora of ['pe[ix]', 'caba[ny]a', 'estre[ll]a']) expect(DIGRAF_PARAULES.some(p => p.marcada === fora)).toBe(false);
+    for (const fora of ['pe[ix]', 'caba[ny]a', 'estre[ll]a', '[ll]it', 'u[ll]', 'o[ll]a', '[ll]op', '[ll]eó', 'bru[ix]a', 'a[ix]eta']) {
+      expect(DIGRAF_PARAULES.some(p => p.marcada === fora), fora).toBe(false);
+    }
+  });
+
+  it('ninguna pieza que pasa por la cinta de «Dígrafs» forma en un hueco otra palabra correcta', () => {
+    const items = itemsDe(BANC_ENCAIXA, 'p12', 'digrafs');
+    const peces = new Set(items.flatMap(e => [...e.bones, ...e.trampes]));
+    for (const e of items) {
+      for (const p of peces) {
+        if (e.bones.includes(p)) continue;
+        const forma = `${e.abans}${p}${e.despres}`.toLowerCase();
+        expect(PARAULES_PROHIBIDES, `${e.paraula} con ${p}`).not.toContain(forma);
+      }
+    }
+  });
+
+  it('las frases de la revisión del 1-12-2026: solo vale una preposición (o las dos, si se dice)', () => {
+    const ids = (pl: string) => PLANTILLES.find(p => p.id === pl)?.noms ?? [];
+    expect(ids('entra')).toEqual(['finestra', 'porta']);
+    expect(PLANTILLES.find(p => p.id === 'gracies')!.text).toBe('Et done les gràcies ___');
+    expect(PLANTILLES.some(p => p.id === 'premi')).toBe(false);
+    expect(ids('pugem')).not.toContain('torre');
+    expect(NOMS.some(n => n.id === 'dentista' || n.id === 'hidra' || n.id === 'hipica')).toBe(false);
+    expect(BANC_ENCAIXA.some(e => e.nom?.id === 'costum' || e.nom?.id === 'front')).toBe(false);
+    expect(encarrecPerId('p12a-pro-piloto')).toBeUndefined();
+    expect(encarrecPerId('p34c-passegem-parc')!.bones).toEqual(['pel', 'al']);
+    expect(encarrecPerId('p34c-passegem-platja')!.bones).toEqual(['per la', 'a la']);
+    expect(encarrecPerId('p34c-passegem-parc')!.trampes).not.toContain('al');
   });
 
   it('cada explicación de un fallo es corta, en valenciano y no da por buena la pieza mala', () => {

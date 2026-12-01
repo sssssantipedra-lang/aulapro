@@ -5,12 +5,12 @@
  * cara para like y don't) y el billete enseña lo que la frase tiene que decir, así que las trampas se deciden mirando.
  *
  * Cuatro focos:
- * - **Números**: «three apples» (trampa: apple) y, con dos trampas, también el número que no es («four»).
+ * - **Números**: «three apples» (trampas: apple y el número de al lado, «four»).
  * - **¿Cómo es?**: «a big elephant» (trampa: small; el billete lo enseña grande) y «the frog is green» (trampa: otro
  *   color; el dibujo es de un solo color).
  * - **a / an**: «it's a cat» (trampa: an) e «it's an egg» (trampa: a); con dos trampas, también el plural.
  * - **Me gusta**: «I like bananas» con la cara sonriente (trampa: don't) e «I don't like carrots» con la cara triste
- *   (trampa: carrot).
+ *   (trampa: likes; con animales que no se comen, el singular: «I don't like cat»).
  * Las listas de dibujos están escritas a mano y una prueba comprueba que existen y que su nombre inglés no es ambiguo.
  */
 import { dibujoPorId } from '../../dibujos';
@@ -45,13 +45,22 @@ export const DIBUJOS_COLOR: readonly (readonly [string, 'red' | 'yellow' | 'gree
   ['ani-ballena', 'blue'], ['tra-autobus', 'blue'], ['hog-lampara', 'blue'], ['mus-piano', 'blue'],
 ];
 export const DIBUJOS_A: readonly string[] = [
-  'ani-gato', 'ani-perro', 'ani-rana', 'com-tarta', 'ani-abeja', 'ani-pato', 'lug-casa', 'tra-coche', 'esc-libro',
+  // Sin «esc-libro»: el dibujo es una pila de libros y la frase dice «a book»
+  'ani-gato', 'ani-perro', 'ani-rana', 'com-tarta', 'ani-abeja', 'ani-pato', 'lug-casa', 'tra-coche',
   'jue-cometa', 'ani-caballo', 'com-pera', 'com-platano', 'cue-unicornio',
 ];
 export const DIBUJOS_AN: readonly string[] = [
   'com-manzana', 'com-naranja', 'com-huevo', 'ani-elefante', 'ani-buho', 'ani-pulpo', 'cue-ojo', 'cue-oreja',
   'nat-isla', 'tie-paraguas', 'esp-astronauta', 'ani-hormiga',
 ];
+/**
+ * Los animales que no se comen: con ellos, «I like cat» siempre está mal y el singular puede ser trampa. Con comida
+ * (y con pato o conejo, que también son carne), el singular es inglés correcto («I don't like tomato», el sabor), así
+ * que su trampa es «likes» (revisión del 1-12-2026).
+ */
+export const ANIMALES_GUSTOS: ReadonlySet<string> = new Set([
+  'ani-gato', 'ani-perro', 'ani-serpiente', 'ani-rana', 'ani-abeja', 'ani-caballo', 'ani-mono', 'ani-tiburon',
+]);
 export const DIBUJOS_GUSTOS: readonly string[] = [
   'com-manzana', 'com-platano', 'com-zanahoria', 'com-tomate', 'com-fresa', 'com-pera', 'com-naranja', 'com-huevo',
   'com-limon', 'ani-gato', 'ani-perro', 'ani-serpiente', 'ani-rana', 'ani-abeja', 'ani-caballo',
@@ -85,15 +94,14 @@ function numeros(): FraseAvion[] {
       const t1: Trampa = n === 1
         ? { palabra: w.p, regla: 'singular', bien: w.s, ej: `one ${w.s}` }
         : { palabra: w.s, regla: 'plural-s', bien: w.p, ej: `${num} ${w.p}` };
-      // Una de cada dos, también el número de al lado (nunca el mismo dibujo con la misma pareja)
+      // Siempre también el número de al lado: con una sola trampa, tocar globos al azar acababa la frase antes que
+      // pensarla (revisión del 1-12-2026)
       const otro = n === 1 ? 2 : n === 5 ? 4 : k % 2 === 0 ? n + 1 : n - 1;
-      const dos = (n + k) % 2 === 1;
-      const trampas = dos ? [t1, { palabra: NUMEROS_EN[otro], regla: 'contar', bien: num }] : [t1];
+      const trampas = [t1, { palabra: NUMEROS_EN[otro], regla: 'contar', bien: num }];
       const senales: Record<string, Senal> = {
         [num]: { tipo: 'puntos', n }, [cosa]: { tipo: 'dibujo', id, n: n === 1 ? 1 : 2 },
-        [t1.palabra]: { tipo: 'dibujo', id, n: n === 1 ? 2 : 1 },
+        [t1.palabra]: { tipo: 'dibujo', id, n: n === 1 ? 2 : 1 }, [NUMEROS_EN[otro]]: { tipo: 'puntos', n: otro },
       };
-      if (dos) senales[NUMEROS_EN[otro]] = { tipo: 'puntos', n: otro };
       out.push(frase(`p12-num-${n}-${id}`, 'p12-numeros', `o:${num} ${cosa}`, trampas, {
         billete: { marca: '', dibujos: [{ id, n }] }, senales,
       }));
@@ -163,19 +171,23 @@ function gustos(): FraseAvion[] {
   DIBUJOS_GUSTOS.forEach((id, k) => {
     const w = nombre(id);
     const senales: Record<string, Senal> = {
-      like: { tipo: 'cara', si: true }, "don't": { tipo: 'cara', si: false },
+      like: { tipo: 'cara', si: true }, likes: { tipo: 'cara', si: true }, "don't": { tipo: 'cara', si: false },
       [w.p]: { tipo: 'dibujo', id, n: 2 }, [w.s]: { tipo: 'dibujo', id },
     };
-    const sing: Trampa = { palabra: w.s, regla: 'gusta-plural', bien: w.p, ej: `I like ${w.p}` };
-    // Le gusta: la trampa es «don't» (y una de cada dos, el singular)
+    const animal = ANIMALES_GUSTOS.has(id);
+    // La segunda trampa: el singular con un animal; con comida, «likes» (el singular sería correcto)
+    const segunda = (ej: string): Trampa => (animal
+      ? { palabra: w.s, regla: 'gusta-plural', bien: w.p, ej }
+      : { palabra: 'likes', regla: 'like-i', bien: 'like', ej: ej.replace(/ \S+$/, '') });
+    // Le gusta: la trampa es «don't» (y una de cada dos, la segunda)
     out.push(frase(`p12-gus-si-${id}`, 'p12-gustos', `s:I | v:like | o:${w.p}`,
-      k % 2 === 0 ? [{ palabra: "don't", regla: 'gusta-si', bien: 'like' }] : [{ palabra: "don't", regla: 'gusta-si', bien: 'like' }, sing],
+      k % 2 === 0 ? [{ palabra: "don't", regla: 'gusta-si', bien: 'like' }] : [{ palabra: "don't", regla: 'gusta-si', bien: 'like' }, segunda(`I like ${w.p}`)],
       { billete: { marca: '.', dibujos: [{ id, n: 2 }], cara: 'si' }, senales, patron: { regla: 'sujeto-primero', claves: ['I', 'like'], ej: `I like ${w.p}` } }));
-    // No le gusta: la trampa es el singular. «like» va sin cara (la sonriente diría lo contrario que el billete)
-    const { like: _sonrie, ...senalesNo } = senales;
-    void _sonrie;
+    // No le gusta: la trampa es la segunda. «like» va sin cara (la sonriente diría lo contrario que el billete)
+    const { like: _sonrie, likes: _sonrie2, ...senalesNo } = senales;
+    void _sonrie; void _sonrie2;
     out.push(frase(`p12-gus-no-${id}`, 'p12-gustos', `s:I | v:don't like | o:${w.p}`,
-      [{ ...sing, ej: `I don't like ${w.p}` }],
+      [segunda(`I don't like ${w.p}`)],
       { billete: { marca: '.', dibujos: [{ id, n: 2 }], cara: 'no' }, senales: senalesNo, patron: { regla: 'sujeto-primero', claves: ['I', "don't"], ej: `I don't like ${w.p}` } }));
   });
   return out;

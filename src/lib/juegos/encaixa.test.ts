@@ -4,10 +4,11 @@
  * enteras de cada tramo y foco con dos equipos que juegan solos.
  */
 import { describe, expect, it } from 'vitest';
+import { azarConSemilla } from './azar';
 import { itemsDe } from './bancos';
 import { BANC_ENCAIXA } from './bancos/valenciano';
 import {
-  BLOQUEIG, CADA_DAURADA, FINAL_CAMIONS, GARANTIA_EXPRES, LIMIT_SOLO, MAX_COGIDA, NOU_ENCARREC, PRIMERA_DAURADA, TORNA_CAJO,
+  BLOQUEIG, BLOQUEIG_MAX_EXTRA, CADA_DAURADA, MOTIU, MOTIU_P12, bloqueigDe, FINAL_CAMIONS, GARANTIA_EXPRES, LIMIT_SOLO, MAX_COGIDA, NOU_ENCARREC, PRIMERA_DAURADA, TORNA_CAJO,
   VUELTA, dificilesDePartida, falladesDe, nuevaPartidaEncaixa, obertsDe, pecaDisponible, posicioCinta, reducirEncaixa,
   safataVisible, type AccionEncaixa, type IndiceEquipo, type OpcionsEncaixa, type PartidaEncaixa,
 } from './encaixa';
@@ -177,16 +178,70 @@ describe('coger, soltar, encajar y rebotar', () => {
     const q = fer(p, { tipo: 'colocar', uid: x.peca.uid, equipo: 0, encarrec: x.enc.uid });
     expect(q.equips[0].caixes + q.equips[1].caixes).toBe(0);
   });
+  it('nadie frena al otro: una pieza mala cogida desde el lado rojo y soltada en un encargo azul rebota sin castigo', () => {
+    let p = nova();
+    const x = busca(p, 1, false)!;
+    // La pantalla dice de qué lado se cogió (`des`); el taller es el del encargo
+    p = fer(p, { tipo: 'coger', uid: x.peca.uid }, { tipo: 'colocar', uid: x.peca.uid, equipo: 1, encarrec: x.enc.uid, des: 0 });
+    const azul = p.equips[1];
+    expect(azul.evento?.tipo).toBe('rebot');
+    expect(azul.errors).toBe(0);
+    expect(azul.bloquejat).toBe(0);
+    expect(azul.fallats).toEqual([]);
+    expect(dificilesDePartida(p)).toEqual([]);
+    const enc = obertsDe(azul).find(c => c.uid === x.enc.uid)!;
+    expect(enc.fallos).toBe(0);
+    // El porqué se ve, sin bloquear: el azul sigue jugando
+    expect(enc.motiu?.text).toMatch(/\.$/);
+    expect(pecaDisponible(p, x.peca.uid)).toBe(true);
+    const y = busca(p, 1, true);
+    if (y) expect(fer(p, { tipo: 'coger', uid: y.peca.uid }, { tipo: 'colocar', uid: y.peca.uid, equipo: 1, encarrec: y.enc.uid, des: 1 }).equips[1].caixes).toBeGreaterThan(0);
+  });
+  it('una pieza buena cogida desde el otro lado encaja igual (no frena a nadie)', () => {
+    const p = nova();
+    const x = busca(p, 1, true)!;
+    const q = fer(p, { tipo: 'coger', uid: x.peca.uid }, { tipo: 'colocar', uid: x.peca.uid, equipo: 1, encarrec: x.enc.uid, des: 0 });
+    expect(q.equips[1].caixes).toBe(1);
+  });
+  it('al cajón de un equipo solo van piezas cogidas desde su lado', () => {
+    let p = nova();
+    const x = enCinta(p)[0];
+    p = fer(p, { tipo: 'coger', uid: x.uid }, { tipo: 'guardar', uid: x.uid, equipo: 1, des: 0 });
+    expect(p.peces.find(y => y.uid === x.uid)!.lloc.tipo).toBe('cinta');
+    expect(p.equips[1].evento).toBeNull();
+    p = fer(p, { tipo: 'coger', uid: x.uid }, { tipo: 'guardar', uid: x.uid, equipo: 1, des: 1 });
+    expect(p.peces.find(y => y.uid === x.uid)!.lloc).toMatchObject({ tipo: 'cajo', equip: 1 });
+  });
+  it('el taller queda bloqueado mientras se ve el porqué, y más con varios fallos seguidos', () => {
+    expect(bloqueigDe('p34', 1)).toBe(MOTIU);
+    expect(bloqueigDe('p12', 1)).toBe(MOTIU_P12);
+    expect(bloqueigDe('p34', 2)).toBeGreaterThan(MOTIU);
+    expect(bloqueigDe('p34', 20)).toBe(MOTIU + BLOQUEIG_MAX_EXTRA);
+    let p = nova({ velocitat: 'parada' });
+    const x = busca(p, 0, false)!;
+    p = fer(p, { tipo: 'coger', uid: x.peca.uid }, { tipo: 'colocar', uid: x.peca.uid, equipo: 0, encarrec: x.enc.uid });
+    const enc = obertsDe(p.equips[0]).find(c => c.uid === x.enc.uid)!;
+    expect(p.equips[0].bloquejat).toBe(p.ahora + BLOQUEIG);
+    expect(enc.motiu!.fins).toBe(p.equips[0].bloquejat);
+    p = fins(p, p.equips[0].bloquejat + 50);
+    const y = busca(p, 0, false)!;
+    p = fer(p, { tipo: 'coger', uid: y.peca.uid }, { tipo: 'colocar', uid: y.peca.uid, equipo: 0, encarrec: y.enc.uid });
+    expect(p.equips[0].bloquejat - p.ahora).toBe(bloqueigDe('p34', 2));
+  });
   it('una pieza que ya no está o un encargo cerrado no hacen nada', () => {
     const p = nova();
     expect(fer(p, { tipo: 'colocar', uid: 99999, equipo: 0, encarrec: p.equips[0].encarrecs[0].uid })).toBe(p);
   });
-  it('lo que se tiene demasiado en la mano vuelve a la cinta', () => {
+  it('lo que se tiene demasiado en la mano vuelve a la cinta, y otro dedo la puede coger', () => {
     let p = nova({ velocitat: 'parada' });
     const x = enCinta(p)[0];
     p = fer(p, { tipo: 'coger', uid: x.uid });
     p = fins(p, MAX_COGIDA + 200);
-    expect(p.peces.find(y => y.uid === x.uid)!.cogida).toBeNull();
+    const y = p.peces.find(z => z.uid === x.uid)!;
+    expect(y.cogida).toBeNull();
+    // `solta` cambia: la pantalla ya no hace caso al dedo que la tenía
+    expect(y.solta).toBe(1);
+    expect(pecaDisponible(p, x.uid)).toBe(true);
   });
 });
 
@@ -329,5 +384,62 @@ describe('partidas enteras con dos equipos que juegan solos', () => {
     for (const f of falladesDe(p, 1)) expect(f.item.bones).not.toContain(f.forma);
     // Ningún encargo abierto se quedó sin su pieza más de una vuelta: la partida no duró una eternidad
     expect(p.ahora).toBeLessThan(5 * 60000);
+  });
+});
+
+describe('soltar piezas al azar no gana a pensar (revisión del 1-12-2026)', () => {
+  /** Un equipo suelta una pieza cualquiera en un encargo cualquiera cada `azar` ms; el otro acierta siempre, cada `pensa` ms. */
+  function partida(tramo: Tramo, foco: string, semilla: number, azar: number, pensa: number): boolean {
+    let p = nuevaPartidaEncaixa({
+      tramo, foco, items: itemsDe(BANC_ENCAIXA, tramo, foco), semilla, meta: { tipo: 'caixes', n: 8 },
+      velocitat: 'normal', safates: tramo === 'p12' ? 6 : 8, maxEnc: 3, cajo: false,
+    });
+    const az = azarConSemilla(semilla * 7919 + 17);
+    const A = (semilla % 2) as IndiceEquipo;
+    const B: IndiceEquipo = A === 0 ? 1 : 0;
+    let tocaA = azar, tocaB = pensa;
+    for (let t = 50; t < 600000 && p.fase === 'jugant'; t += 50) {
+      p = reducirEncaixa(p, { tipo: 'tick', ahora: t });
+      const cinta = enCinta(p).filter(x => !x.daurada);
+      if (t >= tocaA) {
+        tocaA = t + azar;
+        const encs = obertsDe(p.equips[A]).filter(c => !c.daurat);
+        if (cinta.length > 0 && encs.length > 0) {
+          const x = cinta[Math.floor(az.azar() * cinta.length)];
+          const c = encs[Math.floor(az.azar() * encs.length)];
+          p = fer(p, { tipo: 'coger', uid: x.uid }, { tipo: 'colocar', uid: x.uid, equipo: A, encarrec: c.uid });
+        }
+      }
+      if (t >= tocaB) {
+        for (const c of obertsDe(p.equips[B]).filter(c => !c.daurat)) {
+          const x = enCinta(p).find(y => !y.daurada && c.item.bones.includes(y.forma));
+          if (!x) continue;
+          p = fer(p, { tipo: 'coger', uid: x.uid }, { tipo: 'colocar', uid: x.uid, equipo: B, encarrec: c.uid });
+          tocaB = t + pensa;
+          break;
+        }
+      }
+    }
+    return !!p.ganador && p.ganador.length === 1 && p.ganador[0] === A;
+  }
+  const casos: [Tramo, string][] = [['p12', 'article'], ['p12', 'digrafs'], ['p34', 'articles'], ['p34', 'contraccions'], ['p34', 'mezcla']];
+  it.each(casos)('%s %s: el azar cada 1,5 s casi nunca gana a quien acierta cada 5 s', (tramo, foco) => {
+    let gana = 0;
+    for (let s = 1; s <= 60; s++) if (partida(tramo, foco, s, 1500, 5000)) gana++;
+    // Antes de la revisión, el azar ganaba entre 25 y 27 de cada 30. Con cinco piezas posibles, alguna racha de
+    // suerte queda: como mucho una de cada siete
+    expect(gana).toBeLessThanOrEqual(8);
+  });
+});
+
+describe('de qué lado es el dedo que coge una pieza', () => {
+  it('en tres columnas, la mitad izquierda de la cinta es del rojo; cara a cara, la de abajo', async () => {
+    const { equipDelDit } = await import('./encaixaPantalla');
+    const vertical = { x: 400, y: 0, w: 200, h: 800 };
+    expect(equipDelDit(450, 300, vertical, false)).toBe(0);
+    expect(equipDelDit(550, 300, vertical, false)).toBe(1);
+    const horitzontal = { x: 0, y: 400, w: 390, h: 120 };
+    expect(equipDelDit(100, 500, horitzontal, true)).toBe(0);
+    expect(equipDelDit(100, 420, horitzontal, true)).toBe(1);
   });
 });

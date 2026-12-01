@@ -7,19 +7,22 @@
  *
  * - **Una cadena por ronda** para cada equipo, de la misma familia (misma longitud, intrusas y dificultad) y distinta
  *   (rojo, la rana; azul, el gusano de seda), o la misma con «Mismo proceso para los dos». La última es la **Gran
- *   cadena**: la más larga del tramo, la arena un 30 % más rápida y las estrellas dobles.
+ *   cadena**: la más larga del tramo, la arena un 30 % más rápida y las estrellas dobles. Ninguna cadena se repite en
+ *   la partida (`planificar`, `maxCadenas`).
  * - **El reloj de arena** de cada equipo baja mientras coloca (no mientras cae la cadena); cada empujón fallido le quita
- *   un 8 %. Vacío, su cadena acaba. Cuando un equipo acaba, al otro le quedan 15 s como mucho (apartado 2.3: nadie
- *   espera más de 15 s).
+ *   un 8 %. Vacío, el personaje da el **empujón final** solo: cae lo que esté bien y la cadena acaba. Cuando un equipo
+ *   completa su cadena limpia (`acabaLimpia`), al otro le quedan 15 s como mucho (apartado 2.3; 30 s en Primaria); si
+ *   la completó a fuerza de empujones, el otro conserva su arena: colocar a lo loco no gana a pensar.
  * - **El empujón**: cae una ficha cada 450 ms (650 en 1.º y 2.º). En la primera mal puesta, la cadena se para: esa
  *   ficha vuelve a la bandeja (o, si era una intrusa, sale tachada con su porqué) y el equipo espera 1,2 s. El siguiente
  *   empujón sigue desde la última ficha caída. Primer fallo en un sitio: la pista causal; segundo: la ficha buena se
  *   mueve (en 1.º y 2.º, desde el primero) y, en Historia, las fichas enseñan su siglo.
  * - **Estrellas** de cada cadena: completa al primer empujón, 3; al segundo, 2; después, 1. Sin completar: 1 si cayó la
- *   mitad o más. «¡Primero!», +1 a quien la completa antes en uno o dos empujones. La ficha dorada (escondida en la
- *   misma posición para los dos), +1 al caer bien. Nadie quita nada al otro.
+ *   mitad o más. «¡Primero!», +1 a quien la completa antes y limpia. La ficha dorada (escondida en la misma posición
+ *   para los dos), +1 si cae sin que la cadena se haya parado antes en ella ni delante (`doradaVale`). Nadie quita nada
+ *   al otro.
  * - Entre cadenas, el repaso de las dos cadenas completas; al final, el recuento y, con empate, hasta 2 cadenas de
- *   desempate con el mismo proceso para los dos.
+ *   desempate con el mismo proceso para los dos (la pantalla tapa la mesa de quien acaba hasta que acabe el otro).
  * El tiempo llega en las acciones (`{ tipo: 'tick', ahora }`, de `useBucle`): nada de `Date.now()` aquí dentro.
  */
 import { azarConSemilla, barajar, type Azar } from './azar';
@@ -45,8 +48,12 @@ export const RAPIDEZ_GRAN = 1.3;
 export const LENTITUD_CLASE = 1.5;
 /** Lo que quita cada empujón fallido. */
 export const CASTIGO = 0.08;
-/** Lo que le queda como mucho a un equipo cuando el otro ha acabado. */
-export const TOPE_ESPERA = 15_000;
+/**
+ * Lo que le queda como mucho a un equipo cuando el otro ha completado su cadena limpia (`acabaLimpia`): 15 s, lo que
+ * dice el apartado 2.3; en Primaria, 30 s, porque en 3 o 4 fichas un orden al azar acierta alguna vez y no puede dejar
+ * sin tiempo a quien piensa. Mientras, quien ha acabado lee su cadena con todas sus frases (es repaso).
+ */
+export const TOPE_ESPERA: Readonly<Record<Tramo, number>> = { p12: 30_000, p34: 30_000, p56: 30_000, e12: 15_000, e34: 15_000 };
 /** El cartel de cada cadena. */
 export const INTRO = 2200;
 export const INTRO_GRAN = 3400;
@@ -58,13 +65,16 @@ export const CADENAS_POR_PARTIDA = [3, 4, 6] as const;
 
 export type EstadoMesa = 'colocando' | 'cayendo' | 'hecha' | 'agotada';
 
-/** Un empujón en marcha: caen las fichas `desde`..`hasta − 1`; si `para`, esa ficha se tambalea y la cadena se para. */
-export interface Cascada { inicio: number; desde: number; hasta: number; para: number | null; intrusa: boolean; fin: number; paso: number }
+/**
+ * Un empujón en marcha: caen las fichas `desde`..`hasta − 1`; si `para`, esa ficha se tambalea y la cadena se para.
+ * `final`: el empujón que da solo el personaje cuando se acaba la arena (cuenta lo que caiga bien y la cadena acaba).
+ */
+export interface Cascada { inicio: number; desde: number; hasta: number; para: number | null; intrusa: boolean; fin: number; paso: number; final: boolean }
 
 /** La pista tras un fallo: el hueco, el nivel (1, la frase; 2, además la ficha buena se mueve) y, si fue, la intrusa. */
 export interface Pista { hueco: number; nivel: 1 | 2; intrusa: number | null; n: number }
 
-export type TipoEventoDomino = 'coloca' | 'quita' | 'empuja' | 'roto' | 'intrusa' | 'completa' | 'agotada' | 'tope';
+export type TipoEventoDomino = 'coloca' | 'quita' | 'empuja' | 'final' | 'roto' | 'intrusa' | 'completa' | 'agotada' | 'tope';
 
 /** Lo último que le ha pasado a un equipo, para la pantalla (sonidos, sellos, el personaje). */
 export interface EventoDomino { n: number; tipo: TipoEventoDomino; en: number; hueco?: number; uid?: number; primero?: boolean }
@@ -237,12 +247,19 @@ export const fechaEnTexto = (fecha: number, lengua: 'es' | 'va' = 'es'): string 
 
 /* ── Las estrellas ── */
 
+/**
+ * La ficha dorada vale si cae sin que la cadena se haya parado antes en ella ni en ningún hueco anterior: así es una
+ * sorpresa para quien ordena bien, no un regalo para quien acaba la cadena a fuerza de empujones.
+ */
+export const doradaVale = (m: Pick<MesaDomino, 'fallosEn'>, caidas: number, dorada: number): boolean =>
+  caidas > dorada && m.fallosEn.slice(0, dorada + 1).every(x => x === 0);
+
 /** Las estrellas de una mesa al acabar su cadena. */
 export function puntuar(m: MesaDomino, dorada: number, gran: boolean): ResultadoCadena {
   const n = largo(m);
   const completa = m.estado === 'hecha' || m.caidas >= n;
   const base = completa ? (m.empujones <= 1 ? 3 : m.empujones === 2 ? 2 : 1) : (m.caidas * 2 >= n ? 1 : 0);
-  const doradaCaida = m.caidas > dorada;
+  const doradaCaida = doradaVale(m, m.caidas, dorada);
   const suma = base + (doradaCaida ? 1 : 0) + (m.primero ? 1 : 0);
   return {
     cadena: m.cadena.id, completa, empujones: m.empujones, caidas: m.caidas, base, dorada: doradaCaida, primero: m.primero,
@@ -280,44 +297,83 @@ function elegirRonda(fam: Familia, azar: Azar, o: { vistos: Set<string>; dif: Se
   return { familia: fam.f, cadenas, gran: o.gran, desempate: o.desempate, dorada: doradaPara(a, azar) };
 }
 
+/** Las familias de la Gran cadena (las más largas) y las de las demás (las más cortas; en 1.º y 2.º, todas). */
+function repartoFamilias(pool: readonly CadenaJuego[], tramo: Tramo): { granF: Familia[]; normF: Familia[] } {
+  const fams = familiasDe(pool);
+  if (fams.length === 0) return { granF: [], normF: [] };
+  const maxL = Math.max(...fams.map(x => x.largo));
+  const cortas = fams.filter(x => x.largo < maxL);
+  return { granF: fams.filter(x => x.largo === maxL), normF: tramo === 'p12' || cortas.length === 0 ? fams : cortas };
+}
+
+/** Las cadenas que caben en una ronda de una familia: dos distintas o, con «Mismo proceso», una. */
+const porRonda = (mismo: boolean): number => (mismo ? 1 : 2);
+
+/**
+ * Cuántas cadenas puede tener una partida sin repetir ninguna (la Gran cadena, de las familias más largas, y las
+ * demás, de las otras). Es lo que decide qué «Cadenas por partida» se ofrecen en cada tramo y tema.
+ */
+export function maxCadenas(pool: readonly CadenaJuego[], tramo: Tramo, mismo = false): number {
+  const { granF, normF } = repartoFamilias(pool, tramo);
+  const k = porRonda(mismo);
+  const rondas = (fs: readonly Familia[]) => fs.reduce((n, f) => n + Math.floor(f.cs.length / k), 0);
+  if (granF.length === 0) return 0;
+  // En 1.º y 2.º (o con todas de la misma longitud) las familias son las mismas para todas las rondas
+  if (normF.some(f => granF.includes(f))) return rondas(normF);
+  return rondas(normF) + (rondas(granF) > 0 ? 1 : 0);
+}
+
 /**
  * Las `n` cadenas de una partida, con la Gran cadena al final (de las familias más largas del tramo; las demás, de las
- * más cortas, salvo en 1.º y 2.º, donde valen todas). Sin repetir familia mientras quede alguna; en la revancha, las
+ * más cortas, salvo en 1.º y 2.º, donde valen todas). **Ninguna cadena se repite en la partida**: entre cadenas se
+ * enseña la solución, y una cadena repetida se resolvería de memoria. Si no hay bastantes (los ajustes solo ofrecen lo
+ * que cabe, `maxCadenas`), la partida es más corta. Se prefieren las familias aún no jugadas; en la revancha, las
  * familias de las difíciles van primero y una de cada tres después.
  */
 export function planificar(pool: readonly CadenaJuego[], n: number, tramo: Tramo, azar: Azar, o: OpcionesPlan = {}): RondaDomino[] {
-  const fams = familiasDe(pool);
-  if (fams.length === 0) return [];
-  const maxL = Math.max(...fams.map(x => x.largo));
-  const granF = fams.filter(x => x.largo === maxL);
-  const cortas = fams.filter(x => x.largo < maxL);
-  const normF = tramo === 'p12' || cortas.length === 0 ? fams : cortas;
-  const usadas = new Set<string>();
+  const { granF, normF } = repartoFamilias(pool, tramo);
+  if (granF.length === 0) return [];
+  const k = porRonda(!!o.mismo);
+  const usadas = new Set<string>(), familiasUsadas = new Set<string>();
   const vistos = new Set(o.vistos ?? []), dif = new Set(o.revancha ?? []);
+  const libres = (x: Familia): Familia => ({ ...x, cs: x.cs.filter(c => !usadas.has(c.id)) });
+  // La Gran cadena se elige primero, para que las demás no se lleven su familia
+  const nGran = Math.min(1, n);
+  const elegir = (cands: readonly Familia[], gran: boolean, prefDif: boolean): RondaDomino | null => {
+    const vivas = cands.map(libres).filter(x => x.cs.length >= k);
+    if (vivas.length === 0) return null;
+    const nota = (x: Familia) => (familiasUsadas.has(x.f) ? 0 : 100) + (prefDif && x.cs.some(c => dif.has(c.id)) ? 50 : 0) + (x.cs.some(c => !vistos.has(c.id)) ? 10 : 0) + azar();
+    const fam = [...vivas].sort((a, b) => nota(b) - nota(a))[0];
+    const ronda = elegirRonda(fam, azar, { vistos, dif, prefDif, mismo: !!o.mismo, gran, desempate: false });
+    familiasUsadas.add(fam.f);
+    for (const id of ronda.cadenas) usadas.add(id);
+    return ronda;
+  };
+  const gran = nGran > 0 ? elegir(granF, true, dif.size > 0) : null;
   const plan: RondaDomino[] = [];
-  for (let k = 0; k < n; k++) {
-    const gran = k === n - 1;
-    const prefDif = dif.size > 0 && (k % 3 === 0 || gran);
-    const cands = gran ? granF : normF;
-    const nota = (x: Familia) => (usadas.has(x.f) ? 0 : 100) + (prefDif && x.cs.some(c => dif.has(c.id)) ? 50 : 0) + (x.cs.some(c => !vistos.has(c.id)) ? 10 : 0) + azar();
-    const fam = [...cands].sort((a, b) => nota(b) - nota(a))[0];
-    usadas.add(fam.f);
-    plan.push(elegirRonda(fam, azar, { vistos, dif, prefDif, mismo: !!o.mismo, gran, desempate: false }));
+  for (let j = 0; j < n - nGran; j++) {
+    const ronda = elegir(normF, false, dif.size > 0 && j % 3 === 0);
+    if (!ronda) break;
+    plan.push(ronda);
   }
+  if (gran) plan.push(gran);
   return plan;
 }
 
-/** Una cadena de desempate: una familia aún no jugada (si queda), con el mismo proceso para los dos. */
+/**
+ * Una cadena de desempate, con el mismo proceso para los dos: una que aún no haya salido en la partida (de una familia
+ * aún no jugada, si queda). Si ya han salido todas, la que salió hace más tiempo.
+ */
 function rondaDeDesempate(p: PartidaDomino, azar: Azar): RondaDomino {
-  const fams = familiasDe(p.pool);
-  const maxL = Math.max(...fams.map(x => x.largo));
-  const cortas = fams.filter(x => x.largo < maxL);
-  const cands = p.tramo === 'p12' || cortas.length === 0 ? fams : cortas;
-  const usadas = new Set(p.plan.map(r => r.familia));
-  const libres = cands.filter(x => !usadas.has(x.f));
-  const lista = libres.length > 0 ? libres : cands;
-  const fam = lista[Math.floor(azar() * lista.length)];
-  return elegirRonda(fam, azar, { vistos: new Set(), dif: new Set(), prefDif: false, mismo: true, gran: false, desempate: true });
+  const { normF, granF } = repartoFamilias(p.pool, p.tramo);
+  const salidas = p.plan.flatMap(r => r.cadenas);
+  const familias = new Set(p.plan.map(r => r.familia));
+  const todas = [...new Map([...normF, ...granF].map(f => [f.f, f])).values()];
+  const nota = (c: CadenaJuego, f: Familia) => (salidas.includes(c.id) ? -1000 + salidas.indexOf(c.id) : 0) + (familias.has(f.f) ? 0 : 100) + (normF.includes(f) ? 10 : 0) + azar();
+  let mejor: { c: CadenaJuego; f: Familia } | null = null, mejorNota = -Infinity;
+  for (const f of todas) for (const c of f.cs) { const x = nota(c, f); if (x > mejorNota) { mejorNota = x; mejor = { c, f }; } }
+  const { c, f } = mejor!;
+  return { familia: f.f, cadenas: [c.id, c.id], gran: false, desempate: true, dorada: doradaPara(c, azar) };
 }
 
 export const cadenaDe = (p: Pick<PartidaDomino, 'pool'>, id: string): CadenaJuego => {
@@ -432,15 +488,23 @@ function quitar(m: MesaDomino, ficha: number): MesaDomino | null {
 
 /* ── El empujón ── */
 
-function empujar(m: MesaDomino, ahora: number, paso: number): MesaDomino {
+/** Hasta dónde caería la cadena si se empujara ahora (la primera ficha que no está en su sitio, o el final). */
+function hastaDonde(m: MesaDomino): number {
+  const n = largo(m);
+  let j = m.caidas;
+  while (j < n && m.huecos[j] === j) j++;
+  return j;
+}
+
+function empujar(m: MesaDomino, ahora: number, paso: number, final = false): MesaDomino {
   const n = largo(m);
   const desde = m.caidas;
-  let j = desde;
-  while (j < n && m.huecos[j] === j) j++;
+  const j = hastaDonde(m);
   const para = j < n ? j : null;
+  // En el empujón final la mesa puede tener huecos libres: la cadena se para en el primero
   const intrusa = para !== null && (m.huecos[para] ?? 0) >= n;
   const fin = ahora + (j - desde) * paso + (para === null ? CAMPANA : TAMBALEO);
-  return { ...m, empujones: m.empujones + 1, estado: 'cayendo', cascada: { inicio: ahora, desde, hasta: j, para, intrusa, fin, paso }, pista: null };
+  return { ...m, empujones: m.empujones + 1, estado: 'cayendo', cascada: { inicio: ahora, desde, hasta: j, para, intrusa, fin, paso, final }, pista: null };
 }
 
 /** Lo que pasa al acabar de caer: la cadena completa o la ficha que se tambalea vuelve (o sale, si era intrusa). */
@@ -454,7 +518,14 @@ function resolver(e: EquipoDomino, ahora: number, tramo: Tramo, siglosSi: boolea
     return conEvento({ ...e, mesa }, { tipo: 'completa', en: ahora });
   }
   const k = c.para;
-  const ficha = m.huecos[k]!;
+  const ficha = m.huecos[k];
+  if (c.final) {
+    // El empujón final: cuenta lo que ha caído bien y la cadena acaba (la ficha mal puesta va al «Repaso»)
+    const mesa: MesaDomino = { ...base, estado: 'agotada', arena: 0, terminoEn: ahora };
+    const falladas = ficha === null ? e.falladas : [...e.falladas, { cadena: m.cadena.id, hueco: k, intrusa: c.intrusa ? ficha - largo(m) : null }];
+    return conEvento({ ...e, mesa, falladas }, { tipo: 'agotada', en: ahora, hueco: k });
+  }
+  if (ficha === null) return { ...e, mesa: { ...base, estado: 'colocando' } };
   const huecos = [...m.huecos];
   huecos[k] = null;
   const fallosEn = m.fallosEn.map((x, j) => (j === k ? x + 1 : x));
@@ -493,13 +564,21 @@ function tick(p0: PartidaDomino, ahora: number): PartidaDomino {
     const m = e.mesa;
     if (m.estado === 'colocando') {
       const arena = m.arena - dt;
-      if (arena <= 0) e = conEvento({ ...e, mesa: { ...m, arena: 0, estado: 'agotada', terminoEn: ahora } }, { tipo: 'agotada', en: ahora });
-      else if (arena !== m.arena) e = { ...e, mesa: { ...m, arena } };
+      if (arena <= 0) {
+        // Se acabó la arena: el personaje empuja solo y cuenta lo que caiga bien (pensar no se castiga)
+        const seco = { ...m, arena: 0 };
+        e = hastaDonde(seco) > seco.caidas
+          ? conEvento({ ...e, mesa: empujar(seco, ahora, CAIDA[p.tramo], true) }, { tipo: 'final', en: ahora })
+          : conEvento({ ...e, mesa: { ...seco, estado: 'agotada', terminoEn: ahora } }, { tipo: 'agotada', en: ahora });
+      } else if (arena !== m.arena) e = { ...e, mesa: { ...m, arena } };
     } else if (m.estado === 'cayendo' && m.cascada && ahora >= m.cascada.fin) {
+      const final = m.cascada.final;
       e = resolver(e, ahora, p.tramo, conFechas(m.cadena));
-      if (e.mesa.estado === 'hecha' && !p.solo && !p.completada) {
-        // «¡Primero!»: a quien la completa antes, solo en uno o dos empujones (empujar a lo loco no compensa)
-        const primero = e.mesa.empujones <= 2;
+      if (e.mesa.estado === 'hecha' && !p.solo && !p.completada && !final) {
+        // «¡Primero!»: a quien la completa antes, solo si la completa limpia, en uno o dos empujones (en 1.º y 2.º, donde
+        // la ficha buena se mueve desde el primer fallo, en uno): empujar a lo loco no compensa. Con el empujón final
+        // (sin arena) no se gana
+        const primero = acabaLimpia(e.mesa);
         e = { ...e, mesa: { ...e.mesa, primero }, evento: e.evento ? { ...e.evento, primero } : e.evento };
         p = { ...p, completada: true };
       } else if (e.mesa.estado === 'hecha') p = { ...p, completada: true };
@@ -507,13 +586,16 @@ function tick(p0: PartidaDomino, ahora: number): PartidaDomino {
     if (e !== p.equipos[i]) p = conEquipo(p, i, e);
   }
 
-  // Cuando un equipo acaba, al otro le quedan 15 s como mucho (nadie espera más)
+  // Cuando un equipo completa su cadena limpia (en uno o dos empujones), al otro le quedan 15 s como mucho (nadie
+  // espera más). Si la completó a fuerza de empujones o se quedó sin arena, el otro conserva la suya: colocar a lo loco
+  // no puede dejar sin tiempo a quien piensa
   if (!p.solo) {
     for (const i of [0, 1] as const) {
       const otro = p.equipos[i === 0 ? 1 : 0].mesa, m = p.equipos[i].mesa;
-      if (acabada(otro) && !acabada(m) && !m.tope) {
-        const recorta = m.arena > TOPE_ESPERA;
-        const e = { ...p.equipos[i], mesa: { ...m, tope: true, arena: Math.min(m.arena, TOPE_ESPERA) } };
+      if (acabaLimpia(otro) && !acabada(m) && !m.tope) {
+        const tope = TOPE_ESPERA[p.tramo];
+        const recorta = m.arena > tope;
+        const e = { ...p.equipos[i], mesa: { ...m, tope: true, arena: Math.min(m.arena, tope) } };
         p = conEquipo(p, i, recorta ? conEvento(e, { tipo: 'tope', en: ahora }) : e);
       }
     }
@@ -522,6 +604,9 @@ function tick(p0: PartidaDomino, ahora: number): PartidaDomino {
   if (jugadores(p).every(i => acabada(p.equipos[i].mesa))) return { ...p, fase: 'cierre', finFase: ahora + CIERRE };
   return p;
 }
+
+/** Si una mesa ha completado su cadena en uno o dos empujones (lo que pone el tope al otro equipo). */
+export const acabaLimpia = (m: MesaDomino): boolean => m.estado === 'hecha' && m.empujones <= (m.cadena.tramo === 'p12' ? 1 : 2);
 
 /** Al acabar las dos cadenas: las estrellas de cada equipo y al repaso. */
 function cerrarRonda(p: PartidaDomino): PartidaDomino {

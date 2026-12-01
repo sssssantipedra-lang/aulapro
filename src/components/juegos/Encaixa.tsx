@@ -27,8 +27,8 @@ import { apuntarDificiles, dificilesDe, guardarVistos, itemsDe, leerVistos } fro
 import { BANC_ENCAIXA } from '../../lib/juegos/bancos/valenciano';
 import { DEF_ENCAIXA, ID_ENCAIXA, apuntarRecordEncaixa, metaDe } from '../../lib/juegos/encaixaAjustes';
 import {
-  DURA_DAURADA, dificilesDePartida, falladesDe, nuevaPartidaEncaixa, obertsDe, pecaDisponible, posicioCinta, reducirEncaixa, restante,
-  type AccionEncaixa, type IndiceEquipo, type PartidaEncaixa, type VelocitatCinta,
+  DURA_DAURADA, dificilesDePartida, falladesDe, motiuVisible, nuevaPartidaEncaixa, obertsDe, pecaDisponible, posicioCinta, reducirEncaixa, restante,
+  type AccionEncaixa, type Encarrec, type IndiceEquipo, type PartidaEncaixa, type VelocitatCinta,
 } from '../../lib/juegos/encaixa';
 import { idiomaDeLaPartida } from '../../lib/juegos/lenguaContenido';
 import { guardarSilencioJuegos, leerSilencioJuegos, sonarEfecto, type Efecto } from '../../lib/juegos/efectos';
@@ -289,10 +289,12 @@ export function Encaixa({ onClose, clase }: { onClose: () => void; clase?: Clase
     efecto('tic');
     return true;
   }, [efecto]);
-  const onDeixar = useCallback((uid: number, desti: Desti, cancelat: boolean) => {
+  // `des`: el lado de la cinta donde bajó el dedo. Una pieza mala en el taller del otro rebota sin castigo, y al cajón
+  // del otro no va (revisión del 1-12-2026: nadie frena al otro)
+  const onDeixar = useCallback((uid: number, desti: Desti, cancelat: boolean, des: IndiceEquipo) => {
     if (cancelat || !desti) { despachar({ tipo: 'soltar', uid }); return; }
-    if (desti.tipo === 'cajo') despachar({ tipo: 'guardar', uid, equipo: desti.equip });
-    else despachar({ tipo: 'colocar', uid, equipo: desti.equip, encarrec: desti.uid });
+    if (desti.tipo === 'cajo') despachar({ tipo: 'guardar', uid, equipo: desti.equip, des });
+    else despachar({ tipo: 'colocar', uid, equipo: desti.equip, encarrec: desti.uid, des });
   }, []);
   const [sobre, setSobre] = useState<readonly Desti[]>([]);
   const sobreDe = useMemo(() => ([0, 1] as const).map(i => new Set(sobre.filter(d => d && d.equip === i).map(d => (d!.tipo === 'cajo' ? 'cajo' : `e${d!.uid}`)))) as [Set<string>, Set<string>], [sobre]);
@@ -336,8 +338,8 @@ export function Encaixa({ onClose, clase }: { onClose: () => void; clase?: Clase
         if (peca === undefined) return;
         if (accio === 4) {
           const enc = encs[Math.min(actual.enc, encs.length - 1)];
-          if (enc) despachar({ tipo: 'colocar', uid: peca, equipo: eq, encarrec: enc.uid });
-        } else despachar({ tipo: 'guardar', uid: peca, equipo: eq });
+          if (enc) despachar({ tipo: 'colocar', uid: peca, equipo: eq, encarrec: enc.uid, des: eq });
+        } else despachar({ tipo: 'guardar', uid: peca, equipo: eq, des: eq });
         nou.peca = null;
       }
       setTeclat(v => (eq === 0 ? [nou, v[1]] : [v[0], nou]));
@@ -429,7 +431,7 @@ export function Encaixa({ onClose, clase }: { onClose: () => void; clase?: Clase
     const e = partida.equips[k];
     const enc = [...e.encarrecs, e.daurat].find(c => c?.uid === ev.encarrec);
     if (ev.tipo === 'acierto' && enc) return t(e.caixes === 1 ? 'Acierto: {frase}. {n} caja' : 'Acierto: {frase}. {n} cajas', { frase: enc.item.frase, n: e.caixes });
-    if (ev.tipo === 'fallo') return t('Fallo: {porque}', { porque: ev.texto ?? '' });
+    if (ev.tipo === 'fallo' || ev.tipo === 'rebot') return t('Fallo: {porque}', { porque: ev.texto ?? '' });
     if (ev.tipo === 'bloqueado') return t('Esperad un momento');
     if (ev.tipo === 'noDaurada') return t('Aquí va la pieza dorada, y solo aquí');
     if (ev.tipo === 'perdida') return t('El otro equipo se ha llevado la pieza dorada');
@@ -460,6 +462,8 @@ export function Encaixa({ onClose, clase }: { onClose: () => void; clase?: Clase
     <TallerEncaixa
       equip={i} e={partida.equips[i]} maxEnc={partida.maxEnc} meta={partida.meta} tramo={partida.tramo} nom={nomDe(i)}
       personatge={personajes[i]} majuscules={majuscules} cajo={partida.cajo} solo={partida.solo} sobre={sobreDe[i]} triat={triatEnc(i)}
+      motius={[...partida.equips[i].encarrecs, partida.equips[i].daurat].filter((c): c is Encarrec => !!c && motiuVisible(c, partida.ahora)).map(c => c.uid).join(',')}
+      bloquejat={partida.ahora < partida.equips[i].bloquejat}
       reduir={reduirMov} efecte={efecto} veu={decir && partida.tramo === 'p12' ? decir : null} teclesText={tecles(i)}
       forma={partida.solo ? 'ancho' : girat || horitzontal ? 'ancho' : forma}
     />
@@ -561,7 +565,7 @@ export function Encaixa({ onClose, clase }: { onClose: () => void; clase?: Clase
         </DosEquipos>
       )}
       {enJuego && solo && (
-        <div className={`de en-juego en-solo${enCuenta ? ' en-compte-enrere' : ''}`} data-vista={vista} data-disposicion="solo-encaixa">
+        <div className={`de en-juego en-solo${enCuenta ? ' en-compte-enrere' : ''}${pausa ? ' en-pausa-joc' : ''}`} data-vista={vista} data-disposicion="solo-encaixa">
           <section className="de-equipo e0" aria-label={t('Toda la clase')} style={{ '--eq-c': '#7c3aed' } as CSSProperties}>
             {taller(0, false)}
             <span className="sr-only" role="status" aria-live="polite">{avisos[0]}</span>

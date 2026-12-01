@@ -23,7 +23,7 @@ import { nombreFinal } from '../../lib/juegos/equipos';
 import { esEso, tramoDeClase, type ClaseDelJuego } from '../../lib/juegos/tramos';
 import { guardarAjustesJuego, leerAjustesJuego, type AjustesJuego as Ajustes } from '../../lib/juegos/ajustes';
 import {
-  ID_DOMINO, apuntarRecordDomino, claveRecordDomino, defDomino, lenguaDeTramoDomino, poolDePartida,
+  ID_DOMINO, ajustarDomino, apuntarRecordDomino, claveRecordDomino, defDomino, lenguaDeTramoDomino, poolDePartida,
 } from '../../lib/juegos/dominoAjustes';
 import { idiomaDeLaPartida, langDe, lenguaDeAjustes, lenguaDePartida, type LenguaContenido } from '../../lib/juegos/lenguaContenido';
 import { semillaNueva } from '../../lib/juegos/azar';
@@ -116,45 +116,68 @@ function CadenaLeida({ partida, id }: { partida: PartidaDomino; id: string }) {
   );
 }
 
-/** Al acabar las dos cadenas: las dos completas, lado a lado, con sus frases, y «Cambia quien toca». */
-function EntreCadenas({ partida, nombres, onSeguir, girado }: { partida: PartidaDomino; nombres: readonly [string, string]; onSeguir: () => void; girado?: boolean }) {
+/** Lo que espera el botón «Seguir» del repaso entre cadenas: que un toque de la partida no lo pulse (ni Intro). */
+const ESPERA_REPASO = 900;
+
+/** El resultado de un equipo en el repaso entre cadenas: sus estrellas y su cadena completa con sus frases. */
+function ResultadoEquipo({ partida, nombres, i, mismas }: { partida: PartidaDomino; nombres: readonly [string, string]; i: IndiceEquipo; mismas: boolean }) {
+  const { t } = useI18n();
+  const r = rondaActual(partida);
+  const res = partida.equipos[i].resultados[partida.equipos[i].resultados.length - 1];
+  return (
+    <section className={`do-entre-eq e${i}`}>
+      <h3>{!partida.solo && <MarcaEquipo equipo={i} />}{nombres[i]}: <b>{partida.equipos[i].total} ★</b></h3>
+      {res && <Estrellas r={res} />}
+      {res && !res.completa && <p className="do-entre-nota">{t('Así cae la cadena completa:')}</p>}
+      {(!mismas || i === 0) && <CadenaLeida partida={partida} id={r.cadenas[i]} />}
+    </section>
+  );
+}
+
+/**
+ * Al acabar las dos cadenas: las dos completas, lado a lado, con sus frases, y «Cambia quien toca». Cara a cara, cada
+ * equipo tiene su tarjeta girada hacia él, con su cadena, y «Seguir» va en medio.
+ */
+function EntreCadenas({ partida, nombres, onSeguir, cara }: { partida: PartidaDomino; nombres: readonly [string, string]; onSeguir: () => void; cara?: boolean }) {
   const { t } = useI18n();
   const r = rondaActual(partida);
   const ultimo = partida.ronda === partida.plan.length - 1;
   const empatados = partida.equipos[0].total === partida.equipos[1].total;
   const hayMas = !ultimo || (empatados && !partida.solo && partida.plan.filter(x => x.desempate).length < 2);
   const [listo, setListo] = useState(false);
-  useEffect(() => { const id = window.setTimeout(() => setListo(true), 900); return () => window.clearTimeout(id); }, []);
-  if (girado) {
+  useEffect(() => { const id = window.setTimeout(() => setListo(true), ESPERA_REPASO); return () => window.clearTimeout(id); }, []);
+  const equipos: IndiceEquipo[] = partida.solo ? [0] : [0, 1];
+  const titulo = r.desempate ? t('Fin del desempate') : t('Fin de la cadena {n}', { n: partida.ronda + 1 });
+  const boton = (
+    <Boton alSoltar data-foco className="cu-jugar" disabled={!listo} onPulsar={onSeguir}>
+      <Play size={22} aria-hidden="true" />{hayMas ? t('Seguir') : partida.solo ? t('Ver el resultado') : t('Al recuento')}
+    </Boton>
+  );
+  if (cara && !partida.solo) {
     return (
-      <div className="do-entre-espejo" aria-hidden="true">
-        <span className="do-entre-t">{t('Fin de la cadena {n}', { n: partida.ronda + 1 })}</span>
-        {hayMas && <span className="do-entre-cambia">{t('¡Cambia quien toca!')}</span>}
+      <div className="do-entre-cara" role="dialog" aria-modal="false" aria-label={titulo}>
+        {([1, 0] as const).map(i => (
+          <div key={i} className={`do-entre do-entre-mitad e${i}${i === 1 ? ' girada' : ''}`}>
+            <h2 className="do-entre-t">{titulo}</h2>
+            <ResultadoEquipo partida={partida} nombres={nombres} i={i} mismas={false} />
+          </div>
+        ))}
+        <div className="do-entre-medio">
+          {hayMas && <p className="do-entre-cambia">{t('¡Cambia quien toca!')}</p>}
+          {boton}
+        </div>
       </div>
     );
   }
-  const equipos: IndiceEquipo[] = partida.solo ? [0] : [0, 1];
   const mismas = r.cadenas[0] === r.cadenas[1];
   return (
-    <div className="do-entre" role="dialog" aria-modal="false" aria-label={t('Fin de la cadena {n}', { n: partida.ronda + 1 })}>
-      <h2 className="do-entre-t">{r.desempate ? t('Fin del desempate') : t('Fin de la cadena {n}', { n: partida.ronda + 1 })}</h2>
+    <div className="do-entre" role="dialog" aria-modal="false" aria-label={titulo}>
+      <h2 className="do-entre-t">{titulo}</h2>
       <div className={`do-entre-cols${equipos.length === 1 || mismas ? ' una' : ''}`}>
-        {equipos.map(i => {
-          const res = partida.equipos[i].resultados[partida.equipos[i].resultados.length - 1];
-          return (
-            <section key={i} className={`do-entre-eq e${i}`}>
-              <h3>{!partida.solo && <MarcaEquipo equipo={i} />}{nombres[i]}: <b>{partida.equipos[i].total} ★</b></h3>
-              {res && <Estrellas r={res} />}
-              {res && !res.completa && <p className="do-entre-nota">{t('Así cae la cadena completa:')}</p>}
-              {(!mismas || i === 0) && <CadenaLeida partida={partida} id={r.cadenas[i]} />}
-            </section>
-          );
-        })}
+        {equipos.map(i => <ResultadoEquipo key={i} partida={partida} nombres={nombres} i={i} mismas={mismas} />)}
       </div>
       {hayMas && !partida.solo && <p className="do-entre-cambia">{t('¡Cambia quien toca!')}</p>}
-      <Boton alSoltar data-foco className="cu-jugar" disabled={!listo} onPulsar={onSeguir}>
-        <Play size={22} aria-hidden="true" />{hayMas ? t('Seguir') : partida.solo ? t('Ver el resultado') : t('Al recuento')}
-      </Boton>
+      {boton}
     </div>
   );
 }
@@ -272,7 +295,9 @@ export function EfectoDomino({ onClose, clase }: { onClose: () => void; clase?: 
   /* ── Ajustes ── */
   const tramoClase = useMemo(() => tramoDeClase(clase), [clase]);
   const lenguaInicial = lenguaDePartida(idiomaApp);
-  const [ajustes, setAjustes] = useState<Ajustes>(() => leerAjustesJuego(defDomino({ dePartida: lenguaInicial }), tramoClase));
+  const [ajustes, setAjustesSinMirar] = useState<Ajustes>(() => ajustarDomino(leerAjustesJuego(defDomino({ dePartida: lenguaInicial }), tramoClase)));
+  // Nada que no se pueda jugar: un tema que el tramo no llena o más cadenas de las que caben sin repetir
+  const setAjustes = useCallback((a: Ajustes) => setAjustesSinMirar(ajustarDomino(a)), []);
   const lenguaElegida = lenguaDeAjustes(ajustes, lenguaInicial);
   const lengua = lenguaDeTramoDomino(ajustes.tramo, lenguaElegida);
   const def = useMemo(() => defDomino({ lengua, dePartida: lenguaInicial }), [lengua, lenguaInicial]);
@@ -348,10 +373,12 @@ export function EfectoDomino({ onClose, clase }: { onClose: () => void; clase?: 
 
   /* ── Sonidos de la partida: el cartel de la Gran cadena, el repaso y el final ── */
   const faseP = partida?.fase;
+  /** Cuándo empezó el repaso entre cadenas: Intro no lo salta hasta que «Seguir» se enciende. */
+  const repasoDesde = useRef(0);
   useEffect(() => {
     if (fase !== 'juego' || !partida) return;
     if (faseP === 'intro') efecto(rondaActual(partida).gran ? 'turbo' : 'pop');
-    if (faseP === 'repaso') efecto('silbato');
+    if (faseP === 'repaso') { efecto('silbato'); repasoDesde.current = performance.now(); }
   }, [faseP]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const terminado = partida?.fase === 'fin';
@@ -391,7 +418,13 @@ export function EfectoDomino({ onClose, clase }: { onClose: () => void; clase?: 
         if (p.fase === 'jugando' || p.fase === 'intro') { e.preventDefault(); setPausa(x => !x); }
         return;
       }
-      if (e.key === 'Enter' && !enBoton && p.fase === 'repaso') { e.preventDefault(); setSel([null, null]); despachar({ tipo: 'seguir' }); return; }
+      if (e.key === 'Enter' && !enBoton && p.fase === 'repaso') {
+        e.preventDefault();
+        if (performance.now() - repasoDesde.current < ESPERA_REPASO) return;
+        setSel([null, null]);
+        despachar({ tipo: 'seguir' });
+        return;
+      }
       if (pa || p.fase !== 'jugando') return;
       const k = e.key.toLowerCase();
       for (const i of (p.solo ? [0] : [0, 1]) as IndiceEquipo[]) {
@@ -489,15 +522,17 @@ export function EfectoDomino({ onClose, clase }: { onClose: () => void; clase?: 
 
   // Para el lector de pantalla: lo último que ha pasado a cada equipo (solo cambia con un evento)
   const ev0 = partida?.equipos[0].evento ?? null, ev1 = partida?.equipos[1].evento ?? null;
-  const generica = t('Busca el principio: lo que pasa antes que todo lo demás');
   const avisos = useMemo(() => ([0, 1] as const).map(i => {
     const ev = i === 0 ? ev0 : ev1;
     if (!ev || !partida) return '';
     const m = partida.equipos[i].mesa;
     const c = m.cadena;
+    // La pista genérica del primer hueco, la misma que enseña la mitad del equipo (DominoPanel)
+    const generica = t(c.pasos.some(x => x.fecha !== undefined) ? 'Busca lo más antiguo de todo' : 'Busca el principio: lo que pasa antes que todo lo demás');
     if (ev.tipo === 'coloca' && ev.uid !== undefined && ev.hueco !== undefined && ev.hueco >= 0) return t('{ficha}, en el hueco {k}', { ficha: textoFicha(c, ev.uid), k: ev.hueco + 1 });
     if (ev.tipo === 'quita' && ev.uid !== undefined) return t('{ficha}, a la bandeja', { ficha: textoFicha(c, ev.uid) });
     if (ev.tipo === 'empuja') return t('¡Empuja!');
+    if (ev.tipo === 'final') return t('Se acabó la arena: ¡empujón final!');
     if (ev.tipo === 'roto' && ev.hueco !== undefined) return t('La cadena se para en el hueco {k}. Pista: {pista}', { k: ev.hueco + 1, pista: textoPista(c, ev.hueco, null, generica) });
     if (ev.tipo === 'intrusa' && ev.uid !== undefined && m.pista) return t('{ficha} no es de esta cadena. {porque}', { ficha: textoFicha(c, ev.uid), porque: c.intrusas[m.pista.intrusa ?? 0]?.porque ?? '' });
     if (ev.tipo === 'completa') return ev.primero ? t('¡Cadena completa! ¡Primero!') : t('¡Cadena completa!');
@@ -539,9 +574,8 @@ export function EfectoDomino({ onClose, clase }: { onClose: () => void; clase?: 
         </div>
       )}
       {fase === 'juego' && partida.fase === 'repaso' && (
-        <div className="do-capa entre">
-          {vistaJuego === 'cara' && <EntreCadenas partida={partida} nombres={nombresAmbos} onSeguir={seguir} girado />}
-          <EntreCadenas key={partida.ronda} partida={partida} nombres={nombresAmbos} onSeguir={seguir} />
+        <div className={`do-capa entre${vistaJuego === 'cara' ? ' cara' : ''}`}>
+          <EntreCadenas key={partida.ronda} partida={partida} nombres={nombresAmbos} onSeguir={seguir} cara={vistaJuego === 'cara'} />
         </div>
       )}
       {pausa && partida.fase !== 'repaso' && (

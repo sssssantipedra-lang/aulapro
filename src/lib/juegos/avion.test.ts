@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  DESPEGA, HUYE, LIMITE_FIN, MAREO, PLANEA, RIZO, completa, disposicion, encaja, estrellasDe, fraseBuena, fraseEscrita,
+  DESPEGA, HUYE, LIMITE_FIN, MAREO, MAREOS, PLANEA, RIZO, TOPE_INTENTOS, mareoDe, completa, disposicion, encaja, estrellasDe, fraseBuena, fraseEscrita,
   frasesHechas, gotasDe, masCostaron, nuevaPartidaAvion, porQueFallo, posicionGlobo, reducirAvion, siguientes,
   dificilesDePartida, saltadasDePartida, type AccionAvion, type IndiceEquipo, type PartidaAvion,
 } from './avion';
@@ -219,7 +219,7 @@ describe('la partida', () => {
       const sig = siguientes(e.frase, e.pancarta.map(x => x.palabra));
       const mala = e.globos.find(g => g.estado === 'libre' && g.tipo !== 'punto' && !sig.includes(normal(g.palabra)))!;
       p = coger(p, 0, mala.id);
-      p = tick(p, MAREO + 20);
+      p = tick(p, mareoDe(n + 1) + 20);
     }
     expect(p.equipos[0].fase).toBe('planea');
     expect(p.equipos[0].resultados[0]).toMatchObject({ estrellas: 0, sinGasolina: true });
@@ -247,12 +247,102 @@ describe('la partida', () => {
     expect(p.equipos[0].estrellas).toBe(3 + 6);
     expect(p.limite).toBe(p.equipos[0].evento!.t + LIMITE_FIN);
     expect(p.estado).toBe('jugando');
-    // El azul acaba la frase que tenía en curso y ya no empieza otra
+    // El azul acaba la frase que tenía en curso y puede seguir con otras mientras dure el plazo
     p = fraseBien(p, 1);
     p = tick(p, RIZO + 50);
+    expect(p.estado).toBe('jugando');
+    expect(p.equipos[1].resultados).toHaveLength(1);
+    p = tick(p, LIMITE_FIN, 50);
     expect(p.estado).toBe('fin');
+    // Lo que tenía a medias al acabarse el plazo no cuenta
     expect(p.equipos[1].resultados).toHaveLength(1);
     expect(p.ganador).toEqual([0]);
+  });
+
+  it('el recorrido se acaba con las frases hechas: sin combustible o saltada no acerca el final', () => {
+    let p = vuela(partida({ semilla: 21, recorrido: 1 }));
+    p = hacer(p, { tipo: 'saltar', equipo: 0, ahora: p.ahora });
+    p = tick(p, 2100);
+    expect(p.equipos[0].fase).not.toBe('listo');
+    expect(p.limite).toBeNull();
+    p = tick(p, DESPEGA + 20);
+    // La siguiente, hecha, es la última y vale doble
+    expect(p.equipos[0].doble).toBe(true);
+    p = tick(fraseBien(p, 0), RIZO + 50);
+    expect(p.equipos[0].fase).toBe('listo');
+    expect(p.limite).not.toBeNull();
+  });
+
+  it('con el tope de intentos, deja de volar sin poner plazo al otro', () => {
+    let p = vuela(partida({ semilla: 21, recorrido: 1 }));
+    for (let n = 0; n < TOPE_INTENTOS; n++) {
+      p = hacer(p, { tipo: 'saltar', equipo: 0, ahora: p.ahora });
+      p = tick(p, 2100 + DESPEGA + 20);
+    }
+    expect(p.equipos[0].fase).toBe('listo');
+    expect(p.limite).toBeNull();
+    expect(p.estado).toBe('jugando');
+  });
+
+  it('el mareo crece con los fallos seguidos (1,2 s, 2 s y 2,5 s) y vuelve a 1,2 s tras un acierto', () => {
+    expect(MAREOS).toEqual([1200, 2000, 2500]);
+    expect([1, 2, 3, 4].map(mareoDe)).toEqual([1200, 2000, 2500, 2500]);
+    let p = vuela(partida({ semilla: 13, tramo: 'p56', foco: 'p56-comparar' }));
+    const malas = () => {
+      const e = p.equipos[0];
+      const sig = siguientes(e.frase, e.pancarta.map(x => x.palabra));
+      return e.globos.find(g => g.estado === 'libre' && g.tipo !== 'punto' && !sig.includes(normal(g.palabra)))!;
+    };
+    p = coger(p, 0, malas().id);
+    expect(p.equipos[0].avion.mareo - p.ahora).toBeGreaterThan(MAREO - 40);
+    expect(p.equipos[0].avion.mareo - p.ahora).toBeLessThanOrEqual(MAREO);
+    p = tick(p, MAREO + 20);
+    p = coger(p, 0, malas().id);
+    expect(p.equipos[0].seguidos).toBe(2);
+    expect(p.equipos[0].avion.mareo - p.ahora).toBeGreaterThan(2000 - 40);
+    p = tick(p, 2020);
+    // Un acierto: vuelve a empezar
+    const e = p.equipos[0];
+    const sig = siguientes(e.frase, []);
+    p = coger(p, 0, e.globos.find(g => g.estado === 'libre' && sig.includes(normal(g.palabra)))!.id);
+    expect(p.equipos[0].seguidos).toBe(0);
+  });
+
+  it('tocar globos al azar no gana a un equipo que piensa cada frase 15 s (y no acaba la partida antes)', () => {
+    // Revisión del 1-12-2026: con el final por frases intentadas y un mareo fijo, el azar ganaba la mitad de las
+    // partidas de «Números» de 1.º y 2.º
+    const jugar = (semilla: number, tramo: Tramo, foco: string) => {
+      let q = partida({ semilla, tramo, foco, recorrido: 6, viento: 'suave' });
+      let rnd = semilla * 9301 + 49297;
+      const azar = () => { rnd = (rnd * 9301 + 49297) % 233280; return rnd / 233280; };
+      let inicio = 0, kAnt = -1;
+      while (q.estado !== 'fin' && q.ahora < 600000) {
+        const a = q.equipos[0];
+        if (a.fase === 'vuela' && !a.avion.ruta && a.avion.mareo <= q.ahora) {
+          const libres = a.globos.filter(g => g.estado === 'libre');
+          if (libres.length) q = hacer(q, { tipo: 'perseguir', equipo: 0, globo: libres[Math.floor(azar() * libres.length)].id });
+        }
+        const b = q.equipos[1];
+        if (b.k !== kAnt) { kAnt = b.k; inicio = q.ahora; }
+        if (b.fase === 'vuela' && !b.avion.ruta && q.ahora - inicio >= 15000) {
+          const pal = b.pancarta.map(x => x.palabra);
+          const sig = siguientes(b.frase, pal);
+          const g = b.globos.find(x => x.estado === 'libre' && x.tipo !== 'dorada' && (sig.includes(normal(x.palabra)) || (x.tipo === 'punto' && completa(b.frase, pal))));
+          if (g) q = hacer(q, { tipo: 'perseguir', equipo: 1, globo: g.id });
+        }
+        q = hacer(q, { tipo: 'tick', ahora: q.ahora + 25 });
+      }
+      return q;
+    };
+    for (const [tramo, foco, maximo] of [['p12', 'p12-numeros', 3], ['p12', MEZCLA, 3], ['p34', MEZCLA, 0], ['p56', MEZCLA, 0]] as const) {
+      let gana = 0;
+      for (let s = 1; s <= 30; s++) {
+        const q = jugar(s, tramo, foco);
+        expect(q.estado).toBe('fin');
+        if (q.ganador?.length === 1 && q.ganador[0] === 0) gana++;
+      }
+      expect(gana, `${tramo} ${foco}`).toBeLessThanOrEqual(maximo);
+    }
   });
 
   it('el plazo de 30 s se acaba aunque el otro no haya terminado su frase', () => {

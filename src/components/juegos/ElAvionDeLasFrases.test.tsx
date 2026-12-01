@@ -42,7 +42,7 @@ function globos(i: 0 | 1) {
   const colgadas = [...p.querySelectorAll('.av-pancarta .av-ficha:not(.falta)')].map(x => x.textContent!.replace(/^[●➜■⌖◷]/, ''));
   const sig = siguientes(f, colgadas);
   const todos = [...p.querySelectorAll<HTMLButtonElement>('.av-globo:not(:disabled)')];
-  const palabra = (g: Element) => (g.getAttribute('aria-label') ?? '').replace('globo: ', '').toLowerCase();
+  const palabra = (g: Element) => (g.getAttribute('aria-label') ?? '').replace('Globo: ', '').toLowerCase();
   return { buena: todos.find(g => sig.includes(palabra(g)) && !g.classList.contains('punto'))!, mala: todos.find(g => !sig.includes(palabra(g)) && !g.classList.contains('punto'))! };
 }
 
@@ -85,8 +85,8 @@ describe('El avión de las frases', () => {
     hastaLaPartida();
     const r = globos(0), a = globos(1);
     expect(r.buena && a.buena).toBeTruthy();
-    const wr = r.buena.getAttribute('aria-label')!.replace('globo: ', '');
-    const wa = a.buena.getAttribute('aria-label')!.replace('globo: ', '');
+    const wr = r.buena.getAttribute('aria-label')!.replace('Globo: ', '');
+    const wa = a.buena.getAttribute('aria-label')!.replace('Globo: ', '');
     // Dos dedos a la vez, uno en cada cielo
     fireEvent.pointerDown(r.buena, { pointerId: 1, button: 0 });
     fireEvent.pointerDown(a.buena, { pointerId: 2, button: 0 });
@@ -122,22 +122,34 @@ describe('El avión de las frases', () => {
     expect(cambio(1)).toBe(true);
   });
 
-  it('«Saltar esta frase» pide dos toques; al final salen las saltadas para revisar el banco', { timeout: LARGA }, () => {
+  it('«Saltar una frase» es del docente, en la barra común; las saltadas no acaban el recorrido y salen al final', { timeout: 120_000 }, () => {
     hastaLaPartida('1.º y 2.º de Primaria');
-    for (let k = 0; k < 6; k++) {
-      for (const i of [0, 1] as const) {
-        const b = within(panelDe(i)).queryByRole('button', { name: 'Saltar esta frase' });
-        if (!b) continue;
-        pulsar(b, 5);
-        expect(panelDe(i).dataset.fase).toBe('vuela');
-        pulsar(within(panelDe(i)).getByRole('button', { name: 'Saltar esta frase' }), 5);
-      }
-      pasar(3200);
+    // Ya no está en el cielo de cada equipo
+    expect(within(panelDe(0)).queryByRole('button', { name: /Saltar/ })).toBeNull();
+    const saltar = (i: 0 | 1) => {
+      const menu = screen.getByRole('button', { name: 'Saltar una frase (docente)' });
+      pulsar(menu, 5);
+      const eq = screen.getByRole('button', { name: `Saltar la frase de ${i === 0 ? 'Equipo rojo' : 'Equipo azul'}` }) as HTMLButtonElement;
+      if (!eq.disabled) pulsar(eq, 5);
+      else pulsar(menu, 5);
+    };
+    saltar(0);
+    expect(panelDe(0).dataset.fase).toBe('planea');
+    expect(panelDe(1).dataset.fase).toBe('vuela');
+    pasar(3200);
+    // Una frase saltada no cuenta en el recorrido
+    expect(within(panelDe(0)).getByLabelText('Frase 1 de 6')).toBeTruthy();
+    // Con el tope de intentos (tres veces el recorrido), la partida acaba
+    for (let k = 0; k < 18; k++) {
+      for (const i of [0, 1] as const) if (panelDe(i)?.dataset.fase === 'vuela') saltar(i);
+      pasar(3000);
     }
     pasar(2000);
     expect(screen.getByText('¡Empate!')).toBeTruthy();
     expect(screen.getByText(/Frases saltadas \(revisar el banco\)/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Jugar otra vez' })).toBeTruthy();
+    // Al acabar, una sola barra (la del final)
+    expect(document.querySelectorAll('.cu-barra')).toHaveLength(1);
   });
 
   it('«Toda la clase»: un solo cielo grande, sin viento y contra el reloj', { timeout: LARGA }, () => {

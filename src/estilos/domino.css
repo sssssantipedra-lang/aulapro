@@ -58,6 +58,11 @@
 .do-ronda { color:#fff; white-space:nowrap; font-size:clamp(14px, 2.4vmin, 28px); font-weight:900; }
 .do-centro.gran .do-ronda { color:var(--do-oro); text-shadow:0 0 14px rgba(250,204,21,.6); }
 .do-juego[data-vista="cara"] .do-centro { justify-content:flex-start; padding-right:260px; }
+/* Hasta 1200 px de ancho, la barra no cabe a la derecha sin pisar el marcador azul: va detrás de él */
+@media (max-width: 1200px) {
+  .do-juego:not([data-vista="cara"]) .do-centro { justify-content:space-between; flex-wrap:wrap; row-gap:4px; padding:0 4px; }
+  .do-juego:not([data-vista="cara"]) .do-centro .cu-barra { position:static; transform:none; }
+}
 .do-juego.terminado .do-centro { visibility:hidden; }
 
 /* ── El panel de cada equipo ── */
@@ -81,8 +86,8 @@
 @keyframes do-hilo { to { stroke-dashoffset:-6; } }
 .do-barra-arena { width:clamp(40px, 8vmin, 90px); height:10px; border-radius:5px; background:#fde68a; overflow:hidden; }
 .do-barra-arena span { display:block; height:100%; background:#f59e0b; }
-.do-empuja { flex:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:6px clamp(12px, 2vmin, 26px); border-radius:999px; border:none;
-  background:#d6d3d1; color:#78716c; font-size:clamp(15px, 2.6vmin, 32px); font-weight:900; touch-action:none; }
+.do-empuja { flex:none; display:inline-flex; align-items:center; gap:6px; min-height:clamp(44px, 6vmin, 72px); padding:6px clamp(14px, 2.4vmin, 32px); border-radius:999px; border:none;
+  background:#d6d3d1; color:#57534e; font-size:clamp(16px, 2.8vmin, 34px); font-weight:900; touch-action:none; }
 .do-empuja.listo { background:linear-gradient(180deg, #fb923c, #ea580c); color:#fff; box-shadow:0 5px 0 #9a3412, 0 0 22px rgba(249,115,22,.7); }
 .do-empuja.listo:active, .do-empuja.pulsada { transform:translateY(3px); box-shadow:0 2px 0 #9a3412; }
 .do-pregunta { margin:0; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px 10px; padding:2px 6px; text-align:center; font-weight:900; line-height:1.15; color:#78350f; font-size:clamp(14px, 2.7vmin, 34px); }
@@ -132,7 +137,10 @@
 .do-dibujo.emoji { display:flex; align-items:center; justify-content:center; font-size:min(44cqh, 62cqw); line-height:1; }
 .do-dibujo .do-svg { width:100%; height:100%; }
 .do-ficha .do-dibujo:not(img) { height:50cqh; aspect-ratio:1; }
-.do-ficha.eso { background:linear-gradient(180deg, #475569, #334155); color:#f1f5f9; box-shadow:inset 0 0 0 2px #94a3b8, 0 4px 0 #0f172a; border-radius:8px; }
+.do-ficha.eso { background:linear-gradient(180deg, #475569, #334155); color:#f1f5f9; box-shadow:inset 0 0 0 2px #94a3b8, 0 4px 0 #0f172a; border-radius:8px; padding:12% 5% 7%; }
+/* En ESO la placa solo lleva texto: que ocupe todo el ancho de la ficha y se lea desde el fondo */
+/* Solo se parten con guion las palabras largas («antecessor»): «Primera Guerra» no sale «Gue-rra» */
+.do-ficha.eso.texto .do-texto { font-size:clamp(9px, min(15.5cqw, 13cqh), 34px); line-height:1.08; hyphenate-limit-chars:9 4 4; }
 .do-ficha.sel { outline:4px solid #facc15; outline-offset:2px; transform:translateY(-6%); z-index:2; }
 .do-ficha.en-mano { opacity:.35; }
 .do-ficha.fija { cursor:default; box-shadow:inset 0 0 0 3px rgba(255,255,255,.8), 0 0 0 3px #78350f; }
@@ -143,6 +151,11 @@
 .do-hueco.vuelta .do-ficha.caida { transform:rotate(-64deg); }
 .do-hueco.ultimo:not(.vuelta) .do-ficha.caida { transform:rotate(74deg); }
 .do-hueco.ultimo.vuelta .do-ficha.caida { transform:rotate(-74deg); }
+/* En dos filas las fichas son anchas y van más juntas: caen apoyadas en la siguiente, sin salirse de la mesa */
+.do-mesa[data-filas="2"] .do-ficha.caida { transform:translateY(10%) rotate(28deg) scale(.82); }
+.do-mesa[data-filas="2"] .do-hueco.vuelta .do-ficha.caida { transform:translateY(10%) rotate(-28deg) scale(.82); }
+.do-mesa[data-filas="2"] .do-hueco.ultimo:not(.vuelta) .do-ficha.caida { transform:translateY(10%) rotate(34deg) scale(.82); }
+.do-mesa[data-filas="2"] .do-hueco.ultimo.vuelta .do-ficha.caida { transform:translateY(10%) rotate(-34deg) scale(.82); }
 .do-ficha.cae { filter:brightness(1.12); }
 .do-ficha.oro { background:linear-gradient(160deg, #fef08a, #f59e0b); box-shadow:inset 0 0 0 4px #fff7, 0 0 22px rgba(250,204,21,.9), 0 4px 0 #a16207; }
 .do-ficha.eso.oro { background:linear-gradient(180deg, #a16207, #854d0e); color:#fef9c3; box-shadow:inset 0 0 0 2px var(--do-oro), 0 0 18px rgba(250,204,21,.7); }
@@ -172,6 +185,20 @@
 .do-pj.vuelta { justify-self:end; translate:58% 0; }
 .do-pj.en-meta { justify-self:center; translate:-30% 0; }
 .do-pj.empuja { animation:do-salto .35s ease-out; }
+.do-pj.puede { pointer-events:auto; cursor:pointer; }
+/* El giro de la mesa en dos filas: una flecha curva a la derecha, del final de la primera al principio de la segunda */
+.do-giro { position:relative; z-index:1; justify-self:end; align-self:stretch; width:clamp(14px, 2.4vmin, 30px); translate:85% 0; pointer-events:none; }
+.do-giro svg { width:100%; height:100%; overflow:visible; }
+.do-giro path { fill:none; stroke:rgba(120,53,15,.55); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.jg-eso .do-giro path { stroke:rgba(250,204,21,.6); }
+/* El número de cada ficha puesta en la mesa: el orden se lee también con la mesa llena y en dos filas */
+.do-num { position:absolute; top:3px; left:4px; min-width:1.4em; padding:0 3px; border-radius:999px; background:rgba(28,25,23,.72); color:#fff; text-align:center; font-weight:900; line-height:1.35; font-size:clamp(9px, 13cqw, 17px); }
+.jg-eso .do-num { background:rgba(250,204,21,.85); color:#422006; }
+.do-ficha.caida .do-num { display:none; }
+/* El desempate: la mesa de quien acaba, boca abajo hasta que acabe el otro */
+.do-ficha.boca-abajo { background:repeating-linear-gradient(45deg, #92400e 0 8px, #b45309 8px 16px); box-shadow:inset 0 0 0 3px rgba(255,255,255,.35), 0 4px 0 #78350f; }
+.jg-eso .do-ficha.boca-abajo { background:repeating-linear-gradient(45deg, #1e293b 0 8px, #334155 8px 16px); }
+.do-espera-otro { margin:auto; padding:8px 14px; border-radius:14px; background:#16a34a; color:#fff; font-weight:900; text-align:center; font-size:clamp(14px, 2.4vmin, 28px); }
 @keyframes do-salto { 40% { transform:translateY(-22%) rotate(8deg); } }
 
 /* Los sellos y el aviso del tope */
@@ -179,11 +206,14 @@
 .do-sello-pos.primero { top:36%; }
 .do-tope { padding:2px 12px; border-radius:999px; background:#dc2626; color:#fff; font-weight:900; font-size:.8em; box-shadow:0 3px 8px rgba(0,0,0,.25); animation:do-late .8s ease-in-out infinite alternate; }
 
+/* Entre la mesa y la bandeja: «¡Empuja!» (abajo, al alcance de un niño en una pantalla digital) y la franja */
+.do-medio { grid-row:2; display:flex; align-items:center; gap:clamp(6px, 1vmin, 12px); min-width:0; }
+.do-medio .do-franja { flex:1; min-width:0; }
 /* La franja: la frase de unión, la pista o el aviso (con la mesa en una fila, arriba, en el hueco de encima de las fichas) */
-.do-escena.una-fila .do-franja { grid-row:1; align-self:start; position:absolute; z-index:4; top:clamp(6px, 1.4vmin, 18px); left:8px; right:8px; pointer-events:none; }
+.do-escena.una-fila .do-franja { align-self:start; position:absolute; z-index:4; top:clamp(6px, 1.4vmin, 18px); left:8px; right:8px; pointer-events:none; }
 .do-escena.una-fila .do-franja .do-voz { pointer-events:auto; }
 .do-escena.una-fila .do-franja > span { font-size:clamp(14px, 2.6vmin, 32px); }
-.do-franja { grid-row:2; min-height:clamp(30px, 5.2vmin, 64px); display:flex; align-items:center; justify-content:center; gap:6px; padding:0 4px; }
+.do-franja { min-height:clamp(30px, 5.2vmin, 64px); display:flex; align-items:center; justify-content:center; gap:6px; padding:0 4px; }
 .do-franja > span { max-width:100%; padding:4px clamp(10px, 1.6vmin, 18px); border-radius:14px; text-align:center; font-weight:800; line-height:1.2; font-size:clamp(13px, 2.3vmin, 28px); animation:do-aparece .3s ease-out both; }
 @keyframes do-aparece { from { opacity:0; transform:translateY(6px); } }
 .do-franja.union > span { background:#fff; color:#78350f; box-shadow:0 2px 8px rgba(0,0,0,.15); }
@@ -275,9 +305,20 @@
 .do-leida span { display:block; color:#57534e; font-weight:600; font-size:.92em; }
 .do-entre > .cu-jugar { position:sticky; bottom:0; z-index:2; flex:none; }
 .do-entre-cambia { margin:0; padding:4px 14px; border-radius:999px; background:#fde047; color:#422006; font-size:clamp(16px, 3vmin, 36px); font-weight:900; }
-.do-entre-espejo { rotate:180deg; display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 22px; border-radius:20px; background:#fff; color:#9a3412; border:4px solid #b45309; text-align:center; }
-.do-entre-espejo .do-entre-t { font-size:clamp(18px, 4vmin, 40px); }
-.jg-eso .do-entre, .jg-eso .do-entre-espejo { background:#0f172a; color:#e2e8f0; border-color:var(--do-oro); }
+/* Cara a cara: una tarjeta por equipo, girada hacia él, con su cadena; «Seguir» en medio */
+.do-capa.entre.cara { padding:6px; }
+.do-entre-cara { width:100%; height:100%; min-height:0; display:grid; grid-template-rows:minmax(0, 1fr) auto minmax(0, 1fr); gap:6px; }
+.do-entre-mitad { width:100%; min-height:0; max-height:100%; padding:8px 10px; gap:6px; border-width:3px; border-radius:18px; }
+.do-entre-mitad.girada { rotate:180deg; }
+.do-entre-mitad.e1 { grid-row:1; }
+.do-entre-medio { grid-row:2; }
+.do-entre-mitad.e0 { grid-row:3; }
+.do-entre-mitad .do-entre-t { font-size:clamp(16px, 3.4vmin, 30px); }
+.do-entre-mitad .do-entre-eq { width:100%; padding:6px 8px; }
+.do-entre-medio { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; }
+.do-entre-medio .do-entre-cambia { font-size:clamp(14px, 2.6vmin, 26px); }
+.do-entre-medio .cu-jugar { min-height:48px; }
+.jg-eso .do-entre { background:#0f172a; color:#e2e8f0; border-color:var(--do-oro); }
 .jg-eso .do-entre-t, .jg-eso .do-leida-p { color:var(--do-oro); }
 .jg-eso .do-entre-eq { background:#1e293b; }
 .jg-eso .do-leida span, .jg-eso .do-entre-nota { color:#cbd5e1; }
@@ -321,7 +362,7 @@
   .do-equipo { font-size:13px; }
   .do-empuja { padding:4px 12px; font-size:16px; }
   .do-pregunta { font-size:14px; }
-  .do-franja { grid-row:2; min-height:28px; }
+  .do-franja { min-height:28px; }
   .do-franja > span { font-size:12px; padding:3px 8px; }
   .do-entre-cols { grid-template-columns:minmax(0, 1fr); }
 }

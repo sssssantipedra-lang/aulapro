@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { Home, Maximize2, Minimize2, Pause, Pencil, Play, RotateCcw, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react';
+import { Home, Maximize2, Minimize2, Pause, Pencil, Play, RotateCcw, SkipForward, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react';
 import '../../estilos/avion.css';
 import { useI18n } from '../../i18n';
 import { guardarAjustesJuego, leerAjustesJuego, type AjustesJuego as Ajustes } from '../../lib/juegos/ajustes';
@@ -43,7 +43,7 @@ import { ElegirPersonajes } from './ElegirPersonajes';
 import { ESPERA_FIN, FinDePartida } from './FinDePartida';
 import { Personaje } from './Personaje';
 import type { ItemRepaso } from './Repaso';
-import { useConfeti, useEleccionPersonajes, useHueco, useJuegoAbierto, usePantallaCompleta, useSegundoToque, useVista } from './usoJuego';
+import { ESPERA_CONFIRMAR, useConfeti, useEleccionPersonajes, useHueco, useJuegoAbierto, usePantallaCompleta, useSegundoToque, useVista } from './usoJuego';
 
 type Fase = 'inicio' | 'personajes' | 'ajustes' | 'cuenta' | 'juego';
 
@@ -210,6 +210,17 @@ export function ElAvionDeLasFrases({ onClose, clase }: { onClose: () => void; cl
   const ahoraRef = useRef(0);
   useLayoutEffect(() => { ahoraRef.current = partida?.ahora ?? 0; });
   const onSaltar = useCallback((i: IndiceEquipo) => despachar({ tipo: 'saltar', equipo: i, ahora: ahoraRef.current }), []);
+  /*
+   * «Saltar esta frase» es del docente (por si el banco castiga una frase correcta): va en la barra común, no en el
+   * cielo de cada equipo, donde el alumnado lo pulsaba para probar. Con dos equipos abre «¿De qué equipo?»; con toda la
+   * clase, pide un segundo toque. Una frase saltada no acerca el final del recorrido.
+   */
+  const [saltar, setSaltar] = useState(false);
+  useEffect(() => {
+    if (!saltar) return;
+    const id = window.setTimeout(() => setSaltar(false), ESPERA_CONFIRMAR * 2);
+    return () => window.clearTimeout(id);
+  }, [saltar]);
 
   /* ── Teclado: rojo A, D y W; azul ←, → y ↑ (en la mitad girada, ← y → siguen a lo que se ve); Espacio, pausa ── */
   const estado = useRef({ partida, fase, pausa, editando, vista });
@@ -267,6 +278,31 @@ export function ElAvionDeLasFrases({ onClose, clase }: { onClose: () => void; cl
           {pausa ? <Play size={22} /> : <Pause size={22} />}
         </Boton>
       )}
+      {fase === 'juego' && partida && partida.estado === 'jugando' && !pausa && (
+        <span className="av-saltar-caja">
+          <Boton
+            alSoltar className={`cu-ico${saltar ? ' armada' : ''}`} aria-expanded={solo ? undefined : saltar}
+            aria-label={t(solo && saltar ? 'Toca otra vez para saltar la frase' : 'Saltar una frase (docente)')} title={t('Saltar una frase (docente)')}
+            onPulsar={teclado => {
+              if (solo && (saltar || teclado)) { setSaltar(false); onSaltar(0); } else setSaltar(x => !x);
+            }}
+          ><SkipForward size={22} /></Boton>
+          {saltar && !solo && (
+            <span className="av-saltar-menu" role="group" aria-label={t('Saltar una frase (docente)')}>
+              <span className="av-saltar-t">{t('¿De qué equipo?')}</span>
+              {([0, 1] as const).map(i => {
+                const puede = partida.equipos[i].fase === 'vuela' || partida.equipos[i].fase === 'despega';
+                return (
+                  <Boton key={i} alSoltar className={`av-saltar-eq e${i}`} disabled={!puede} onPulsar={() => { setSaltar(false); onSaltar(i); }}>
+                    <MarcaEquipo equipo={i} />{t('Saltar la frase de {nombre}', { nombre: nombreDe(i) })}
+                  </Boton>
+                );
+              })}
+            </span>
+          )}
+          {saltar && solo && <span className="cu-confirmar" role="status">{t('Toca otra vez para saltar la frase')}</span>}
+        </span>
+      )}
       <Boton alSoltar className="cu-ico" aria-label={t(silencio ? 'Poner el sonido' : 'Quitar el sonido')} title={t(silencio ? 'Poner el sonido' : 'Quitar el sonido')} aria-pressed={!silencio} onPulsar={alternarSilencio}>
         {silencio ? <VolumeX size={22} /> : <Volume2 size={22} />}
       </Boton>
@@ -286,7 +322,8 @@ export function ElAvionDeLasFrases({ onClose, clase }: { onClose: () => void; cl
   );
 
   const queda = partida ? quedaDe(partida) : null;
-  const centro = partida && (
+  // Al acabar, el marcador y la barra se van: el final lleva los suyos (dos barras se tapaban)
+  const centro = partida && terminado ? <div className="av-centro vacio" /> : partida && (
     <div className="av-centro">
       <span className="av-marcador e0" aria-label={t('{nombre}: {n} estrellas', { nombre: solo ? t('Toda la clase') : nombreDe(0), n: partida.equipos[0].estrellas })}>
         {!solo && <MarcaEquipo equipo={0} />}<b aria-hidden="true">★</b>{partida.equipos[0].estrellas}
@@ -315,7 +352,10 @@ export function ElAvionDeLasFrases({ onClose, clase }: { onClose: () => void; cl
     switch (ev.tipo) {
       case 'nueva': return t('Frase nueva: {n} globos', { n: e.globos.filter(g => g.estado === 'libre').length });
       case 'pop': case 'dorada': return t('Pancarta: {p}', { p: pancarta });
-      case 'completa': return t('Pancarta: {p}. ¡Falta el punto!', { p: pancarta });
+      case 'completa': {
+        const m = e.frase.billete.marca;
+        return t(m === '?' ? 'Pancarta: {p}. ¡Falta el signo de interrogación!' : m === '' ? 'Pancarta: {p}. ¡Falta la estrella!' : 'Pancarta: {p}. ¡Falta el punto!', { p: pancarta });
+      }
       case 'revienta': {
         const pq = e.porque;
         return t('{w} no va aquí: {regla}', { w: ev.palabra ?? '', regla: pq ? textoRegla(pq.regla, idioma, { w: pq.palabra, bien: pq.bien, ej: pq.ej }) : '' });
@@ -352,7 +392,7 @@ export function ElAvionDeLasFrases({ onClose, clase }: { onClose: () => void; cl
     <PanelAvion
       i={i} partida={partida} girado={girado} nombre={solo ? t('Toda la clase') : nombreDe(i)} personaje={personajes[i]}
       forma={solo ? 'ancho' : forma} reducirMov={reducirMov} colores={colores} oculto={enCuenta} pausa={pausa} solo={solo} idioma={idioma}
-      onCielo={onCielo} onApuntar={onApuntar} onPerseguir={onPerseguir} onSaltar={onSaltar} efecto={efecto} decir={decir} oir={voz.disponible ? voz.decir : null}
+      onCielo={onCielo} onApuntar={onApuntar} onPerseguir={onPerseguir} efecto={efecto} decir={decir} oir={voz.disponible ? voz.decir : null}
     />
   );
 

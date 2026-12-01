@@ -1,14 +1,15 @@
 /**
  * «Efecto dominó», 5.º y 6.º de Primaria (Ciencias de la Naturaleza y Ciencias Sociales, RD 157/2022, tercer ciclo):
  * 5 fichas (la «Gran cadena», 6) y una intrusa. Los recorridos del cuerpo (digestión, vista, respiración, oído y la
- * circulación), las plantas, la técnica, el método científico con dos experimentos, la historia de la Península y cómo
- * funciona la democracia. Castellano y valenciano de la AVL.
+ * circulación), las plantas, la técnica, el método científico con dos experimentos, la historia de la Península, la
+ * Edad Moderna y los inventos, cómo funciona la democracia y los tres sectores (del campo a la tienda). Castellano y
+ * valenciano de la AVL.
  */
 import { cadenasDe, type TextoDoble } from './cadenasTipos';
 
 /** Lo mismo en los dos experimentos del método científico: lo que se aprende es el método. */
 const METODO_UNIONES: readonly TextoDoble[] = [
-  ['Lo que observamos nos hace hacernos una pregunta', 'El que observem ens fa fer-nos una pregunta'],
+  ['Lo que observamos nos lleva a hacernos una pregunta', 'El que observem ens porta a fer-nos una pregunta'],
   ['Respondemos con una hipótesis que habrá que comprobar', 'Responem amb una hipòtesi que caldrà comprovar'],
   ['Para comprobarla, diseñamos un experimento', 'Per a comprovar-la, dissenyem un experiment'],
   ['El resultado del experimento nos da la conclusión', 'El resultat de l’experiment ens dona la conclusió'],
@@ -70,7 +71,7 @@ export const CADENAS_P56 = cadenasDe('p56', [
     uniones: [
       ['El aire entra por la nariz y pasa a la faringe', 'L’aire entra pel nas i passa a la faringe'],
       ['De la faringe, el aire pasa a la laringe', 'De la faringe, l’aire passa a la laringe'],
-      ['De la laringe, donde está la voz, baja a la tráquea', 'De la laringe, on hi ha la veu, baixa a la tràquea'],
+      ['De la laringe, donde se produce la voz, baja a la tráquea', 'De la laringe, on es produïx la veu, baixa a la tràquea'],
       ['La tráquea se divide en dos bronquios', 'La tràquea es dividix en dos bronquis'],
       ['Los bronquios se ramifican dentro de los pulmones', 'Els bronquis es ramifiquen dins dels pulmons'],
     ],
@@ -104,9 +105,9 @@ export const CADENAS_P56 = cadenasDe('p56', [
     intrusas: [[['Retina', 'Retina'], ['La retina está en el ojo: recibe la luz, no el sonido', 'La retina és a l’ull: rep la llum, no el so']]],
   },
 
-  /* ── Naturaleza: la circulación (6, el primero fijo; «Gran cadena») ── */
+  /* ── Naturaleza: la circulación (5): cada circuito del ventrículo que lo empieza a la aurícula donde acaba ── */
   {
-    id: 'p56-circ-general', familia: 'p56-circulacion', tema: 'natural', dificultad: 3, ciclo: true,
+    id: 'p56-circ-general', familia: 'p56-circulacion', tema: 'natural', dificultad: 3,
     pregunta: ['La circulación general: ¿por dónde va la sangre?', 'La circulació general: per on va la sang?'],
     pasos: [
       ['Ventrículo izquierdo', 'Ventricle esquerre', 'cue-corazon'],
@@ -114,26 +115,24 @@ export const CADENAS_P56 = cadenasDe('p56', [
       ['Órganos del cuerpo', 'Òrgans del cos'],
       ['Venas cavas', 'Venes caves'],
       ['Aurícula derecha', 'Aurícula dreta'],
-      ['Ventrículo derecho', 'Ventricle dret'],
     ],
     uniones: [
       ['El ventrículo izquierdo impulsa la sangre a la arteria aorta', 'El ventricle esquerre impulsa la sang a l’artèria aorta'],
       ['La aorta se ramifica y lleva oxígeno a todos los órganos', 'L’aorta es ramifica i porta oxigen a tots els òrgans'],
-      ['La sangre sin oxígeno vuelve por las venas cavas', 'La sang sense oxigen torna per les venes caves'],
+      ['La sangre con poco oxígeno vuelve por las venas cavas', 'La sang amb poc oxigen torna per les venes caves'],
       ['Las venas cavas llegan a la aurícula derecha', 'Les venes caves arriben a l’aurícula dreta'],
-      ['La aurícula derecha pasa la sangre al ventrículo derecho', 'L’aurícula dreta passa la sang al ventricle dret'],
     ],
     pistas: [
       ['La sangre sale del corazón por la arteria más grande', 'La sang ix del cor per l’artèria més gran'],
       ['La arteria reparte la sangre por todo el cuerpo', 'L’artèria repartix la sang per tot el cos'],
-      ['Ya sin oxígeno, la sangre vuelve por venas grandes', 'Ja sense oxigen, la sang torna per venes grans'],
+      ['Con poco oxígeno, la sangre vuelve por venas grandes', 'Amb poc oxigen, la sang torna per venes grans'],
       ['Las venas llevan la sangre a una cavidad de arriba del corazón', 'Les venes porten la sang a una cavitat de dalt del cor'],
-      ['De la aurícula, la sangre baja a la cavidad de debajo', 'De l’aurícula, la sang baixa a la cavitat de davall'],
     ],
+    inicio: ['Empieza en la cavidad del corazón que envía la sangre a todo el cuerpo', 'Comença en la cavitat del cor que envia la sang a tot el cos'],
     intrusas: [[['Tráquea', 'Tràquea'], ['Por la tráquea pasa aire, no sangre', 'Per la tràquea passa aire, no sang']]],
   },
   {
-    id: 'p56-circ-pulmonar', familia: 'p56-circulacion', tema: 'natural', dificultad: 3, ciclo: true,
+    id: 'p56-circ-pulmonar', familia: 'p56-circulacion', tema: 'natural', dificultad: 3,
     pregunta: ['La circulación pulmonar: ¿por dónde va la sangre?', 'La circulació pulmonar: per on va la sang?'],
     pasos: [
       ['Ventrículo derecho', 'Ventricle dret', 'cue-corazon'],
@@ -141,22 +140,20 @@ export const CADENAS_P56 = cadenasDe('p56', [
       ['Pulmones', 'Pulmons', 'cue-pulmones'],
       ['Venas pulmonares', 'Venes pulmonars'],
       ['Aurícula izquierda', 'Aurícula esquerra'],
-      ['Ventrículo izquierdo', 'Ventricle esquerre'],
     ],
     uniones: [
       ['El ventrículo derecho impulsa la sangre a las arterias pulmonares', 'El ventricle dret impulsa la sang a les artèries pulmonars'],
       ['Las arterias pulmonares llevan la sangre a los pulmones', 'Les artèries pulmonars porten la sang als pulmons'],
       ['En los pulmones la sangre deja dióxido de carbono y toma oxígeno', 'Als pulmons la sang deixa diòxid de carboni i agafa oxigen'],
       ['Las venas pulmonares llevan la sangre a la aurícula izquierda', 'Les venes pulmonars porten la sang a l’aurícula esquerra'],
-      ['La aurícula izquierda pasa la sangre al ventrículo izquierdo', 'L’aurícula esquerra passa la sang al ventricle esquerre'],
     ],
     pistas: [
       ['La sangre sale del corazón por unas arterias hacia el pecho', 'La sang ix del cor per unes artèries cap al pit'],
       ['Las arterias llegan a los órganos donde respiramos', 'Les artèries arriben als òrgans on respirem'],
       ['Con oxígeno, la sangre vuelve por unas venas', 'Amb oxigen, la sang torna per unes venes'],
       ['Las venas entran en una cavidad de arriba del corazón', 'Les venes entren en una cavitat de dalt del cor'],
-      ['De la aurícula, la sangre baja a la cavidad de debajo', 'De l’aurícula, la sang baixa a la cavitat de davall'],
     ],
+    inicio: ['Empieza en la cavidad del corazón que envía la sangre a los pulmones', 'Comença en la cavitat del cor que envia la sang als pulmons'],
     intrusas: [[['Esófago', 'Esòfag'], ['Por el esófago pasa el alimento, no la sangre', 'Per l’esòfag passa l’aliment, no la sang']]],
   },
 
@@ -200,7 +197,7 @@ export const CADENAS_P56 = cadenasDe('p56', [
       ['Lo absorbido sube por dentro de la planta', 'El que s’absorbix puja per dins de la planta'],
       ['Arriba, la luz ayuda a fabricar alimento', 'Dalt, la llum ajuda a fabricar aliment'],
       ['El alimento fabricado forma una savia nueva', 'L’aliment fabricat forma una saba nova'],
-      ['Esa savia lleva el alimento a todas partes', 'Eixa saba porta l’aliment a totes parts'],
+      ['Esa savia lleva el alimento por toda la planta', 'Eixa saba porta l’aliment per tota la planta'],
     ],
     intrusas: [[['Polinización', 'Pol·linització'], ['La polinización sirve para reproducirse, no para alimentarse', 'La pol·linització servix per a reproduir-se, no per a alimentar-se']]],
   },
@@ -218,7 +215,7 @@ export const CADENAS_P56 = cadenasDe('p56', [
     ],
     uniones: [
       ['El agua del embalse llega a la planta y reposa en balsas', 'L’aigua de l’embassament arriba a la planta i reposa en basses'],
-      ['Cuando la tierra se posa en el fondo, el agua pasa por filtros', 'Quan la terra es posa al fons, l’aigua passa per filtres'],
+      ['Cuando la tierra se ha depositado en el fondo, el agua pasa por filtros', 'Quan la terra s’ha dipositat al fons, l’aigua passa per filtres'],
       ['Ya limpia, se le añade cloro para matar los microbios', 'Ja neta, s’hi afig clor per a matar els microbis'],
       ['Por las tuberías, el agua potable llega a cada grifo', 'Per les canonades, l’aigua potable arriba a cada aixeta'],
     ],
@@ -293,7 +290,7 @@ export const CADENAS_P56 = cadenasDe('p56', [
     pregunta: ['¿En qué orden pasó en la historia de España?', 'En quin orde va passar en la història d’Espanya?'],
     pasos: [
       ['Hispania romana', 'Hispània romana', 'his-romano', -218],
-      ['Reino visigodo', 'Regne visigot', 'his-corona'],
+      ['Reino visigodo', 'Regne visigot', 'his-corona', 507],
       ['Al-Ándalus', 'Al-Andalus', 'his-anfora', 711],
       ['Reyes Católicos', 'Reis Catòlics', 'his-carabela', 1492],
       ['Constitución', 'Constitució', 'his-pergamino', 1978],
@@ -316,10 +313,10 @@ export const CADENAS_P56 = cadenasDe('p56', [
     id: 'p56-peninsula', familia: 'p56-historia', tema: 'social', dificultad: 2,
     pregunta: ['¿En qué orden pasó en la Península, de la Prehistoria a Roma?', 'En quin orde va passar a la Península, de la Prehistòria a Roma?'],
     pasos: [
-      ['Pinturas de Altamira', 'Pintures d’Altamira', 'nat-cueva'],
-      ['Primeros agricultores', 'Primers agricultors', 'pro-agricultor'],
-      ['Herramientas de metal', 'Ferramentes de metall'],
-      ['Íberos y celtas', 'Ibers i celtes', 'his-anfora'],
+      ['Pinturas de Altamira', 'Pintures d’Altamira', 'nat-cueva', -15000],
+      ['Primeros agricultores', 'Primers agricultors', 'pro-agricultor', -5500],
+      ['Herramientas de metal', 'Ferramentes de metall', undefined, -3000],
+      ['Íberos y celtas', 'Ibers i celtes', 'his-anfora', -600],
       ['Llegada de los romanos', 'Arribada dels romans', 'his-romano', -218],
     ],
     uniones: [
@@ -386,5 +383,115 @@ export const CADENAS_P56 = cadenasDe('p56', [
       ['Los diputados eligen quién gobierna', 'Els diputats elegixen qui governa'],
     ],
     intrusas: [[['El Rey elige a los diputados', 'El Rei elegix els diputats'], ['Los diputados los elige la ciudadanía con su voto', 'Els diputats els elegix la ciutadania amb el seu vot']]],
+  },
+
+  /* ── Historia y sociedad: la Edad Moderna y los inventos (5) ── */
+  {
+    id: 'p56-moderna', familia: 'p56-tiempos', tema: 'social', dificultad: 2,
+    pregunta: ['La Edad Moderna en España: ¿en qué orden pasó?', 'L’Edat Moderna a Espanya: en quin orde va passar?'],
+    pasos: [
+      ['Llegada a América', 'Arribada a Amèrica', 'his-carabela', 1492],
+      ['Primera vuelta al mundo', 'Primera volta al món', '🌍', 1522],
+      ['Batalla de Lepanto', 'Batalla de Lepant', '⚓', 1571],
+      ['Expulsión de los moriscos', 'Expulsió dels moriscos', undefined, 1609],
+      ['Decretos de Nueva Planta', 'Decrets de Nova Planta', 'his-pergamino', 1707],
+    ],
+    uniones: [
+      ['Tras llegar a América, una expedición da la vuelta al mundo en 1522', 'Després d’arribar a Amèrica, una expedició fa la volta al món el 1522'],
+      ['Con su imperio, la Monarquía Hispánica lucha por el Mediterráneo en 1571', 'Amb el seu imperi, la Monarquia Hispànica lluita pel Mediterrani el 1571'],
+      ['En 1609 se expulsa a los moriscos, descendientes de los musulmanes', 'El 1609 s’expulsa els moriscos, descendents dels musulmans'],
+      ['Tras una guerra por el trono, en 1707 se suprimen los fueros valencianos', 'Després d’una guerra pel tron, el 1707 se suprimixen els furs valencians'],
+    ],
+    pistas: [
+      ['Unos barcos rodean la Tierra por primera vez', 'Uns vaixells rodegen la Terra per primera vegada'],
+      ['Una gran batalla en el mar contra el Imperio otomano', 'Una gran batalla en la mar contra l’Imperi otomà'],
+      ['Obligan a marcharse a los descendientes de los musulmanes', 'Obliguen a anar-se’n els descendents dels musulmans'],
+      ['Una nueva dinastía cambia las leyes de los reinos', 'Una nova dinastia canvia les lleis dels regnes'],
+    ],
+    inicio: ['Empieza cuando unos barcos cruzan el océano Atlántico', 'Comença quan uns vaixells creuen l’oceà Atlàntic'],
+    intrusas: [[['Llegada de los romanos', 'Arribada dels romans'], ['Los romanos llegaron en el 218 a. C., mucho antes', 'Els romans van arribar el 218 aC, molt abans']]],
+  },
+  {
+    id: 'p56-inventos', familia: 'p56-tiempos', tema: 'social', dificultad: 2,
+    pregunta: ['Inventos que cambiaron la vida: ¿en qué orden llegaron?', 'Invents que van canviar la vida: en quin orde van arribar?'],
+    pasos: [
+      ['Imprenta', 'Impremta', 'his-imprenta', 1450],
+      ['Máquina de vapor', 'Màquina de vapor', 'his-locomotora', 1769],
+      ['Bombilla', 'Bombeta', 'hog-lampara', 1879],
+      ['Avión', 'Avió', 'tra-avion', 1903],
+      ['Internet', 'Internet', 'tec-ordenador', 1990],
+    ],
+    uniones: [
+      ['Después de la imprenta, la máquina de vapor mueve fábricas y trenes', 'Després de la impremta, la màquina de vapor mou fàbriques i trens'],
+      ['Con la electricidad llega la bombilla, que alumbra las casas', 'Amb l’electricitat arriba la bombeta, que il·lumina les cases'],
+      ['A principios del siglo XX vuela el primer avión con motor', 'A principis del segle XX vola el primer avió amb motor'],
+      ['A finales del siglo XX, internet une ordenadores de todo el mundo', 'A finals del segle XX, internet unix ordinadors de tot el món'],
+    ],
+    pistas: [
+      ['Una máquina que funciona con carbón y agua caliente', 'Una màquina que funciona amb carbó i aigua calenta'],
+      ['La electricidad da luz por la noche en las casas', 'L’electricitat dona llum de nit a les cases'],
+      ['Por fin las personas pueden viajar por el aire con motor', 'Per fi les persones poden viatjar per l’aire amb motor'],
+      ['Los ordenadores se conectan entre sí en todo el mundo', 'Els ordinadors es connecten entre ells en tot el món'],
+    ],
+    inicio: ['Empieza por una máquina que copia libros', 'Comença per una màquina que copia llibres'],
+    intrusas: [[['La Luna', 'La Lluna'], ['La Luna no es un invento: es el satélite de la Tierra', 'La Lluna no és un invent: és el satèl·lit de la Terra']]],
+  },
+
+  /* ── Historia y sociedad: del campo a la tienda, por los tres sectores (6, «Gran cadena») ── */
+  {
+    id: 'p56-camiseta', familia: 'p56-sectores', tema: 'social', dificultad: 2,
+    pregunta: ['¿Cómo llega una camiseta de algodón a la tienda?', 'Com arriba una samarreta de cotó a la botiga?'],
+    pasos: [
+      ['Se cultiva el algodón', 'Es conrea el cotó', '🌱'],
+      ['Se hila el algodón', 'Es fila el cotó', '🧵'],
+      ['Se teje la tela', 'Es teixix la tela', '🧶'],
+      ['Se cose la camiseta', 'Es cus la samarreta', '👕'],
+      ['Un camión la transporta', 'Un camió la transporta', 'tra-camion'],
+      ['Se vende en la tienda', 'Es ven a la botiga', 'lug-tienda'],
+    ],
+    uniones: [
+      ['El algodón recogido va a la fábrica: del sector primario al secundario', 'El cotó collit va a la fàbrica: del sector primari al secundari'],
+      ['Con los hilos, las máquinas tejen la tela', 'Amb els fils, les màquines teixixen la tela'],
+      ['Se corta la tela y se cose la camiseta', 'Es talla la tela i es cus la samarreta'],
+      ['Las camisetas salen de la fábrica en camiones', 'Les samarretes ixen de la fàbrica en camions'],
+      ['Llegan a la tienda, donde se venden: es el sector terciario', 'Arriben a la botiga, on es venen: és el sector terciari'],
+    ],
+    pistas: [
+      ['En la fábrica, las fibras se retuercen hasta hacerlas largas', 'A la fàbrica, les fibres es retorcen fins a fer-les llargues'],
+      ['Los hilos se cruzan una y otra vez', 'Els fils es creuen una vegada i una altra'],
+      ['La tela se corta con forma de prenda', 'La tela es talla amb forma de peça de roba'],
+      ['Hay que llevar la ropa de la fábrica a las ciudades', 'Cal portar la roba de la fàbrica a les ciutats'],
+      ['Al final, alguien la compra', 'Al final, algú la compra'],
+    ],
+    inicio: ['Empieza en el campo, con una planta', 'Comença al camp, amb una planta'],
+    intrusas: [[['Se ordeña la vaca', 'Es muny la vaca'], ['La leche no sirve para hacer una camiseta', 'La llet no servix per a fer una samarreta']]],
+  },
+  {
+    id: 'p56-chocolate', familia: 'p56-sectores', tema: 'social', dificultad: 2,
+    pregunta: ['¿Cómo llega una tableta de chocolate a la tienda?', 'Com arriba una tauleta de xocolate a la botiga?'],
+    pasos: [
+      ['Se recoge el cacao', 'Es cull el cacau', '🌳'],
+      ['Se secan los granos', 'S’assequen els grans', '☀️'],
+      ['Un barco los transporta', 'Un vaixell els transporta', '🚢'],
+      ['Se tuestan y se muelen', 'Es torren i es molen', '🏭'],
+      ['Se hace la tableta', 'Es fa la tauleta', '🍫'],
+      ['Se vende en la tienda', 'Es ven a la botiga', 'lug-tienda'],
+    ],
+    uniones: [
+      ['Los granos del fruto del cacao se dejan secar al sol', 'Els grans del fruit del cacau es deixen assecar al sol'],
+      ['Los sacos de granos secos cruzan el mar en barco', 'Els sacs de grans secs creuen la mar en vaixell'],
+      ['En la fábrica, los granos se tuestan y se muelen', 'A la fàbrica, els grans es torren i es molen'],
+      ['La pasta de cacao, con azúcar, se convierte en tableta', 'La pasta de cacau, amb sucre, es convertix en tauleta'],
+      ['Las tabletas llegan a la tienda: es el sector terciario', 'Les tauletes arriben a la botiga: és el sector terciari'],
+    ],
+    pistas: [
+      ['Los granos húmedos tienen que perder el agua', 'Els grans humits han de perdre l’aigua'],
+      ['El cacao viene de lejos, al otro lado del océano', 'El cacau ve de lluny, a l’altra banda de l’oceà'],
+      ['En la fábrica se calientan y se hacen polvo', 'A la fàbrica s’escalfen i es fan pols'],
+      ['Con azúcar, la pasta toma su forma final', 'Amb sucre, la pasta pren la seua forma final'],
+      ['Al final, alguien la compra', 'Al final, algú la compra'],
+    ],
+    inicio: ['Empieza en una plantación, con el fruto de un árbol', 'Comença en una plantació, amb el fruit d’un arbre'],
+    intrusas: [[['Se esquila la oveja', 'S’esquila l’ovella'], ['La lana sirve para la ropa, no para el chocolate', 'La llana servix per a la roba, no per al xocolate']]],
   },
 ]);
