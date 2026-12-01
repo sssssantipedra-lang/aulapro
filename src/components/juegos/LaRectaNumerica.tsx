@@ -27,7 +27,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { useReducedMotion } from 'framer-motion';
 import { ArrowLeft, Home, Maximize2, Minimize2, Pencil, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useI18n } from '../../i18n';
-import { nombreFinal } from '../../lib/juegos/cuerda';
+import { nombreFinal } from '../../lib/juegos/equipos';
 import { formaDePanel } from '../../lib/juegos/vista';
 import { TRAMOS, esEso, esTramo, tramoDeClase, type ClaseDelJuego, type Tramo } from '../../lib/juegos/tramos';
 import {

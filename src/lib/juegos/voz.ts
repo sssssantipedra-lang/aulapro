@@ -55,6 +55,22 @@ export function vocesDelNavegador(): SpeechSynthesisVoice[] {
 
 export const hayVoz = (idioma: IdiomaVoz): boolean => elegirVoz(vocesDelNavegador(), idioma) !== null;
 
+/**
+ * Si hay voz, guardado por idioma (revisión del 1-12-2026): `useVoz` lo pregunta en cada pintado y un juego repinta
+ * a 10 Hz, con varias `useVoz` a la vez y, en Android, decenas de voces. Se vuelve a mirar cuando el navegador avisa
+ * de que han cambiado sus voces y, mientras no haya, cada dos segundos (hay navegadores que no avisan).
+ */
+const cacheVoz = new Map<IdiomaVoz, { si: boolean; cuando: number }>();
+const REMIRAR_SIN_VOZ = 2000;
+function hayVozGuardada(idioma: IdiomaVoz): boolean {
+  const c = cacheVoz.get(idioma);
+  const ahora = Date.now();
+  if (c && (c.si || ahora - c.cuando < REMIRAR_SIN_VOZ)) return c.si;
+  const si = hayVoz(idioma);
+  cacheVoz.set(idioma, { si, cuando: ahora });
+  return si;
+}
+
 /** Lee un texto con la voz del idioma; lo que se estuviera leyendo se corta. Sin voz, no hace nada. */
 export function decir(texto: string, idioma: IdiomaVoz, velocidad = 0.9): boolean {
   const s = sintesis();
@@ -82,10 +98,11 @@ export function callar(): void {
 export function useVoz(idioma: IdiomaVoz | null): { disponible: boolean; decir: (texto: string) => void; callar: () => void } {
   const suscribir = useCallback((avisar: () => void) => {
     const s = sintesis();
-    s?.addEventListener?.('voiceschanged', avisar);
-    return () => s?.removeEventListener?.('voiceschanged', avisar);
+    const cambio = () => { cacheVoz.clear(); avisar(); };
+    s?.addEventListener?.('voiceschanged', cambio);
+    return () => s?.removeEventListener?.('voiceschanged', cambio);
   }, []);
-  const disponible = useSyncExternalStore(suscribir, () => (idioma ? hayVoz(idioma) : false), () => false);
+  const disponible = useSyncExternalStore(suscribir, () => (idioma ? hayVozGuardada(idioma) : false), () => false);
   // Al cerrar el juego (o cambiar de idioma), se calla
   useEffect(() => () => callar(), [idioma]);
   const leer = useCallback((texto: string) => { if (idioma) decir(texto, idioma); }, [idioma]);

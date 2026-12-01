@@ -10,3 +10,6 @@ export const FORMA_EQUIPO = ['●', '◆'] as const;
 
 /** El otro equipo. */
 export const otroEquipo = (i: IndiceEquipo): IndiceEquipo => (i === 0 ? 1 : 0);
+
+/** El nombre que se escribe para un equipo, o `null` si se deja vacío (vuelve el de siempre). */
+export const nombreFinal = (nombre: string): string | null => nombre.trim() || null;

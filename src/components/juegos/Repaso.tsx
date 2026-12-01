@@ -5,7 +5,9 @@
  * contenido). Nada se guarda: es lo de esta partida.
  *
  * Cada juego decide qué es un ítem del repaso (la cuerda, la cuenta resuelta; la recta, el número y la referencia que
- * ayudaba) y se lo pasa ya escrito. `idioma` pone el `lang` del contenido (lector de pantalla, voz).
+ * ayudaba) y se lo pasa ya escrito. `idioma` pone el `lang` del contenido (lector de pantalla, voz) y `idiomaRegla`,
+ * el de la regla, si es otro (en «Monstruos glotones» el contenido es inglés y la regla, de la interfaz): entonces el
+ * altavoz solo lee el contenido, que la voz inglesa no lee bien una regla en castellano (revisión del 1-12-2026).
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -33,11 +35,13 @@ export interface ItemRepaso {
 
 const plano = (it: ItemRepaso): string => it.etiqueta ?? (typeof it.texto === 'string' ? it.texto : '');
 
-export function Repaso({ items, nombres, idioma = null, conVoz = true }: {
+export function Repaso({ items, nombres, idioma = null, idiomaRegla, conVoz = true }: {
   items: readonly [readonly ItemRepaso[], readonly ItemRepaso[]];
   nombres: readonly [string, string];
   /** El idioma del contenido (castellano, valenciano o inglés); sin él, el de la app y sin voz. */
   idioma?: IdiomaVoz | null;
+  /** El idioma de la regla, si no es el del contenido (`null`: el de la app). Sin él, el del contenido. */
+  idiomaRegla?: IdiomaVoz | null;
   /** Si se ofrece el altavoz (la casilla «Leer en voz alta» de los ajustes). */
   conVoz?: boolean;
 }) {
@@ -47,6 +51,8 @@ export function Repaso({ items, nombres, idioma = null, conVoz = true }: {
   const seccion = useRef<HTMLElement>(null);
   const voz = useVoz(conVoz ? idioma : null);
   const lang = idioma ? LANG_CONTENIDO[idioma] : undefined;
+  const reglaAparte = idiomaRegla !== undefined && idiomaRegla !== idioma;
+  const langRegla = reglaAparte ? (idiomaRegla ? LANG_CONTENIDO[idiomaRegla] : undefined) : lang;
   const ampliado = abierto ? items[abierto.equipo].find(x => x.id === abierto.id) ?? null : null;
   const total = items[0].length + items[1].length;
 
@@ -67,12 +73,12 @@ export function Repaso({ items, nombres, idioma = null, conVoz = true }: {
                     {items[i].slice(0, MAX_REPASO).map(it => (
                       <li key={it.id}>
                         <Boton
-                          alSoltar className="rp-item" lang={lang}
+                          alSoltar className="rp-item"
                           aria-label={t('Ampliar: {texto}', { texto: plano(it) || t('Repaso') })}
                           onPulsar={() => setAbierto({ equipo: i, id: it.id, raiz: seccion.current?.closest<HTMLElement>('.juego-abierto') ?? document.body })}
                         >
-                          <span className="rp-texto">{it.texto}</span>
-                          {it.regla && <span className="rp-regla">{it.regla}</span>}
+                          <span className="rp-texto" lang={lang}>{it.texto}</span>
+                          {it.regla && <span className="rp-regla" lang={langRegla}>{it.regla}</span>}
                         </Boton>
                       </li>
                     ))}
@@ -84,8 +90,8 @@ export function Repaso({ items, nombres, idioma = null, conVoz = true }: {
       )}
       {ampliado && abierto && createPortal(
         <Ampliado
-          item={ampliado} equipo={abierto.equipo} nombre={nombres[abierto.equipo]} lang={lang}
-          onVoz={voz.disponible ? () => voz.decir([plano(ampliado), ampliado.regla].filter(Boolean).join('. ')) : null}
+          item={ampliado} equipo={abierto.equipo} nombre={nombres[abierto.equipo]} lang={lang} langRegla={langRegla}
+          onVoz={voz.disponible ? () => voz.decir([plano(ampliado), reglaAparte ? '' : ampliado.regla].filter(Boolean).join('. ')) : null}
           onCerrar={() => setAbierto(null)}
         />,
         abierto.raiz,
@@ -95,8 +101,8 @@ export function Repaso({ items, nombres, idioma = null, conVoz = true }: {
 }
 
 /** Un ítem del repaso en grande, para comentarlo con la clase. Escape, la X o tocar fuera lo cierran (no el juego). */
-function Ampliado({ item, equipo, nombre, lang, onVoz, onCerrar }: {
-  item: ItemRepaso; equipo: IndiceEquipo; nombre: string; lang?: string; onVoz: (() => void) | null; onCerrar: () => void;
+function Ampliado({ item, equipo, nombre, lang, langRegla, onVoz, onCerrar }: {
+  item: ItemRepaso; equipo: IndiceEquipo; nombre: string; lang?: string; langRegla?: string; onVoz: (() => void) | null; onCerrar: () => void;
 }) {
   const { t } = useI18n();
   const cerrar = useRef(onCerrar);
@@ -120,7 +126,7 @@ function Ampliado({ item, equipo, nombre, lang, onVoz, onCerrar }: {
           <Boton alSoltar className="cu-ico rp-cerrar" aria-label={t('Cerrar')} title={t('Cerrar')} onPulsar={onCerrar}><X size={24} /></Boton>
         </div>
         <p className="rp-amp-texto" lang={lang}>{item.texto}</p>
-        {item.regla && <p className="rp-amp-regla" lang={lang}>{item.regla}</p>}
+        {item.regla && <p className="rp-amp-regla" lang={langRegla}>{item.regla}</p>}
         {item.detalle && <p className="rp-amp-detalle">{item.detalle}</p>}
       </div>
     </div>

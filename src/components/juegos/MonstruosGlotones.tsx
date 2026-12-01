@@ -24,7 +24,7 @@ import { leerAjustesJuego, guardarAjustesJuego, type AjustesJuego as Ajustes, ty
 import { semillaNueva } from '../../lib/juegos/azar';
 import { apuntarDificiles, dificilesDe, guardarVistos, leerVistos } from '../../lib/juegos/bancos';
 import { guardarSilencioJuegos, leerSilencioJuegos, sonarEfecto, type Efecto } from '../../lib/juegos/efectos';
-import { COLOR_EQUIPO, type IndiceEquipo } from '../../lib/juegos/equipos';
+import { COLOR_EQUIPO, nombreFinal, type IndiceEquipo } from '../../lib/juegos/equipos';
 import {
   HORA_PUNTA, RACHA_DORADA, categoriaDe, cosaPorId, dadasDePartida, esHoraPunta, esTrampa,
   distribucionDespensa, falladasDePartida, formaBuena, loMejor, masFalladas, menuDeCosa, menuPorId, menusDelTramo, nuevaPartidaMonstruos, pacienciaQueda, porQue,
@@ -51,7 +51,6 @@ import { useConfeti, useEleccionPersonajes, useHueco, useJuegoAbierto, usePantal
 const HUECO = (n: string) => `juegos/monstruos/${n}.webp`;
 const ILUS = (n: string) => `ilustraciones/${n}.webp`;
 const EN = LANG_CONTENIDO.en;
-const nombreFinal = (x: string): string | null => x.trim() || null;
 /** El texto de una cosa sin el hueco («… July» → «July»), para decirlo en una frase. */
 const sinHueco = (x: string): string => x.replace(/…/g, ' ').replace(/\s+/g, ' ').trim();
 /** Lo que se mantiene el dedo para oír una cosa (con voz). */
@@ -126,13 +125,23 @@ function useMedida(ref: RefObject<HTMLElement | null>): { w: number; h: number }
 
 /* ── Lo de dentro de cada cosa ── */
 
-function CosaVista({ c, m, ayuda }: { c: CosaMonstruo; m: MenuMonstruo; ayuda?: boolean }) {
+function CosaVista({ c, m, ayuda, conPalabra }: { c: CosaMonstruo; m: MenuMonstruo; ayuda?: boolean; conPalabra?: boolean }) {
   if (m.tipo === 'numeros' && c.dibujo) {
     const n = c.cuenta ?? 1;
     return (
       <span className={`mo-cuenta n${n > 5 ? 2 : 1}`} data-n={n}>
         {Array.from({ length: n }, (_, k) => <img key={k} src={ILUS(c.dibujo!)} alt="" draggable={false} />)}
       </span>
+    );
+  }
+  // Sin voz en inglés, el sonido inicial lleva la palabra escrita con la inicial resaltada: si no, solo podría jugar
+  // quien ya sabe el nombre inglés de cada dibujo
+  if (m.tipo === 'letras' && conPalabra) {
+    return (
+      <>
+        <img className="mo-dib con-palabra" src={ILUS(c.dibujo!)} alt="" draggable={false} />
+        <span className="mo-palabra-letra" lang={EN}><b>{c.texto.charAt(0)}</b>{c.texto.slice(1)}</span>
+      </>
     );
   }
   if (m.tipo === 'letras' || m.tipo === 'colores') return <img className="mo-dib" src={ILUS(c.dibujo!)} alt="" draggable={false} />;
@@ -146,8 +155,8 @@ function CosaVista({ c, m, ayuda }: { c: CosaMonstruo; m: MenuMonstruo; ayuda?: 
 }
 
 /** Una cosa de la despensa: al tocarla va al plato (o vuelve). Con voz, mantener el dedo la lee. */
-function TeclaCosa({ c, m, enPlato, activa, cursor, estado, oir, onToggle, onOir, estilo }: {
-  c: CosaMonstruo; m: MenuMonstruo; enPlato: boolean; activa: boolean; cursor: boolean;
+function TeclaCosa({ c, m, enPlato, activa, cursor, estado, oir, conPalabra, onToggle, onOir, estilo }: {
+  c: CosaMonstruo; m: MenuMonstruo; enPlato: boolean; activa: boolean; cursor: boolean; conPalabra: boolean;
   /** Durante el banquete: la que faltaba (con anillo). */
   estado?: 'faltaba' | null;
   oir: boolean; onToggle: () => void; onOir: () => void; estilo?: CSSProperties;
@@ -176,7 +185,7 @@ function TeclaCosa({ c, m, enPlato, activa, cursor, estado, oir, onToggle, onOir
       onPointerCancel={limpiar}
       onClick={e => { if (e.detail === 0 && activa) onToggle(); }}
     >
-      <CosaVista c={c} m={m} />
+      <CosaVista c={c} m={m} conPalabra={conPalabra} />
     </button>
   );
 }
@@ -231,6 +240,31 @@ function Fondo({ eso, forma }: { eso: boolean; forma: 'ancho' | 'alto' }) {
   return <span className={`mo-fondo ${eso ? 'eso' : 'prim'}`} aria-hidden="true" />;
 }
 
+/* ── El plato ── */
+
+/** Lo menos que mide una cosa en el plato: 44 px de alto (y 72 de ancho si es una palabra). */
+const PLATO_MIN = 44;
+/** El relleno del plato (arriba y abajo, a los lados), y en un panel bajo. */
+const PLATO_PAD = [6, 14] as const;
+const PLATO_PAD_BAJO = [3, 8] as const;
+/**
+ * Cómo van las cosas del plato: columnas, tamaño de cada una y, si no caben a 44 px, la altura que necesita la mesa
+ * (`minMesa`). La altura que hace falta sale solo del ancho, así que hacer crecer la mesa no cambia la cuenta.
+ */
+function medidaDelPlato(n: number, w: number, h: number, palabras: boolean, pad: number, hueco = 4): { cols: number; filas: number; tw: number; th: number; minMesa: number } {
+  if (n <= 0 || w <= 0) return { cols: 1, filas: 1, tw: PLATO_MIN, th: PLATO_MIN, minMesa: 0 };
+  const minAncho = palabras ? 72 : PLATO_MIN;
+  const caben = Math.max(1, Math.floor((w + hueco) / (minAncho + hueco)));
+  const filasMin = Math.ceil(n / Math.min(n, caben));
+  const minMesa = filasMin * PLATO_MIN + (filasMin - 1) * hueco + pad * 2 + 2;
+  const d = distribucionDespensa(n, w - 1, Math.max(PLATO_MIN, h - 1), palabras, hueco);
+  const cols = Math.min(d.cols, caben);
+  const filas = Math.ceil(n / cols);
+  const tw = Math.max(minAncho, Math.min(palabras ? d.tw : Math.min(d.tw, d.th), (w - hueco * (cols - 1)) / cols));
+  const th = Math.max(PLATO_MIN, Math.min(palabras ? d.th : tw, (h - hueco * (filas - 1)) / filas));
+  return { cols, filas, tw: Math.floor(tw), th: Math.floor(th), minMesa };
+}
+
 /* ── El panel de cada equipo ── */
 
 interface PropsPanel {
@@ -244,12 +278,17 @@ interface PropsPanel {
   reducirMov: boolean;
   lang: IdiomaInterfaz;
   cursor: number | null;
+  /** Con voz para este equipo (el menú de su monstruo puede pedirla aunque los ajustes no). */
   hablar: boolean;
+  /** Sin voz en inglés en el navegador: el sonido inicial lleva la palabra escrita. */
+  sinVoz: boolean;
+  /** En pausa no se toca nada: ni con el dedo, ni con el teclado, ni con el lector de pantalla. */
+  pausa: boolean;
   solo: boolean;
   onAlternar: (i: IndiceEquipo, id: string) => void;
   onServir: (i: IndiceEquipo) => void;
   onCols: (i: IndiceEquipo, cols: number) => void;
-  onOir: (texto: string) => void;
+  onOir: (i: IndiceEquipo, texto: string) => void;
   efecto: (e: Efecto) => void;
 }
 
@@ -262,7 +301,7 @@ function Panel(p: PropsPanel) {
   const eso = esEso(partida.tramo);
   const r = e.fase === 'banquete' ? e.resultado : null;
   const dt = r ? reloj - r.servido : 0;
-  const eligiendo = e.fase === 'eligiendo' && !p.oculta;
+  const eligiendo = e.fase === 'eligiendo' && !p.oculta && !p.pausa;
   const queda = m && e.fase === 'eligiendo' ? pacienciaQueda(m, reloj) : 1;
   const punta = esHoraPunta(partida, reloj);
 
@@ -325,10 +364,16 @@ function Panel(p: PropsPanel) {
   const { onCols } = p;
   useEffect(() => { onCols(i, dist.cols); }, [onCols, i, dist.cols]);
 
+  /* ── El plato: las cosas en filas que quepan, de 44 px como mínimo; si no caben, la mesa crece ── */
+  const platoRef = useRef<HTMLDivElement>(null);
+  const tamPlato = useMedida(platoRef);
+  const np = e.plato.length;
   const panelRef = useRef<HTMLDivElement>(null);
   const tamPanel = useMedida(panelRef);
   const bajo = tamPanel.h > 0 && tamPanel.h < 470;
   const estrecho = tamPanel.w > 0 && tamPanel.w < 520;
+  const platoPad = bajo ? PLATO_PAD_BAJO : PLATO_PAD;
+  const platoMed = useMemo(() => medidaDelPlato(np, tamPlato.w - platoPad[1] * 2, tamPlato.h - platoPad[0] * 2, palabras, platoPad[0]), [np, tamPlato.w, tamPlato.h, palabras, platoPad]);
 
   const crece = Math.min(1.22, 1 + e.platos * 0.03);
   const pj: 'quieto' | 'carrera' | 'celebra' | 'triste' = !r ? 'quieto' : r.hambre ? 'triste' : dt < T_CORRE + 250 ? 'carrera' : r.perfecto ? 'celebra' : 'quieto';
@@ -365,7 +410,7 @@ function Panel(p: PropsPanel) {
         {m && menu && e.fase !== 'listo' && (
           <Cartel
             m={menu} cat={m.cat} ayuda={m.ayuda} eso={eso} oculta={p.oculta} t={t}
-            onOir={p.hablar ? () => p.onOir(categoriaDe(menu, m.cat)!.antojo) : null}
+            onOir={p.hablar ? () => p.onOir(i, categoriaDe(menu, m.cat)!.antojo) : null}
           />
         )}
         {e.fase === 'listo' && !p.solo && partida.estado !== 'fin' && <p className="mo-espera">{t('¡Listos! Esperando al otro equipo…')}</p>}
@@ -424,17 +469,22 @@ function Panel(p: PropsPanel) {
             <TeclaCosa
               key={id} c={c} m={menu} enPlato={enPlato} activa={eligiendo} cursor={p.cursor === x && eligiendo}
               estado={senala && r?.faltan.includes(id) ? 'faltaba' : null}
-              oir={p.hablar} onOir={() => p.onOir(c.texto)} onToggle={() => p.onAlternar(i, id)} estilo={estiloCosa}
+              oir={p.hablar} conPalabra={p.sinVoz} onOir={() => p.onOir(i, c.texto)} onToggle={() => p.onAlternar(i, id)} estilo={estiloCosa}
             />
           );
         })}
       </div>
 
-      <div className="mo-mesa">
+      {/* Con el plato lleno en un panel estrecho, el camarero espera más pequeño: el sitio es para el plato (depende solo
+          del ancho del panel y de cuántas cosas hay, no de lo que mide el plato) */}
+      <div className="mo-mesa" data-lleno={(tamPanel.w < 720 && np >= (palabras ? 3 : 5)) || undefined} style={platoMed.minMesa ? { '--mo-mesa-min': `${platoMed.minMesa}px` } as CSSProperties : undefined}>
         <span className={`mo-camarero${sirviendo ? ' sirve' : ''}`}>
           <Personaje id={p.personaje} pose={pj} alto="var(--mo-pj)" reducir={p.reducirMov} />
         </span>
-        <div className={`mo-plato${sirviendo ? ' viaja' : ''}${e.plato.length === 0 && eligiendo ? ' vacio' : ''}`} data-muchos={e.plato.length > 3 || undefined} data-muchisimos={e.plato.length > 6 || undefined} role="group" aria-label={t('Plato')}>
+        <div
+          ref={platoRef} className={`mo-plato${sirviendo ? ' viaja' : ''}${np === 0 ? ' vacio' : ''}`} data-filas={platoMed.filas > 1 || undefined} role="group" aria-label={t('Plato')}
+          style={{ padding: `${platoPad[0]}px ${platoPad[1]}px`, ...(np > 0 ? { '--mo-pc': String(platoMed.cols), '--mo-ptw': `${platoMed.tw}px`, '--mo-pth': `${platoMed.th}px` } : {}) } as CSSProperties}
+        >
           {e.plato.length === 0 && eligiendo && <span className="mo-plato-pista">{t('Toca lo que le gusta')}</span>}
           {m && menu && e.plato.map(id => {
             const c = cosaPorId(id)!;
@@ -518,6 +568,8 @@ export function MonstruosGlotones({ onClose, clase }: { onClose: () => void; cla
   const [fase, setFase] = useState<Fase>('inicio');
   const [partida, despachar] = useReducer(reducir, null);
   const [pausa, setPausa] = useState(false);
+  const pausaRef = useRef(pausa);
+  useLayoutEffect(() => { pausaRef.current = pausa; }, [pausa]);
   const [reloj, setReloj] = useState(0);
 
   /* ── Sonido ── */
@@ -580,20 +632,26 @@ export function MonstruosGlotones({ onClose, clase }: { onClose: () => void; cla
   useEffect(() => { if (fase === 'juego' && partida?.estado === 'jugando' && segundos <= 10 && segundos > 0) efecto('tic'); }, [segundos, fase, partida?.estado, efecto]);
 
   /* ── Las acciones ── */
+  // En pausa nada cambia (la capa tapa los toques; esto, además, el teclado y el lector de pantalla)
   const onAlternar = useCallback((i: IndiceEquipo, id: string) => {
+    if (pausaRef.current) return;
     despachar({ tipo: 'alternar', equipo: i, id, ahora: ahora() });
     efecto('pop');
   }, [ahora, efecto]);
-  const onServir = useCallback((i: IndiceEquipo) => despachar({ tipo: 'servir', equipo: i, ahora: ahora() }), [ahora]);
+  const onServir = useCallback((i: IndiceEquipo) => { if (!pausaRef.current) despachar({ tipo: 'servir', equipo: i, ahora: ahora() }); }, [ahora]);
   const colsRef = useRef<[number, number]>([3, 3]);
   const onCols = useCallback((i: IndiceEquipo, cols: number) => { colsRef.current[i] = cols; }, []);
-  const hablarRef = useRef(false);
-  const onOir = useCallback((texto: string) => { if (hablarRef.current) voz.decir(texto); }, [voz]);
+  const hablarRef = useRef<[boolean, boolean]>([false, false]);
+  const onOir = useCallback((i: IndiceEquipo, texto: string) => { if (hablarRef.current[i]) voz.decir(texto); }, [voz]);
 
-  /* ── «Toda la clase»: se lee el antojo al llegar cada monstruo ── */
-  const menuActual = partida?.equipos[0]?.monstruo ? menuPorId(partida.equipos[0].monstruo.menu) : null;
-  const hablar = voz.disponible && (ajustes.voz || !!menuActual?.conVoz);
-  useLayoutEffect(() => { hablarRef.current = hablar; }, [hablar]);
+  /* ── La voz, por equipo: el menú del monstruo de cada uno puede pedirla (cómo suena -ed) aunque los ajustes no ── */
+  const menuDe = (i: IndiceEquipo) => (partida?.equipos[i]?.monstruo ? menuPorId(partida.equipos[i].monstruo!.menu) : null);
+  const menuActual = menuDe(0);
+  const hablarDe = (i: IndiceEquipo) => voz.disponible && (ajustes.voz || !!menuDe(i)?.conVoz);
+  const hablar0 = hablarDe(0);
+  const hablar1 = hablarDe(1);
+  const hablar = hablar0;
+  useLayoutEffect(() => { hablarRef.current = [hablar0, hablar1]; }, [hablar0, hablar1]);
   const kSolo = solo && fase === 'juego' ? partida?.equipos[0]?.monstruo?.k ?? -1 : -1;
   useEffect(() => {
     if (kSolo < 0 || !hablar || !menuActual || !partida?.equipos[0]?.monstruo) return;
@@ -611,8 +669,6 @@ export function MonstruosGlotones({ onClose, clase }: { onClose: () => void; cla
   useLayoutEffect(() => { cursoresRef.current = cursores; }, [cursores]);
   const faseRef = useRef(fase);
   useLayoutEffect(() => { faseRef.current = fase; }, [fase]);
-  const pausaRef = useRef(pausa);
-  useLayoutEffect(() => { pausaRef.current = pausa; }, [pausa]);
   const vistaRef = useRef(vista);
   useLayoutEffect(() => { vistaRef.current = vista; }, [vista]);
   useEffect(() => {
@@ -649,7 +705,7 @@ export function MonstruosGlotones({ onClose, clase }: { onClose: () => void; cla
       else if (m[1] === 'servir') { onServir(i); return; }
       nuevo = Math.max(0, Math.min(n - 1, nuevo));
       setCursores(c => (i === 0 ? [nuevo, c[1]] : [c[0], nuevo]));
-      if (hablarRef.current) voz.decir(cosaPorId(eq.monstruo.despensa[nuevo])?.texto ?? '');
+      if (hablarRef.current[i]) voz.decir(cosaPorId(eq.monstruo.despensa[nuevo])?.texto ?? '');
     };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
@@ -760,7 +816,8 @@ export function MonstruosGlotones({ onClose, clase }: { onClose: () => void; cla
   const panel = (i: IndiceEquipo, cursor: number | null) => partida && (
     <Panel
       i={i} partida={partida} reloj={reloj} nombre={nombreDe(i)} personaje={personajes[i]} forma={forma}
-      oculta={fase === 'cuenta'} reducirMov={reducirMov} lang={idioma} cursor={teclado ? cursor : null} hablar={hablar} solo={solo}
+      oculta={fase === 'cuenta'} reducirMov={reducirMov} lang={idioma} cursor={teclado ? cursor : null} hablar={i === 0 ? hablar0 : hablar1}
+      sinVoz={!voz.disponible} pausa={pausa} solo={solo}
       onAlternar={onAlternar} onServir={onServir} onCols={onCols} onOir={onOir} efecto={efecto}
     />
   );
@@ -781,7 +838,7 @@ export function MonstruosGlotones({ onClose, clase }: { onClose: () => void; cla
       <span className="mo-datos">
         <b>{t('{nombre}: {n} puntos', { nombre: nombreDe(i), n: e.puntos })}</b>
         <span>{e.perfectos === 1 ? t('1 plato perfecto') : t('{n} platos perfectos', { n: e.perfectos })}</span>
-        {cat && <span>{t('Lo que mejor se os da:')} <b lang={EN}>{cat.cartel}</b></span>}
+        {cat && menu && <span className="mo-mejor">{t('Lo que mejor se os da:')} <b>{t(menu.nombre)}</b> <b className="jg-contenido" lang={EN}>({cat.cartel})</b></span>}
       </span>
     );
   };
@@ -834,7 +891,12 @@ export function MonstruosGlotones({ onClose, clase }: { onClose: () => void; cla
         <AjustesJuego
           def={def} ajustes={ajustes} onCambiar={setAjustes} clase={clase} tramoClase={tramoClase}
           onVolver={() => setFase('personajes')} onEmpezar={() => empezar()}
-          extra={<p className="rn-teclas">{t('Con el teclado: el equipo rojo mueve con W, A, S y D, mete o saca con E y sirve con Q; el azul, con las flechas, O y P. Espacio, pausa.')}</p>}
+          extra={(
+            <>
+              {!voz.disponible && ajustes.tramo === 'p12' && <p className="rn-teclas">{t('Este navegador no tiene voz en inglés: en «Sonido inicial», cada dibujo lleva su palabra escrita.')}</p>}
+              <p className="rn-teclas">{t('Con el teclado: el equipo rojo mueve con W, A, S y D, mete o saca con E y sirve con Q; el azul, con las flechas, O y P. Espacio, pausa.')}</p>
+            </>
+          )}
         />
       )}
 
@@ -848,7 +910,7 @@ export function MonstruosGlotones({ onClose, clase }: { onClose: () => void; cla
           {ganador && (
             <FinDePartida
               className="mo-fin" vista={vista} ganador={ganador} nombres={[nombreDe(0), nombreDe(1)]} personajes={personajes}
-              trofeo={trofeo} datos={([0, 1] as const).map(datosDe)} repaso={repaso} idiomaRepaso="en" vozRepaso={ajustes.voz}
+              trofeo={trofeo} datos={([0, 1] as const).map(datosDe)} repaso={repaso} idiomaRepaso="en" idiomaReglaRepaso={null} vozRepaso={ajustes.voz}
               barra={barra} reducir={reducirMov}
               onOtraVez={() => empezar()} onRevancha={() => empezar(dificilesDe('monstruos'))}
               onCambiarNivel={() => { setAviso(null); setFase('ajustes'); }}
@@ -898,17 +960,19 @@ function FinSolo({ partida, personaje, record, lang, barra, reducir: reducirMov,
 }) {
   const { t } = useI18n();
   const [listo, setListo] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
   useEffect(() => { const id = window.setTimeout(() => setListo(true), ESPERA_FIN); return () => window.clearTimeout(id); }, []);
+  useEffect(() => { if (listo) caja.current?.querySelector<HTMLElement>('.cu-jugar')?.focus({ preventScroll: true }); }, [listo]);
   const e = partida.equipos[0];
   const nuevo = !!record && record.ahora > record.antes && record.ahora > 0;
   const items = repasoDe(partida, 0, lang, t);
   return (
-    <div className="cu-fin fp mo-fin-solo" role="status">
+    <div className="cu-fin fp mo-fin-solo">
       <div className="cu-barra-fija">{barra}</div>
-      <div className="cu-fin-caja fp-caja ambos">
+      <div ref={caja} className="cu-fin-caja fp-caja ambos">
         <span className="fp-trofeo">{trofeo ?? <span className="cu-trofeo" aria-hidden="true">🏆</span>}</span>
         <span className="fp-personajes"><span className="fp-pj gana"><Personaje id={personaje} pose="celebra" alto="var(--fp-pj)" reducir={reducirMov} /></span></span>
-        <h2 className="cu-fin-t">{nuevo ? t('¡Nuevo récord!') : t('¡Buen trabajo!')}</h2>
+        <h2 className="cu-fin-t" aria-live="polite">{nuevo ? t('¡Nuevo récord!') : t('¡Buen trabajo!')}</h2>
         <p className="cu-fin-datos">
           <span>{e.perfectos === 1 ? t('1 plato perfecto') : t('{n} platos perfectos', { n: e.perfectos })} · {t('{n} puntos', { n: e.puntos })}</span>
           {record && <span>{t('Récord de este nivel: {n}', { n: Math.max(record.antes, record.ahora) })}</span>}
@@ -926,7 +990,7 @@ function FinSolo({ partida, personaje, record, lang, barra, reducir: reducirMov,
               <ul className="rp-lista">
                 {items.map(it => (
                   <li key={it.id} className="rp-item">
-                    <span className="rp-texto">{it.texto}</span>
+                    <span className="rp-texto" lang={EN}>{it.texto}</span>
                     {it.regla && <span className="rp-regla">{it.regla}</span>}
                     {it.detalle && <span className="rp-regla">{it.detalle}</span>}
                   </li>

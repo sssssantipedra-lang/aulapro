@@ -99,12 +99,17 @@
 .cj-rejilla { position:absolute; inset:0; background:linear-gradient(rgba(148,163,184,.1) 1px, transparent 1px) 0 0 / 100% 24px, linear-gradient(90deg, rgba(148,163,184,.1) 1px, transparent 1px) 0 0 / 24px 100%; }
 
 /* Las tarjetas que caen: en su carril y a su altura; la de delante, con el color del equipo */
-.cj-aire { position:absolute; inset:0; z-index:3; }
-.cj-cae { position:absolute; width:var(--cj-tw); z-index:2;
+/* La caída va por `transform` (con la altura del cielo en `cqh`): en cada fotograma solo cambia `--p`, sin recalcular
+   la colocación de nada; el carril (`left`) no cambia mientras cae */
+.cj-aire { position:absolute; inset:0; z-index:3; container-type:size; }
+.cj-cae { position:absolute; top:0; width:var(--cj-tw); z-index:2;
   left:calc(var(--cj-tw) * .66 + (100% - var(--cj-tw) * 1.32) * var(--c) / max(1, var(--nc) - 1));
-  top:calc(var(--p) * (100% - var(--cj-cajas-h) - var(--cj-th) + 6px)); transform:translateX(-50%); touch-action:none; cursor:grab; }
+  transform:translate(-50%, calc(var(--p) * (100cqh - var(--cj-cajas-h) - var(--cj-th) + 6px))); will-change:transform; touch-action:none; cursor:grab; }
+@supports not (container-type:size) {
+  .cj-cae { top:calc(var(--p) * (100% - var(--cj-cajas-h) - var(--cj-th) + 6px)); transform:translateX(-50%); }
+}
 .cj-cae.delante { z-index:4; }
-.cj-cae.en-mano { left:calc(var(--mx) * 100%); top:calc(var(--my) * 100% - var(--cj-th) * .62); z-index:6; cursor:grabbing; }
+.cj-cae.en-mano { left:calc(var(--mx) * 100%); top:calc(var(--my) * 100% - var(--cj-th) * .62); transform:translateX(-50%); z-index:6; cursor:grabbing; }
 .cj-balanceo { display:flex; flex-direction:column; align-items:center; transform-origin:50% 0; animation:cj-mece 1.7s ease-in-out infinite alternate; }
 .cj-cae:nth-child(2n) .cj-balanceo { animation-duration:1.9s; animation-delay:-.7s; }
 .cj-cae.en-mano .cj-balanceo { animation:none; transform:scale(1.08) rotate(-3deg); }
@@ -141,10 +146,14 @@
 .jg-eso .cj-balanceo { animation:none; }
 
 /* Con «reducir movimiento»: una cola de tres, de abajo arriba, con su barra de tiempo */
-.cj-aire.cola .cj-cae { left:50%; top:calc(100% - var(--cj-cajas-h) - (var(--k) + 1) * (var(--cj-th) * .58 + 10px)); }
+/* (16 px más arriba: la barra de tiempo, debajo de la tarjeta, quedaba tapada por las cajas) */
+.cj-aire.cola .cj-cae { left:50%; top:calc(100% - var(--cj-cajas-h) - 16px - (var(--k) + 1) * (var(--cj-th) * .58 + 10px)); transform:translateX(-50%); will-change:auto; }
 .cj-aire.cola .cj-balanceo { animation:none; }
 .cj-barra-t { display:block; width:100%; height:6px; margin-top:4px; border-radius:3px; background:#e7e5e4; overflow:hidden; }
 .cj-barra-t > span { display:block; height:100%; background:#16a34a; }
+/* En la mano: la barra del rato que aguanta parada; acabado, la del tiempo hasta que aterriza */
+.cj-cae.en-mano .cj-barra-t > span { background:#0ea5e9; }
+.cj-cae.en-mano .cj-barra-t.cae > span { background:#dc2626; }
 
 /* Los vuelos: a la caja (bien), a la caja y fuera (mal) o al suelo (aterriza) */
 .cj-vuelo { --x0:calc(var(--cj-tw) * .66 + (100% - var(--cj-tw) * 1.32) * var(--c) / max(1, var(--nc) - 1)); --y0:calc(var(--p) * (100% - var(--cj-cajas-h) - var(--cj-th)) + var(--cj-th) * .4);
@@ -345,7 +354,6 @@
 .jg-eso .cj-cajas { gap:6px; }
 
 /* ── «Toda la clase»: un solo panel grande ── */
-.de[data-disposicion="solo"] { grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); grid-template-areas:"centro" "e0"; }
 .cj-solo .cj-marcador.e0 { background:#7c3aed; }
 .cj-solo .cj-marcador .eq-forma { display:none; }
 .cj-solo .cj-centro { justify-content:center; padding-right:0; }

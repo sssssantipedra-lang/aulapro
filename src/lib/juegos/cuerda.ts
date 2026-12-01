@@ -592,7 +592,7 @@ export function escribirNombre(nombre: string, tecla: string): string {
 }
 
 /** El nombre que se queda al acabar de escribir: sin espacios a los lados; vacío, el de siempre (`null`). */
-export const nombreFinal = (nombre: string): string | null => nombre.trim() || null;
+export { nombreFinal } from './equipos';
 
 /* ── El nivel de la clase ── */
 

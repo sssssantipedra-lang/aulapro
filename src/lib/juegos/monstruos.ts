@@ -9,8 +9,11 @@
  *
  * - **Puntos**: +1 por cosa buena, −1 por intrusa (el plato nunca baja de 0); plato perfecto, +2 y, si se sirvió en la
  *   primera mitad de la paciencia, +1 de propina. Tres platos perfectos seguidos traen un **monstruo dorado** (todo
- *   vale doble); al equipo que va 6 puntos o más por detrás le basta con dos (no se anuncia). El último minuto es la
- *   **hora punta**: todo vale doble (con el dorado, ×4).
+ *   vale doble). El último minuto es la **hora punta**: todo vale doble. El dorado y la hora punta **no se
+ *   multiplican entre sí** (×2 como mucho) y, en la hora punta, el plato perfecto vale +1 en vez de +2: con ×4 el
+ *   último minuto decidía la partida (revisión del 1-12-2026). **Remontada**: al equipo que va 10 puntos o más por
+ *   detrás le llega un monstruo dorado de regalo, como mucho uno de cada tres (no depende de los platos perfectos,
+ *   que es justo lo que no consigue quien va detrás).
  * - **Que nadie copie**: el monstruo n.º k de los dos equipos tiene el mismo antojo y la despensa la misma forma
  *   (cuántas buenas y cuántas cosas), con cosas distintas (`moldes`).
  * - **«Revancha con las difíciles»**: uno de cada tres monstruos trae en su despensa lo que se falló la partida
@@ -57,10 +60,11 @@ export const BANQUETE_FALLO = 3800;
 export const SE_VA = 1600;
 /** El último minuto, la hora punta: todo vale doble. */
 export const HORA_PUNTA = 60000;
-/** Platos perfectos seguidos para el monstruo dorado (y para quien va muy por detrás). */
+/** Platos perfectos seguidos para el monstruo dorado. */
 export const RACHA_DORADA = 3;
-export const RACHA_REMONTADA = 2;
-export const REMONTADA = 6;
+/** Quien va tantos puntos por detrás recibe un monstruo dorado de regalo, como mucho uno de cada `CADA_REGALO`. */
+export const REMONTADA = 10;
+export const CADA_REGALO = 3;
 /** Monstruos de desempate como mucho; después, empate. */
 export const MAX_MUERTE = 3;
 /** Cuántas formas de monstruo hay (redondo, cuadrado, triangular) y cuántos colores. */
@@ -165,6 +169,8 @@ export interface EquipoMonstruos {
   doradoPendiente: boolean;
   /** Cuántos monstruos ha tenido (el n.º del siguiente). */
   siguiente: number;
+  /** El n.º del último monstruo dorado de regalo (remontada), o -99. */
+  regalo: number;
 }
 
 /** La forma del monstruo n.º k, la misma para los dos equipos. */
@@ -211,7 +217,7 @@ export interface OpcionesPartida {
 
 const equipoNuevo = (): EquipoMonstruos => ({
   puntos: 0, racha: 0, perfectos: 0, platos: 0, fase: 'listo', monstruo: null, plato: [], hasta: 0, resultado: null,
-  dadas: [], fallos: [], porCategoria: {}, vistasCat: {}, doradoPendiente: false, siguiente: 0,
+  dadas: [], fallos: [], porCategoria: {}, vistasCat: {}, doradoPendiente: false, siguiente: 0, regalo: -99,
 });
 
 const menu = (id: string): MenuMonstruo => menuPorId(id)!;
@@ -279,9 +285,10 @@ function moldeNuevo(p: PartidaMonstruos, az: Azar, k: number, anterior: Molde | 
 
 function molde(az: Azar, m: MenuMonstruo, cat: string, d: { cosas: readonly [number, number]; buenas: readonly [number, number] }): Molde {
   const posibles = buenasPosibles(m, cat).length;
-  const otras = m.cosas.filter(c => c.cat !== cat).length;
-  // En un conjunto pequeño (las estaciones) caben pocas buenas distintas para los dos equipos: como mucho, la mitad
-  const tope = Math.max(d.buenas[0], Math.floor(posibles / 2));
+  const otras = m.cosas.filter(c => c.cat !== cat && !categoriaDe(m, c.cat)?.nuncaIntrusa).length;
+  // En un conjunto pequeño (las estaciones, BOTH) caben pocas buenas distintas para los dos equipos: como mucho, la
+  // mitad, aunque sean menos de las que pide el tramo (si no, los dos equipos tendrían las mismas)
+  const tope = Math.max(1, Math.floor(posibles / 2));
   const buenas = Math.max(1, Math.min(entre(az, d.buenas[0], d.buenas[1]), posibles, tope));
   // Y pocas intrusas distintas (los días, meses y estaciones): la despensa encoge antes que repetir las del otro
   const cosas = Math.max(buenas + 1, Math.min(entre(az, d.cosas[0], d.cosas[1]), buenas + Math.floor(otras / 2)));
@@ -294,7 +301,8 @@ const inicial = (w: string) => w.normalize('NFD').replace(/[̀-ͯ]/g, '').charAt
 /**
  * Las cosas de la despensa de un equipo para un molde: las buenas de su categoría y el resto de las otras categorías
  * del mismo menú, repartidas. Nunca las del otro equipo en ese mismo monstruo; si se puede, ni las que el equipo ya ha
- * tenido ni las vistas hace poco en el dispositivo. Con revancha, primero las difíciles.
+ * tenido ni las vistas hace poco en el dispositivo. Con revancha, primero las difíciles. Las de una categoría
+ * `nuncaIntrusa` (BOTH: valen también con las otras) nunca son intrusas.
  */
 function despensaPara(p: PartidaMonstruos, az: Azar, e: EquipoMonstruos, mo: Molde, prohibidas: ReadonlySet<string>, conRevancha: boolean): { despensa: string[]; buenas: string[] } {
   const m = menu(mo.menu);
@@ -307,7 +315,7 @@ function despensaPara(p: PartidaMonstruos, az: Azar, e: EquipoMonstruos, mo: Mol
   // Los dibujos ya usados no se repiten en la despensa (los números usan los mismos dibujos con otra cantidad)
   const dibujos = new Set(buenas.map(x => x.dibujo).filter(Boolean));
   const objetivo = m.tipo === 'numeros' ? Number(mo.cat) : 0;
-  const otrasCats = barajar(az, m.categorias.filter(x => x.id !== mo.cat).map(x => x.id));
+  const otrasCats = barajar(az, m.categorias.filter(x => x.id !== mo.cat && !x.nuncaIntrusa).map(x => x.id));
   const malas: CosaMonstruo[] = [];
   const faltan = mo.cosas - buenas.length;
   // Una trampa (con nota) entre las intrusas, si la hay: es lo que más enseña
@@ -355,8 +363,9 @@ function conMonstruo(p: PartidaMonstruos, i: IndiceEquipo, ahora: number, muerte
   const m = menu(mo.menu);
   const claveCat = `${mo.menu}:${mo.cat}`;
   const vistas = e.vistasCat[claveCat] ?? 0;
+  const regalo = !muerte && !e.doradoPendiente && vaMuyPorDetras(p, i) && k - e.regalo >= CADA_REGALO;
   const monstruo: Monstruo = {
-    k, menu: mo.menu, cat: mo.cat, despensa, buenas, dorado: e.doradoPendiente && !muerte,
+    k, menu: mo.menu, cat: mo.cat, despensa, buenas, dorado: (e.doradoPendiente || regalo) && !muerte,
     ayuda: (m.tipo === 'colores' || m.tipo === 'numeros') && vistas < 2,
     forma: mo.forma, tono: mo.tono, llegada: ahora, desde: ahora + LLEGADA,
     paciencia: Math.round(PACIENCIA[p.tramo] * p.factorPaciencia), ...(muerte ? { muerte: true } : {}),
@@ -364,7 +373,7 @@ function conMonstruo(p: PartidaMonstruos, i: IndiceEquipo, ahora: number, muerte
   const nuevo: EquipoMonstruos = {
     ...e, fase: 'llegando', monstruo, plato: [], hasta: ahora + LLEGADA, resultado: null,
     dadas: [...e.dadas, ...despensa], vistasCat: { ...e.vistasCat, [claveCat]: vistas + 1 },
-    doradoPendiente: muerte ? e.doradoPendiente : false, siguiente: k + 1,
+    doradoPendiente: muerte ? e.doradoPendiente : false, siguiente: k + 1, regalo: regalo ? k : e.regalo,
   };
   return { ...conEquipo(p, i, nuevo), semilla: az.semilla(), moldes, parejas };
 }
@@ -375,12 +384,11 @@ function conMonstruo(p: PartidaMonstruos, i: IndiceEquipo, ahora: number, muerte
 export const esHoraPunta = (p: PartidaMonstruos, ahora: number): boolean =>
   p.estado === 'jugando' && ahora >= p.duracion - HORA_PUNTA && ahora < p.duracion;
 
-/** El umbral del dorado de un equipo: dos si va muy por detrás (con dos equipos). */
-const umbralDorado = (p: PartidaMonstruos, i: number): number => {
-  if (p.equipos.length < 2) return RACHA_DORADA;
-  const otro = p.equipos[i === 0 ? 1 : 0];
-  return otro.puntos - p.equipos[i].puntos >= REMONTADA ? RACHA_REMONTADA : RACHA_DORADA;
-};
+/** Si un equipo va `REMONTADA` puntos o más por detrás del otro (con dos equipos). */
+function vaMuyPorDetras(p: PartidaMonstruos, i: number): boolean {
+  if (p.equipos.length < 2) return false;
+  return p.equipos[i === 0 ? 1 : 0].puntos - p.equipos[i].puntos >= REMONTADA;
+}
 
 function servir(p: PartidaMonstruos, i: IndiceEquipo, ahora: number, porTiempo = false): PartidaMonstruos {
   const e = p.equipos[i];
@@ -394,8 +402,9 @@ function servir(p: PartidaMonstruos, i: IndiceEquipo, ahora: number, porTiempo =
   const perfecto = !hambre && sobran.length === 0 && faltan.length === 0;
   const propina = perfecto && ahora - m.desde <= m.paciencia / 2;
   const horaPunta = esHoraPunta(p, ahora);
-  const factor = (m.dorado ? 2 : 1) * (horaPunta ? 2 : 1);
-  const base = Math.max(0, bien.length - sobran.length) + (perfecto ? 2 : 0) + (propina ? 1 : 0);
+  // El dorado y la hora punta no se multiplican entre sí
+  const factor = m.dorado || horaPunta ? 2 : 1;
+  const base = Math.max(0, bien.length - sobran.length) + (perfecto ? (horaPunta ? 1 : 2) : 0) + (propina ? 1 : 0);
   const puntos = base * factor;
   const resultado: Resultado = {
     k: m.k, menu: m.menu, cat: m.cat, bien, sobran, faltan, base, perfecto, propina, hambre, porTiempo,
@@ -411,7 +420,7 @@ function servir(p: PartidaMonstruos, i: IndiceEquipo, ahora: number, porTiempo =
   const porCategoria = decidio ? { ...e.porCategoria, [clave]: { bien: antes.bien + bien.length, mal: antes.mal + sobran.length + faltan.length } } : e.porCategoria;
   let racha = perfecto ? e.racha + 1 : 0;
   let doradoPendiente = e.doradoPendiente;
-  if (perfecto && racha >= umbralDorado(p, i)) { doradoPendiente = true; racha = 0; }
+  if (perfecto && racha >= RACHA_DORADA) { doradoPendiente = true; racha = 0; }
   const nuevo: EquipoMonstruos = {
     ...e, puntos: e.puntos + puntos, racha, perfectos: e.perfectos + (perfecto ? 1 : 0), platos: e.platos + (hambre ? 0 : 1),
     fase: 'banquete', hasta: ahora + (hambre ? SE_VA : perfecto ? BANQUETE : BANQUETE_FALLO), resultado, fallos, porCategoria, doradoPendiente,
@@ -514,7 +523,10 @@ export function trampaDeLetra(c: CosaMonstruo, m: MenuMonstruo, lang: IdiomaInte
   if (m.tipo !== 'letras' || lang === 'en' || !c.dibujo) return null;
   const d = dibujoPorId(c.dibujo);
   if (!d) return null;
-  const propia = lang === 'es' ? d.es.palabra : d.va.dubtosa ? null : d.va.palabra;
+  // En catalán y valenciano solo si todas las formas aceptadas empiezan igual: «creïlla» y «patata», «safanòria» y
+  // «pastanaga» cambian de un sitio a otro, y en un aula de Cataluña la nota no tendría sentido
+  if (lang === 'ca' && (d.va.dubtosa || d.va.acceptades.some(x => inicial(x) !== inicial(d.va.palabra)))) return null;
+  const propia = lang === 'es' ? d.es.palabra : d.va.palabra;
   if (!propia) return null;
   const l = inicial(propia);
   if (l === c.cat || !m.categorias.some(x => x.id === l)) return null;
@@ -546,12 +558,18 @@ export function masFalladas(e: EquipoMonstruos, n = 5): { id: string; veces: num
     .map(x => ({ id: x.id, veces: x.veces, sobra: x.sobra, falta: x.falta }));
 }
 
-/** «Lo que mejor se os da»: la categoría con más acierto (con dos decisiones bien como mínimo). */
+/** Decisiones como mínimo en una categoría para «Lo que mejor se os da». */
+export const MIN_DECISIONES_MEJOR = 5;
+
+/**
+ * «Lo que mejor se os da»: la categoría con más acierto, con `MIN_DECISIONES_MEJOR` decisiones como mínimo y
+ * ponderada por cuántas son (2 de 2 no gana a 20 de 21: se cuenta como si hubiera dos fallos más).
+ */
 export function loMejor(e: EquipoMonstruos): { menu: string; cat: string } | null {
   let mejor: { menu: string; cat: string; r: number; n: number } | null = null;
   for (const [clave, v] of Object.entries(e.porCategoria)) {
-    if (v.bien < 2) continue;
-    const r = v.bien / (v.bien + v.mal);
+    if (v.bien + v.mal < MIN_DECISIONES_MEJOR || v.bien === 0) continue;
+    const r = v.bien / (v.bien + v.mal + 2);
     if (!mejor || r > mejor.r || (r === mejor.r && v.bien > mejor.n)) {
       const [menu, cat] = clave.split(':');
       mejor = { menu, cat, r, n: v.bien };

@@ -10,11 +10,11 @@
  *   (la tarjeta, su caja buena y el rasgo que decide; en una dorada, su nota).
  * - Con «reducir movimiento», sin caídas: una cola de tres tarjetas que avanzan a saltos, cada una con su barra.
  */
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Volume2, Zap } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import {
-  RACHA_DOBLE, cajasDe, criterioActual, delantera, ejemplarDe, enTurbo, parado, porQue, progresoDe,
+  MAX_COGIDA, RACHA_DOBLE, cajasDe, criterioActual, delantera, ejemplarDe, enTurbo, parado, porQue, progresoDe,
   type Evento, type IndiceEquipo, type PartidaCajon, type Tarjeta,
 } from '../../lib/juegos/cajon';
 import type { CajaBanco } from '../../lib/juegos/bancos/ciencias/tipos';
@@ -74,7 +74,8 @@ function Fondo({ eso, forma }: { eso: boolean; forma: 'ancho' | 'alto' }) {
 /** Una caja de su fila. */
 const Caja = memo(function Caja({ caja, k, n, tecla, eso, p12, estado, onPulsar, contar }: {
   caja: CajaBanco; k: number; n: number; tecla: string; eso: boolean; p12: boolean;
-  estado: 'bien' | 'mal' | 'buena' | null; onPulsar: () => void; contar: number;
+  /** Estable (no cambia en cada fotograma): así la caja no se vuelve a pintar mientras caen las tarjetas. */
+  estado: 'bien' | 'mal' | 'buena' | null; onPulsar: (valor: string) => void; contar: number;
 }) {
   const { t } = useI18n();
   const madera = useHueco(eso ? null : HUECO_CAJON('caja'));
@@ -84,7 +85,7 @@ const Caja = memo(function Caja({ caja, k, n, tecla, eso, p12, estado, onPulsar,
       aria-label={t('Caja {nombre}, tecla {tecla}', { nombre: caja.etiqueta, tecla })}
       title={p12 ? caja.etiqueta : undefined}
       style={{ '--k': k, '--n': n, ...(madera ? { '--cj-madera': `url(${madera})` } : {}) } as CSSProperties}
-      onPulsar={onPulsar}
+      onPulsar={() => onPulsar(caja.valor)}
     >
       {!eso && <IconoCaja caja={caja} />}
       {!p12 && <span className="cj-etiqueta jg-contenido" lang="es">{caja.etiqueta}</span>}
@@ -170,7 +171,8 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
   const eso = partida.tramo.startsWith('e');
   const p12 = partida.tramo === 'p12';
   const crit = criterioActual(partida);
-  const cajas = cajasDe(partida, i, crit);
+  const ordenes = e.ordenes;
+  const cajas = useMemo(() => cajasDe(partida, i, crit), [ordenes, crit, i]); // eslint-disable-line react-hooks/exhaustive-deps
   const delante = delantera(e);
   const turbo = enTurbo(partida);
   const estaParado = parado(partida, i);
@@ -238,12 +240,21 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
     },
   });
 
-  /* ── La tarjeta «por qué» ── */
-  const explica = cayendo && porQueDe?.ej && porQueDe.crit ? porQue(partida.coleccion, porQueDe.ej, porQueDe.crit) : null;
-  const ejPQ = porQueDe?.ej ? ejemplarDe(partida.coleccion, porQueDe.ej) : null;
-  const textoPorQue = explica && ejPQ ? `${ejPQ.nombre.es}: ${explica.caja.etiqueta}. ${explica.nota ?? explica.rasgo}` : '';
-  const ejTrampa = trampa?.ej ? ejemplarDe(partida.coleccion, trampa.ej) : null;
-  const notaTrampa = trampa?.ej && trampa.crit ? porQue(partida.coleccion, trampa.ej, trampa.crit).nota : null;
+  /* ── Tocar una caja: una función estable, para que las cajas no se vuelvan a pintar en cada fotograma ── */
+  const puedeTocar = cayendo && !p.quieta;
+  const pulsarCaja = useCallback((valor: string) => { if (puedeTocar) onClasificar(i, valor); }, [puedeTocar, onClasificar, i]);
+
+  /* ── La tarjeta «por qué» (y la nota de una dorada acertada): se calculan con el evento, no en cada fotograma ── */
+  const coleccion = partida.coleccion;
+  const { explica, ejPQ, textoPorQue } = useMemo(() => {
+    const ex = porQueDe?.ej && porQueDe.crit ? porQue(coleccion, porQueDe.ej, porQueDe.crit) : null;
+    const ej = porQueDe?.ej ? ejemplarDe(coleccion, porQueDe.ej) : null;
+    return { explica: ex, ejPQ: ej, textoPorQue: ex && ej ? `${ej.nombre.es}: ${ex.caja.etiqueta}. ${ex.nota ?? ex.rasgo}` : '' };
+  }, [porQueDe, coleccion]);
+  const { ejTrampa, notaTrampa } = useMemo(() => ({
+    ejTrampa: trampa?.ej ? ejemplarDe(coleccion, trampa.ej) : null,
+    notaTrampa: trampa?.ej && trampa.crit ? porQue(coleccion, trampa.ej, trampa.crit).nota : null,
+  }), [trampa, coleccion]);
 
   const poseActual: PosePersonaje = pose?.pose ?? (turbo && cayendo ? 'carrera' : 'quieto');
   const aire = e.aire;
@@ -314,7 +325,7 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
         {sello && <span key={`s${sello.n}`} className="cj-sello-pos"><Sello color={sello.color}>{sello.texto}</Sello></span>}
         {aviso && !porQueDe && <span key={`a${aviso.n}`} className={`cj-aviso${aviso.oro ? ' oro' : ''}`} aria-hidden="true">{t(aviso.clave)}</span>}
 
-        {explica && ejPQ && porQueDe && (
+        {cayendo && explica && ejPQ && porQueDe && (
           <div key={`p${porQueDe.n}`} className={`cj-porque${porQueDe.tipo === 'aterriza' ? ' duda' : ''}`} role="note">
             <span className="cj-pq-fila">
               <TarjetaCajon ejemplar={ejPQ} eso={eso} className="mini" />
@@ -344,7 +355,7 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
               key={c.valor} caja={c} k={k} n={cajas.length} tecla={p.teclas[k] ?? ''} eso={eso} p12={p12}
               estado={cajaEstado?.valor === c.valor ? cajaEstado.estado : cajaEstado?.buena === c.valor ? 'buena' : null}
               contar={cajaEstado?.n ?? 0}
-              onPulsar={() => { if (cayendo && !p.quieta) onClasificar(i, c.valor); }}
+              onPulsar={pulsarCaja}
             />
           ))}
         </div>
@@ -353,7 +364,8 @@ function PanelCajonSinMemo(p: PropsPanelCajon) {
   );
 }
 
-export const PanelCajon = PanelCajonSinMemo;
+/** Con `memo`: no se vuelve a pintar si en la pantalla cambia otra cosa (la pausa, un aviso, el nombre que se edita). */
+export const PanelCajon = memo(PanelCajonSinMemo);
 
 /** Una tarjeta en el aire: colgada de su paracaídas (Primaria) o como muestra (ESO), en su carril y a su altura. */
 function TarjetaQueCae({ tarjeta, k, progreso, delante, partida, eso, carriles, mano, cogida, reducir, nombreDesafio, asas }: {
@@ -374,7 +386,12 @@ function TarjetaQueCae({ tarjeta, k, progreso, delante, partida, eso, carriles, 
         {!eso && !reducir && <Paracaidas color={tarjeta.dorada ? '#facc15' : COLORES_PARACAIDAS[tinte]} tono={tarjeta.dorada ? 50 : TONOS_PARACAIDAS[tinte]} />}
         {eso && !reducir && <span className="cj-hilo" aria-hidden="true" />}
         <TarjetaCajon ejemplar={ej} eso={eso} dorada={tarjeta.dorada} lupa={tarjeta.lupa} desafio={tarjeta.desafio} nombreDesafio={nombreDesafio} />
-        {reducir && <span className="cj-barra-t" aria-hidden="true"><span style={{ width: `${(1 - progreso) * 100}%` }} /></span>}
+        {/* Sin movimiento, la barra del tiempo que le queda; en la mano, la del rato que aún aguanta parada */}
+        {(reducir || mano) && (
+          <span className={`cj-barra-t${!reducir && tarjeta.retenida >= MAX_COGIDA ? ' cae' : ''}`} aria-hidden="true">
+            <span style={{ width: `${(reducir || tarjeta.retenida >= MAX_COGIDA ? 1 - progreso : 1 - tarjeta.retenida / MAX_COGIDA) * 100}%` }} />
+          </span>
+        )}
       </span>
     </span>
   );

@@ -4,9 +4,9 @@
  * tiempos por 1,4, 1 o 0,8) y el **Desafío** (de partida, sí desde 3.º; en 1.º y 2.º no existe). Se guardan en
  * `aulapro_cajon`. Un tramo sin colecciones sale como «Próximamente en este tramo».
  */
-import type { DefinicionAjustes } from './ajustes';
+import { MEZCLA, type AjustesJuego, type DefinicionAjustes } from './ajustes';
 import { DURACIONES, duracionDeTramo } from './cajon';
-import { COLECCIONES } from './bancos/ciencias';
+import { COLECCIONES, coleccionPorId, type ColeccionBanco } from './bancos/ciencias';
 import { TRAMOS, type Tramo } from './tramos';
 
 export const ID_CAJON = 'cajon';
@@ -19,7 +19,8 @@ const TRAMOS_CON_BANCO: readonly Tramo[] = TRAMOS.map(x => x.id).filter(t => COL
 
 /**
  * Los ajustes del juego: tramo, colección (o «Al azar»), duración de cada ronda, velocidad y el Desafío. Una colección
- * con dos criterios dice los dos («Animales: qué come · cómo nace»); con uno, solo su nombre.
+ * con dos criterios dice los dos («Animales: qué come · cómo nace»), salvo si su nombre ya los dice («Materiales: la
+ * corriente y el imán»); con uno, solo su nombre.
  */
 export const DEF_CAJON: DefinicionAjustes = {
   juego: ID_CAJON,
@@ -27,7 +28,7 @@ export const DEF_CAJON: DefinicionAjustes = {
   tituloFoco: 'Colección',
   nombreMezcla: { nombre: 'Al azar', ejemplo: '🎲' },
   focos: Object.fromEntries(TRAMOS_CON_BANCO.map(t => [t, COLECCIONES[t].map(c => ({
-    id: c.id, nombre: c.criterios.length > 1 ? `${c.nombre}: ${c.criterios.map(x => minuscula(x.nombre.replace(/^¿|\?$/g, ''))).join(' · ')}` : c.nombre, ejemplo: c.ejemplo,
+    id: c.id, nombre: c.criterios.length > 1 && !c.nombre.includes(':') ? `${c.nombre}: ${c.criterios.map(x => minuscula(x.nombre.replace(/^¿|\?$/g, ''))).join(' · ')}` : c.nombre, ejemplo: c.ejemplo,
   }))])),
   duracion: {
     titulo: 'Cada ronda',
@@ -54,6 +55,20 @@ export const DEF_CAJON: DefinicionAjustes = {
   ],
   idiomaVoz: 'es',
 };
+
+/**
+ * La colección de una partida nueva: la elegida en los ajustes o, con «Al azar», una del tramo (`azar`, de 0 a 1). En
+ * la «Revancha con las difíciles» (`revancha`, «col|ej|crit»), la colección de esas difíciles si es del tramo, aunque
+ * los ajustes digan «Al azar»: sortear otra dejaría la revancha sin ninguna de ellas.
+ */
+export function coleccionDePartida(ajustes: Pick<AjustesJuego, 'tramo' | 'foco'>, azar: number, revancha: readonly string[] = []): ColeccionBanco {
+  const lista = COLECCIONES[ajustes.tramo];
+  const deRevancha = revancha.map(k => coleccionPorId(k.split('|')[0])).find(c => c && c.tramo === ajustes.tramo);
+  if (deRevancha) return deRevancha;
+  if (ajustes.foco === MEZCLA) return lista[Math.min(lista.length - 1, Math.floor(azar * lista.length))];
+  const elegida = coleccionPorId(ajustes.foco);
+  return elegida && elegida.tramo === ajustes.tramo ? elegida : lista[0];
+}
 
 /* ── El récord de «Toda la clase»: los puntos de cada colección, en el dispositivo (nada del alumnado) ── */
 const CLAVE_RECORD = 'aulapro_cajon_record';

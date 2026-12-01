@@ -29,11 +29,11 @@ const aan: MenuMonstruo = {
   id: AAN, tramos: P34, tipo: 'palabras', nombre: 'a / an', ejemplo: 'an apple, a horse',
   categorias: [
     {
-      id: 'an', cartel: 'AN', antojo: 'I only eat things that go with AN!', ejemplo: 'an ant', ejemploId: `${AAN}-ant`,
+      id: 'an', cartel: 'an ___', antojo: 'I only eat things that go with AN!', ejemplo: 'an ant', ejemploId: `${AAN}-ant`,
       regla: T3('«an» va delante de un sonido de vocal: an apple.', '«an» va davant d’un so de vocal: an apple.', 'Use «an» before a vowel sound: an apple.'),
     },
     {
-      id: 'a', cartel: 'A', antojo: 'I only eat things that go with A!', ejemplo: 'a dog', ejemploId: `${AAN}-dog`,
+      id: 'a', cartel: 'a ___', antojo: 'I only eat things that go with A!', ejemplo: 'a dog', ejemploId: `${AAN}-dog`,
       regla: T3('«a» va delante de un sonido de consonante: a dog.', '«a» va davant d’un so de consonant: a dog.', 'Use «a» before a consonant sound: a dog.'),
     },
   ],

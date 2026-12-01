@@ -4,7 +4,7 @@
  * la vez, un segundo dedo no la coge y nunca se sale de la zona.
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { render, fireEvent, cleanup } from '@testing-library/react';
+import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import { useRef } from 'react';
 import { puntoEnZona, useArrastre, type PuntoArrastre } from './useArrastre';
 
@@ -65,5 +65,40 @@ describe('useArrastre', () => {
     ]);
     expect(a.dataset.cogida).toBeUndefined();
     expect(getByTestId('fija').dataset.cogida).toBeUndefined();
+  });
+});
+
+function Desmontable({ registro, ver, activo }: { registro: string[]; ver: boolean; activo: boolean }) {
+  const zona = useRef<HTMLDivElement>(null);
+  const { asas, arrastrando } = useArrastre<string>({
+    zona, activo,
+    alSoltar: (d, _p, c) => registro.push(`suelta ${d}${c ? ' cancelado' : ''}`),
+  });
+  return (
+    <div ref={zona} data-testid="zona" data-cogida={arrastrando('a') || undefined}>
+      {ver && <span data-testid="a" {...asas('a')} />}
+    </div>
+  );
+}
+
+describe('useArrastre: nada se queda colgado', () => {
+  it('si la cosa se desmonta a medio arrastre, al levantar el dedo se suelta cancelada', () => {
+    const registro: string[] = [];
+    const { getByTestId, rerender } = render(<Desmontable registro={registro} ver activo />);
+    fireEvent.pointerDown(getByTestId('a'), { pointerId: 7, clientX: 140 });
+    expect(getByTestId('zona').dataset.cogida).toBe('true');
+    rerender(<Desmontable registro={registro} ver={false} activo />);
+    act(() => { window.dispatchEvent(new PointerEventFalso('pointerup', { pointerId: 7 })); });
+    expect(registro).toEqual(['suelta a cancelado']);
+    expect(getByTestId('zona').dataset.cogida).toBeUndefined();
+  });
+
+  it('si el juego deja de estar activo (la pausa), lo que se arrastraba se suelta cancelado y no se puede soltar después', () => {
+    const registro: string[] = [];
+    const { getByTestId, rerender } = render(<Desmontable registro={registro} ver activo />);
+    fireEvent.pointerDown(getByTestId('a'), { pointerId: 8, clientX: 140 });
+    rerender(<Desmontable registro={registro} ver activo={false} />);
+    fireEvent.pointerUp(getByTestId('a'), { pointerId: 8, clientX: 300 });
+    expect(registro).toEqual(['suelta a cancelado']);
   });
 });

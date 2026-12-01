@@ -5,6 +5,7 @@ import { MENUS_MONSTRUOS } from './index';
 import { dibujoPorId } from '../../dibujos';
 import { TRAMOS } from '../../tramos';
 import { buenasPosibles, DESPENSA } from '../../monstruos';
+import { FUERA_DE_LETRAS } from './menus-p12';
 
 /**
  * Lo que el código puede comprobar del banco de «Monstruos glotones» (docs/JUEGOS_DISENO.md, apartado 7). Lo
@@ -100,6 +101,13 @@ describe('banco de Monstruos glotones', () => {
     for (const { c } of TODAS) expect(`${c.texto} ${c.resuelto ?? ''}`, c.id).not.toMatch(/—/);
   });
 
+  it('una categoría que vale también con las otras (BOTH) no es la del cartel de ninguna otra ni le falta su marca', () => {
+    const verbos = MENUS_MONSTRUOS.find(m => m.id === 'e34-verbos')!;
+    expect(verbos.categorias.filter(c => c.nuncaIntrusa).map(c => c.id)).toEqual(['dos']);
+    // Solo los cuatro de nivel de 3.º y 4.º de ESO
+    expect(verbos.cosas.filter(c => c.cat === 'dos').map(c => c.texto)).toEqual(['stop …', 'remember …', 'forget …', 'try …']);
+  });
+
   it('a / an: la forma buena lleva el artículo de su categoría', () => {
     for (const m of MENUS_MONSTRUOS.filter(x => x.id.endsWith('-aan'))) {
       for (const c of m.cosas) expect(c.resuelto, c.id).toBe(`${c.cat} ${c.texto}`);
@@ -128,6 +136,14 @@ describe('banco de Monstruos glotones', () => {
           expect(w, `${c.id}: ${w}`).not.toMatch(/^(ch|sh|th|wh|ph|kn|c[ei])/);
         }
       }
+    });
+    it('los dibujos que se ven como otra cosa (el casco es una bici, el oso y el peluche son el mismo) no entran en las letras ni en los colores', () => {
+      const letras = MENUS_MONSTRUOS.find(y => y.tipo === 'letras')!;
+      expect(letras.cosas.filter(c => FUERA_DE_LETRAS.includes(c.dibujo!)).map(c => c.id)).toEqual([]);
+      // En los colores, los que no son casi enteros de su color (o llevan otro color del menú bien a la vista)
+      const colores = MENUS_MONSTRUOS.find(y => y.tipo === 'colores')!;
+      const malos = ['seg-casco', 'esp-luna', 'tec-movil', 'tec-tablet', 'esc-cuaderno', 'dep-tenis', 'nat-cactus', 'fes-navidad', 'rop-calcetines', 'esc-autobus'];
+      expect(colores.cosas.filter(c => malos.includes(c.dibujo!)).map(c => c.id)).toEqual([]);
     });
     it('en 1.º y 2.º, ningún dibujo sale en dos categorías del mismo menú', () => {
       for (const x of MENUS_MONSTRUOS.filter(y => y.tramos.includes('p12') && y.tipo !== 'numeros')) {

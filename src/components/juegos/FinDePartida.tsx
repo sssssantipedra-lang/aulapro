@@ -4,10 +4,11 @@
  * botones «Jugar otra vez», «Revancha con las difíciles» (solo si hay algo fallado que repasar) y «Cambiar el nivel».
  *
  * Los botones esperan `ESPERA_FIN` (1,5 s) desde que aparece el final: un toque que seguía de la partida no empieza
- * otra sin querer. Cara a cara, el trofeo y quién gana salen también arriba y girados, para el equipo de enfrente.
+ * otra sin querer; pasado ese rato, el foco va a «Jugar otra vez». Cara a cara, el trofeo y quién gana salen también
+ * arriba y girados, para el equipo de enfrente. El lector de pantalla anuncia solo quién gana (no el repaso entero).
  * El confeti y la fanfarria los pone cada juego (tiene el lienzo y el sonido).
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Flame, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import type { Vista } from '../../lib/juegos/vista';
@@ -36,6 +37,8 @@ export interface PropsFinDePartida {
   repaso?: readonly [readonly ItemRepaso[], readonly ItemRepaso[]];
   /** El idioma del contenido del repaso y si se ofrece leerlo. */
   idiomaRepaso?: IdiomaVoz | null;
+  /** El de sus reglas, si es otro (`null`: el de la app). */
+  idiomaReglaRepaso?: IdiomaVoz | null;
   vozRepaso?: boolean;
   /** Los controles (sonido, pantalla completa, salir). */
   barra?: ReactNode;
@@ -50,10 +53,13 @@ export interface PropsFinDePartida {
 export function FinDePartida(p: PropsFinDePartida) {
   const { t } = useI18n();
   const [listo, setListo] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const id = window.setTimeout(() => setListo(true), ESPERA_FIN);
     return () => window.clearTimeout(id);
   }, []);
+  // Ya se puede pulsar: el foco, a «Jugar otra vez» (antes estaba deshabilitado y no se podía enfocar)
+  useEffect(() => { if (listo) caja.current?.querySelector<HTMLElement>('.cu-jugar')?.focus({ preventScroll: true }); }, [listo]);
   const empate = p.ganador.length !== 1;
   const clase = empate ? 'ambos' : p.ganador[0] === 0 ? 'rojo' : 'azul';
   const titulo = empate ? t('¡Empate!') : t('¡Victoria de {nombre}!', { nombre: p.nombres[p.ganador[0]] });
@@ -61,7 +67,7 @@ export function FinDePartida(p: PropsFinDePartida) {
   const hayFallos = !!p.repaso && p.repaso[0].length + p.repaso[1].length > 0;
 
   return (
-    <div className={`cu-fin fp${p.className ? ` ${p.className}` : ''}`} role="status">
+    <div className={`cu-fin fp${p.className ? ` ${p.className}` : ''}`}>
       {p.barra && <div className="cu-barra-fija">{p.barra}</div>}
       {p.vista === 'cara' && (
         <div className={`cu-fin-espejo ${clase}`} aria-hidden="true">
@@ -69,7 +75,7 @@ export function FinDePartida(p: PropsFinDePartida) {
           <span className="cu-fin-t">{titulo}</span>
         </div>
       )}
-      <div className={`cu-fin-caja fp-caja ${clase}${p.repaso ? ' con-repaso' : ''}${listo ? '' : ' espera'}`}>
+      <div ref={caja} className={`cu-fin-caja fp-caja ${clase}${p.repaso ? ' con-repaso' : ''}${listo ? '' : ' espera'}`}>
         <span className="fp-trofeo">{trofeo}</span>
         {p.personajes ? (
           <span className="fp-personajes">
@@ -84,7 +90,7 @@ export function FinDePartida(p: PropsFinDePartida) {
             })}
           </span>
         ) : p.figura}
-        <h2 className="cu-fin-t">{titulo}</h2>
+        <h2 className="cu-fin-t" aria-live="polite">{titulo}</h2>
         <p className="cu-fin-datos">{p.datos.map((d, k) => <span key={k}>{d}</span>)}</p>
         <div className="cu-fin-botones">
           <Boton alSoltar disabled={!listo} className="cu-jugar" onPulsar={p.onOtraVez}><RotateCcw size={22} aria-hidden="true" />{t('Jugar otra vez')}</Boton>
@@ -94,7 +100,7 @@ export function FinDePartida(p: PropsFinDePartida) {
           <Boton alSoltar disabled={!listo} className="cu-secundario" onPulsar={p.onCambiarNivel}><SlidersHorizontal size={20} aria-hidden="true" />{t('Cambiar el nivel')}</Boton>
         </div>
         {/* Después de los botones: en un móvil, sin desplazar, se puede volver a jugar; en horizontal, a la derecha */}
-        {p.repaso && <Repaso items={p.repaso} nombres={p.nombres} idioma={p.idiomaRepaso ?? null} conVoz={p.vozRepaso ?? true} />}
+        {p.repaso && <Repaso items={p.repaso} nombres={p.nombres} idioma={p.idiomaRepaso ?? null} idiomaRegla={p.idiomaReglaRepaso} conVoz={p.vozRepaso ?? true} />}
       </div>
     </div>
   );

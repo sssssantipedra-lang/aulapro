@@ -4,7 +4,9 @@
  * **solo sale si el navegador tiene voz en inglés** (decisión del dueño: sin oírlo sería aprender una regla escrita
  * sobre sonidos); y cómo se escribe -ing (se dobla la consonante, se va la e o solo se añade), que no estaba en la
  * especificación y se añade para que el tramo tenga cuatro menús aunque no haya voz. Inglés británico (at the
- * weekend, travelling). Escrito a mano y revisado dos veces; las trampas llevan su nota.
+ * weekend, travelling). Escrito a mano y revisado dos veces; las trampas llevan su nota. El de adjetivo + preposición
+ * se queda en A2 (revisión del 1-12-2026: aware of, capable of, fluent in o absorbed in eran de B1 o B2), así que OF
+ * es siempre miedo, orgullo, cansancio o lleno, como dice su regla.
  */
 import { T3, cosa, type MenuMonstruo, type Texto3 } from './tipos';
 
@@ -75,15 +77,16 @@ const adjprep: MenuMonstruo = {
   cosas: [
     ap('at', 'good', 'maths', T3('En castellano «bueno en», pero en inglés good AT.', 'En català «bo en», però en anglès good AT.', 'Not good in: good AT maths.')),
     ap('at', 'bad', 'sport'), ap('at', 'brilliant', 'chess'), ap('at', 'terrible', 'singing'), ap('at', 'excellent', 'drawing'),
-    ap('at', 'hopeless', 'cooking'), ap('at', 'great', 'football'), ap('at', 'better', 'English'), ap('at', 'worse', 'tennis'),
-    ap('at', 'amazing', 'dancing'), ap('at', 'quick', 'maths'),
-    ap('in', 'interested', 'music'), ap('in', 'involved', 'the project'), ap('in', 'rich', 'vitamins'),
+    ap('at', 'good', 'swimming'), ap('at', 'great', 'football'), ap('at', 'better', 'English'), ap('at', 'worse', 'tennis'),
+    ap('at', 'amazing', 'dancing'), ap('at', 'bad', 'cooking'),
+    ap('in', 'interested', 'music'), ap('in', 'interested', 'history'), ap('in', 'interested', 'animals'),
     ap('in', 'dressed', 'black', T3('En castellano «vestido de», pero en inglés dressed IN.', 'En català «vestit de», però en anglès dressed IN.', 'Not dressed of: dressed IN black.')),
-    ap('in', 'fluent', 'French'), ap('in', 'experienced', 'teaching'), ap('in', 'high', 'sugar'), ap('in', 'low', 'fat'),
-    ap('in', 'absorbed', 'a book'), ap('in', 'lost', 'thought'),
+    ap('in', 'dressed', 'a uniform'), ap('in', 'rich', 'vitamins'), ap('in', 'high', 'sugar'), ap('in', 'low', 'fat'),
+    ap('in', 'covered', 'mud', T3('En castellano «cubierto de», pero en inglés covered IN.', 'En català «cobert de», però en anglès covered IN.', 'Not covered of: covered IN mud.')),
+    ap('in', 'covered', 'snow'),
     ap('of', 'afraid', 'spiders'), ap('of', 'proud', 'my team'), ap('of', 'tired', 'waiting'), ap('of', 'scared', 'the dark'),
-    ap('of', 'full', 'water'), ap('of', 'fond', 'animals'), ap('of', 'jealous', 'her sister'), ap('of', 'capable', 'winning'),
-    ap('of', 'aware', 'the danger'), ap('of', 'sure', 'the answer'), ap('of', 'ashamed', 'myself'), ap('of', 'terrified', 'snakes'),
+    ap('of', 'full', 'water'), ap('of', 'terrified', 'snakes'), ap('of', 'frightened', 'ghosts'), ap('of', 'afraid', 'dogs'),
+    ap('of', 'scared', 'heights'), ap('of', 'proud', 'you'), ap('of', 'full', 'people'), ap('of', 'tired', 'homework'),
   ],
 };
 

@@ -52,6 +52,11 @@ export interface CategoriaMonstruo {
   color?: string;
   /** Un conjunto cerrado (los días, las estaciones, los irregulares): puede tener menos de diez cosas. */
   cerrada?: boolean;
+  /**
+   * Sus cosas nunca entran como intrusas con otro monstruo del menú: valen también con las otras categorías (los
+   * verbos que admiten -ing y to, como remember, irían bien con el monstruo de -ing y con el de to).
+   */
+  nuncaIntrusa?: boolean;
 }
 
 export interface MenuMonstruo {

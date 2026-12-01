@@ -124,7 +124,8 @@ const comparativo: MenuMonstruo = {
     more('comfortable'), more('popular'), more('delicious'), more('intelligent'), more('famous'),
     more('careful', T3('Acaba en -ful: va con more, more careful.', 'Acaba en -ful: va amb more, more careful.', 'Adjectives ending in -ful use more: more careful.')),
     more('boring', T3('Acaba en -ing: va con more, more boring.', 'Acaba en -ing: va amb more, more boring.', 'Adjectives ending in -ing use more: more boring.')),
-    irrC('good', 'better'), irrC('bad', 'worse'), irrC('far', 'further / farther'), irrC('many', 'more'), irrC('much', 'more'), irrC('little', 'less'),
+    irrC('good', 'better'), irrC('bad', 'worse'), irrC('far', 'further / farther'), irrC('many', 'more'), irrC('much', 'more'), cosa(CM, 'irr', 'little (not much)', { id: 'little', resuelto: 'little → less', nota: T3(
+      'little como «poco»: little → less (si es «pequeño», smaller).', 'little com a «poc»: little → less (si és «petit», smaller).', 'little meaning «not much»: little → less (meaning small: smaller).') }),
   ],
 };
 
@@ -143,11 +144,11 @@ const aanTrampas: MenuMonstruo = {
   id: AA, tramos: P56, tipo: 'palabras', nombre: 'a / an con trampas', ejemplo: 'an hour, a uniform',
   categorias: [
     {
-      id: 'an', cartel: 'AN', antojo: 'I only eat things that go with AN!', ejemplo: 'an apple', ejemploId: `${AA}-apple`,
+      id: 'an', cartel: 'an ___', antojo: 'I only eat things that go with AN!', ejemplo: 'an apple', ejemploId: `${AA}-apple`,
       regla: T3('«an» va delante de un sonido de vocal, aunque se escriba con h o u.', '«an» va davant d’un so de vocal, encara que s’escrigui amb h o u.', 'Use «an» before a vowel sound, even if it is spelt h or u.'),
     },
     {
-      id: 'a', cartel: 'A', antojo: 'I only eat things that go with A!', ejemplo: 'a dog', ejemploId: `${AA}-dog`,
+      id: 'a', cartel: 'a ___', antojo: 'I only eat things that go with A!', ejemplo: 'a dog', ejemploId: `${AA}-dog`,
       regla: T3('«a» va delante de un sonido de consonante, aunque se escriba con vocal.', '«a» va davant d’un so de consonant, encara que s’escrigui amb vocal.', 'Use «a» before a consonant sound, even if it is spelt with a vowel.'),
     },
   ],

@@ -9,6 +9,9 @@
  *   píxeles y en fracción (0 a 1), y nunca se sale. En la mitad girada (cara a cara, el azul arriba), las
  *   coordenadas se dan vuelta para que sigan a lo que ve ese equipo.
  * - **Un movimiento por fotograma** como mucho, por dedo: dos manos moviéndose no saturan la pantalla.
+ * - **Nada se queda colgado** (revisión del 1-12-2026): si lo que se arrastra desaparece a medio arrastre (se acaba la
+ *   ronda), al soltar el dedo se termina como cancelado; y si `activo` pasa a falso (la pausa, el final), todo lo
+ *   que se estaba arrastrando se suelta cancelado en ese momento.
  * Con el teclado no se arrastra: cada juego tiene sus teclas (apartado 2.4).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as PointerEventReact, type RefObject } from 'react';
@@ -95,6 +98,30 @@ export function useArrastre<T>(op: OpcionesArrastre<T>): { asas: (dato: T, clave
     const p = punto(a.x, a.y);
     if (p) opRef.current.alSoltar?.(a.dato, p, cancelado);
   }, [punto, vaciar]);
+
+  // Lo que se estaba arrastrando cuando el juego deja de estar activo (la pausa, el final): se suelta cancelado
+  const activo = op.activo !== false;
+  useEffect(() => {
+    if (activo) return;
+    for (const id of [...activos.current.keys()]) terminar(id, true);
+  }, [activo, terminar]);
+
+  // Si lo que se arrastra se desmonta, ya no le llegan sus eventos: se atienden en la ventana (y al desmontar el
+  // juego, se olvida todo sin avisar)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const huerfano = (e: PointerEvent) => { if (activos.current.has(e.pointerId)) terminar(e.pointerId, true); };
+    window.addEventListener('pointerup', huerfano);
+    window.addEventListener('pointercancel', huerfano);
+    document.addEventListener('lostpointercapture', huerfano);
+    const mapa = activos.current;
+    return () => {
+      window.removeEventListener('pointerup', huerfano);
+      window.removeEventListener('pointercancel', huerfano);
+      document.removeEventListener('lostpointercapture', huerfano);
+      mapa.clear();
+    };
+  }, [terminar]);
 
   const asas = useCallback((dato: T, clave: string = String(dato)): AsasArrastre => ({
     onPointerDown: e => {

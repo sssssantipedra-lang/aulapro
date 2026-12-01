@@ -15,14 +15,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { useReducedMotion } from 'framer-motion';
 import { FastForward, Home, Maximize2, Minimize2, Pause, Pencil, Play, RotateCcw, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react';
 import { useI18n } from '../../i18n';
-import { nombreFinal } from '../../lib/juegos/cuerda';
+import { nombreFinal } from '../../lib/juegos/equipos';
 import { formaDePanel } from '../../lib/juegos/vista';
 import { esEso, tramoDeClase, type ClaseDelJuego } from '../../lib/juegos/tramos';
-import { guardarAjustesJuego, leerAjustesJuego, MEZCLA, type AjustesJuego as Ajustes } from '../../lib/juegos/ajustes';
-import { DEF_CAJON, ID_CAJON, apuntarRecordCajon } from '../../lib/juegos/cajonAjustes';
+import { guardarAjustesJuego, leerAjustesJuego, type AjustesJuego as Ajustes } from '../../lib/juegos/ajustes';
+import { DEF_CAJON, ID_CAJON, apuntarRecordCajon, coleccionDePartida } from '../../lib/juegos/cajonAjustes';
 import { azarConSemilla, semillaNueva } from '../../lib/juegos/azar';
 import { apuntarDificiles, dificilesDe } from '../../lib/juegos/bancos';
-import { COLECCIONES, coleccionPorId } from '../../lib/juegos/bancos/ciencias';
 import {
   INTRO_CAMBIO, VELOCIDADES, cajasDe, criterioActual, dificilesDePartida, ejemplarDe,
   enTurbo, esRondaDorada, falladasDe, nuevaPartidaCajon, porQue, reducirCajon, restante,
@@ -303,15 +302,16 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
   function empezar(revancha = false) {
     guardarAjustesJuego(DEF_CAJON, ajustes);
     const semilla = semillaNueva();
-    const lista = COLECCIONES[ajustes.tramo];
-    const elegida = ajustes.foco === MEZCLA ? lista[Math.floor(azarConSemilla(semilla).azar() * lista.length)] : coleccionPorId(ajustes.foco) ?? lista[0];
+    const dificiles = revancha ? dificilesDe(ID_CAJON) : [];
+    // En la revancha, la colección de las difíciles (con «Al azar» saldría otra, sin ninguna de ellas)
+    const elegida = coleccionDePartida(ajustes, azarConSemilla(semilla).azar(), dificiles);
     despachar({
       tipo: 'nueva',
       partida: nuevaPartidaCajon({
         coleccion: elegida, semilla, duracion: ajustes.duracion,
         // Con toda la clase, la velocidad más lenta: la clase lo dice en voz alta y alguien toca
         velocidad: ajustes.propias.modo === 'clase' ? 'lenta' : (ajustes.propias.velocidad as Velocidad) in VELOCIDADES ? ajustes.propias.velocidad as Velocidad : 'normal',
-        desafio: ajustes.propias.desafio !== false, revancha: revancha ? dificilesDe(ID_CAJON) : [], solo: ajustes.propias.modo === 'clase',
+        desafio: ajustes.propias.desafio !== false, revancha: dificiles, solo: ajustes.propias.modo === 'clase',
       }),
     });
     setPausa(false);
@@ -322,8 +322,12 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
   const alAcabarLaCuenta = useCallback(() => setFase('juego'), []);
   const alPasarLaCuenta = useCallback(() => efecto('tic'), [efecto]);
 
-  /* ── El bucle: el tiempo de juego, que no corre en pausa ni con la pestaña oculta ── */
-  const corre = fase === 'juego' && !pausa && !!partida && (partida.fase === 'cayendo' || partida.fase === 'intro' || partida.fase === 'entre');
+  /*
+   * ── El bucle: el tiempo de juego, que no corre en pausa ni con la pestaña oculta ──
+   * Tampoco en el repaso entre rondas, donde no cae nada: el reloj se queda donde acabó la ronda y sigue con el cartel
+   * de la siguiente (así no se pinta la pantalla entera 60 veces por segundo sin que se mueva nada).
+   */
+  const corre = fase === 'juego' && !pausa && !!partida && (partida.fase === 'cayendo' || partida.fase === 'intro');
   useBucle(useCallback((ahora: number) => despachar({ tipo: 'tick', ahora }), []), corre, numPartida);
 
   /* ── Sonidos de la ronda: el «tic» de los últimos segundos, el turbo, el final de ronda y el cambio de regla ── */
@@ -465,17 +469,18 @@ export function AlCajon({ onClose, clase }: { onClose: () => void; clase?: Clase
     </div>
   );
 
-  // Para el lector de pantalla: lo último que ha pasado a cada equipo
-  const avisos = ([0, 1] as const).map(i => {
-    const ev = partida?.equipos[i].evento;
-    if (!ev || !partida || !ev.ej || !ev.crit) return ev?.tipo === 'desafioCobrado' ? t('Desafío ganado: {n} puntos', { n: ev.puntos ?? 0 }) : '';
-    const nombre = ejemplarDe(partida.coleccion, ev.ej).nombre.es;
-    const pq = porQue(partida.coleccion, ev.ej, ev.crit);
+  // Para el lector de pantalla: lo último que ha pasado a cada equipo (solo cambia con un evento, no en cada fotograma)
+  const coleccion = partida?.coleccion;
+  const ev0 = partida?.equipos[0].evento ?? null, ev1 = partida?.equipos[1].evento ?? null;
+  const avisos = useMemo(() => [ev0, ev1].map(ev => {
+    if (!ev || !coleccion || !ev.ej || !ev.crit) return ev?.tipo === 'desafioCobrado' ? t('Desafío ganado: {n} puntos', { n: ev.puntos ?? 0 }) : '';
+    const nombre = ejemplarDe(coleccion, ev.ej).nombre.es;
+    const pq = porQue(coleccion, ev.ej, ev.crit);
     if (ev.tipo === 'acierto') return t('Acierto: {nombre}, {caja}, {n} puntos', { nombre, caja: pq.caja.etiqueta, n: ev.puntos ?? 0 });
     if (ev.tipo === 'fallo') return t('Fallo: {nombre} va en {caja}. {porque}', { nombre, caja: pq.caja.etiqueta, porque: pq.nota ?? pq.rasgo });
     if (ev.tipo === 'aterriza') return t('Al cubo de dudas: {nombre} va en {caja}', { nombre, caja: pq.caja.etiqueta });
     return '';
-  }) as [string, string];
+  }) as [string, string], [ev0, ev1, coleccion, t]);
 
   const repaso = useMemo<[ItemRepaso[], ItemRepaso[]] | undefined>(() => {
     if (!partida || !terminado) return undefined;

@@ -18,6 +18,8 @@ export const EN: Record<string, string> = {
   'Quién juega': 'Who plays',
   'Dos equipos': 'Two teams',
   'Toda la clase': 'Whole class',
+  'Este navegador no tiene voz en inglés: en «Sonido inicial», cada dibujo lleva su palabra escrita.':
+    'This browser has no English voice: in «First sound», each picture shows its word.',
   'Con el teclado: el equipo rojo mueve con W, A, S y D, mete o saca con E y sirve con Q; el azul, con las flechas, O y P. Espacio, pausa.':
     'With the keyboard: the red team moves with W, A, S and D, puts in or takes out with E and serves with Q; the blue team uses the arrows, O and P. Space pauses.',
   // Menús
@@ -92,6 +94,8 @@ export const CA: Record<string, string> = {
   'Quién juega': 'Qui juga',
   'Dos equipos': 'Dos equips',
   'Toda la clase': 'Tota la classe',
+  'Este navegador no tiene voz en inglés: en «Sonido inicial», cada dibujo lleva su palabra escrita.':
+    'Aquest navegador no té veu en anglès: a «So inicial», cada dibuix porta la paraula escrita.',
   'Con el teclado: el equipo rojo mueve con W, A, S y D, mete o saca con E y sirve con Q; el azul, con las flechas, O y P. Espacio, pausa.':
     'Amb el teclat: l’equip vermell es mou amb W, A, S i D, posa o treu amb E i serveix amb Q; el blau, amb les fletxes, O i P. Espai, pausa.',
   'Sonido inicial': 'So inicial',

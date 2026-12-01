@@ -51,6 +51,11 @@ export const RACHA_DESAFIO = 6;
 export const PUNTOS_DORADA = 3;
 export const PUNTOS_DESAFIO = 3;
 export const RELAMPAGO = 30_000;
+/**
+ * Lo más que una tarjeta se queda parada en la mano (sumando todas las veces que se coge): da para arrastrarla con
+ * calma, pero sujetarla no la salva de aterrizar (ni anula un Desafío).
+ */
+export const MAX_COGIDA = 2500;
 /** Lo que dura el cartel de una ronda nueva y el de «¡Cambio de regla!». */
 export const INTRO = 1800;
 export const INTRO_CAMBIO = 4000;
@@ -62,8 +67,11 @@ export const BLOQUE = 4;
 /** Una tarjeta que aún no ha salido. `desafio`: el equipo que la ha mandado. */
 export interface Pendiente { ej: string; crit: string; dorada: boolean; lupa: boolean; desafio: IndiceEquipo | null }
 
-/** Una tarjeta en el aire. `nace` y `dura`, en el reloj del equipo; `carril`, de 0 a `carriles - 1`. */
-export interface Tarjeta extends Pendiente { uid: number; nace: number; dura: number; carril: number; cogida: boolean }
+/**
+ * Una tarjeta en el aire. `nace` y `dura`, en el reloj del equipo; `carril`, de 0 a `carriles - 1`. `retenida`: lo
+ * que lleva parada en la mano (como mucho `MAX_COGIDA`; después sigue cayendo aunque se sujete).
+ */
+export interface Tarjeta extends Pendiente { uid: number; nace: number; dura: number; carril: number; cogida: boolean; retenida: number }
 
 export interface Acierto { ej: string; crit: string; puntos: number; dorada: boolean }
 /** Un fallo: `elegida` es la caja que tocó, o `null` si aterrizó sin clasificar (al cubo de dudas). */
@@ -170,8 +178,13 @@ export type AccionCajon =
 
 export const claveDe = (ej: string, crit: string): string => `${ej}|${crit}`;
 
+/** Los ejemplares de cada colección por su id (se consultan en cada fotograma). */
+const INDICES = new WeakMap<ColeccionBanco, Map<string, EjemplarBanco>>();
+
 export function ejemplarDe(c: ColeccionBanco, id: string): EjemplarBanco {
-  const e = c.ejemplares.find(x => x.id === id);
+  let indice = INDICES.get(c);
+  if (!indice) { indice = new Map(c.ejemplares.map(x => [x.id, x])); INDICES.set(c, indice); }
+  const e = indice.get(id);
   if (!e) throw new Error(`«${c.id}» no tiene el ejemplar «${id}»`);
   return e;
 }
@@ -326,7 +339,7 @@ function sacar(p: PartidaCajon, e: EquipoCajon, azar: Azar, uid: number, ahora: 
   // Un carril que no sea ninguno de los dos últimos (si se puede)
   const libres = Array.from({ length: p.carriles }, (_, k) => k).filter(k => !e.carriles.slice(-2).includes(k));
   const carril = libres[Math.floor(azar() * libres.length)] ?? 0;
-  const t: Tarjeta = { ...sig, uid, nace: e.reloj, dura: RITMO[p.tramo].caida * VELOCIDADES[p.velocidad], carril, cogida: false };
+  const t: Tarjeta = { ...sig, uid, nace: e.reloj, dura: RITMO[p.tramo].caida * VELOCIDADES[p.velocidad], carril, cogida: false, retenida: 0 };
   return {
     ...e, cola: resto, aire: [...e.aire, t], proxima: e.reloj + intervalo(p, ahora), carriles: [...e.carriles.slice(-3), carril],
     vistas: e.vistas.includes(claveDe(sig.ej, sig.crit)) ? e.vistas : [...e.vistas, claveDe(sig.ej, sig.crit)],
@@ -344,7 +357,8 @@ function tick(p: PartidaCajon, ahora: number): PartidaCajon {
     const q = { ...p, ahora };
     return ahora >= p.finFase ? empezarRonda(q) : q;
   }
-  if (p.fase !== 'cayendo') return { ...p, ahora };
+  // Entre rondas, en la balanza o al final no pasa nada: la misma partida (la pantalla no se vuelve a pintar)
+  if (p.fase !== 'cayendo') return p;
   const { azar, semilla } = azarConSemilla(p.semilla);
   let uid = p.uid;
   const equipos = [...p.equipos] as [EquipoCajon, EquipoCajon];
@@ -354,9 +368,14 @@ function tick(p: PartidaCajon, ahora: number): PartidaCajon {
     const dt = Math.max(0, ahora - Math.max(p.ahora, e.paradoHasta));
     if (dt > 0) {
       const reloj = e.reloj + dt;
-      // Las cogidas no caen: se quedan en la mano
-      e = { ...e, reloj, aire: e.aire.map(t => (t.cogida ? { ...t, nace: t.nace + dt } : t)) };
-      const aterrizan = e.aire.filter(t => !t.cogida && reloj - t.nace >= t.dura);
+      // Las cogidas no caen mientras no pasen de `MAX_COGIDA` en la mano; después, siguen cayendo aunque se sujeten
+      e = {
+        ...e, reloj, aire: e.aire.map(t => {
+          const quieta = t.cogida ? Math.min(dt, Math.max(0, MAX_COGIDA - t.retenida)) : 0;
+          return quieta > 0 ? { ...t, nace: t.nace + quieta, retenida: t.retenida + quieta } : t;
+        }),
+      };
+      const aterrizan = e.aire.filter(t => reloj - t.nace >= t.dura);
       for (const t of aterrizan) {
         e = { ...e, aire: e.aire.filter(x => x.uid !== t.uid), racha: 0, fallos: [...e.fallos, { ej: t.ej, crit: t.crit, elegida: null, ronda: p.ronda }] };
         e = evento(e, {
@@ -452,6 +471,13 @@ function terminarRonda(p: PartidaCajon): PartidaCajon {
   if (p.fase !== 'cayendo') return p;
   const vaciar = (e: EquipoCajon): EquipoCajon => ({ ...e, aire: [], cola: [], desafioListo: false, paradoHasta: 0, proxima: e.reloj });
   const equipos: [EquipoCajon, EquipoCajon] = [vaciar(p.equipos[0]), vaciar(p.equipos[1])];
+  // Un Desafío que el rival ha cogido con el dedo y no ha clasificado antes del final, para quien lo mandó: sujetarlo
+  // no lo anula. El que sigue cayendo sin tocar o aún no ha salido no cuenta para nadie (no ha tenido tiempo).
+  for (const i of [0, 1] as const) {
+    for (const t of p.equipos[i].aire) {
+      if (t.desafio !== null && (t.cogida || t.retenida > 0)) equipos[t.desafio] = cobrarDesafio(equipos[t.desafio], PUNTOS_DESAFIO, p.ahora);
+    }
+  }
   const q: PartidaCajon = { ...p, equipos };
   // Tras la relámpago, directos a la balanza
   if (p.ronda === 4) return aLaBalanza(q);

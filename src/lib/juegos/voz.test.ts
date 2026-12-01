@@ -53,4 +53,13 @@ describe('la voz de los juegos', () => {
     expect(habladas[0]).toMatchObject({ text: 'umbrella', lang: 'en-GB' });
     expect(decir('  ', 'en')).toBe(false);
   });
+
+  it('no pregunta las voces al navegador en cada pintado: se guardan hasta que el navegador avisa de un cambio', () => {
+    const getVoices = vi.fn(() => [V('en-GB', 'Daniel')]);
+    vi.stubGlobal('speechSynthesis', { getVoices, cancel: vi.fn(), speak: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    const { result, rerender } = renderHook(() => useVoz('en'));
+    for (let k = 0; k < 20; k++) rerender();
+    expect(result.current.disponible).toBe(true);
+    expect(getVoices.mock.calls.length).toBeLessThanOrEqual(2);
+  });
 });

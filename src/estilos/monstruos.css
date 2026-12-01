@@ -72,7 +72,7 @@
 .mo-fondo.eso { background:linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px) 0 0 / 28px 28px, #0f172a; }
 .mo-panel.eso { color:#e2e8f0; box-shadow:none; }
 
-.mo-cab { display:flex; align-items:center; gap:8px; min-width:0; font-weight:900; text-transform:uppercase; font-size:clamp(13px, 4.4cqh, 34px); line-height:1.1; }
+.mo-cab { position:relative; z-index:2; display:flex; align-items:center; gap:8px; min-width:0; font-weight:900; text-transform:uppercase; font-size:clamp(13px, 4.4cqh, 34px); line-height:1.1; }
 .mo-nombre { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--mo-c); }
 .mo-panel.eso .mo-nombre { color:#f8fafc; }
 .mo-racha { display:inline-flex; gap:4px; }
@@ -83,11 +83,11 @@
 .mo-puntos { flex:none; min-width:2.2em; padding:2px 10px; border-radius:999px; background:var(--mo-c); color:#fff; text-align:center; font-variant-numeric:tabular-nums; }
 
 /* La escena: el monstruo, su cartel y la paciencia */
-.mo-escena { position:relative; min-height:0; display:flex; align-items:stretch; gap:clamp(6px, 2cqw, 20px); padding-bottom:clamp(10px, 2.6cqh, 22px); }
+.mo-escena { position:relative; z-index:1; min-height:0; display:flex; align-items:stretch; gap:clamp(6px, 2cqw, 20px); padding-bottom:clamp(10px, 2.6cqh, 22px); }
 .mo-cola { position:absolute; left:2%; bottom:clamp(12px, 3cqh, 24px); display:flex; gap:4px; opacity:.28; pointer-events:none; }
 .mo-cola span { width:clamp(14px, 5cqh, 44px); height:clamp(16px, 6cqh, 52px); border-radius:50% 50% 30% 30%; background:#4c1d95; }
 .mo-panel.eso .mo-cola span { background:#334155; border-radius:6px; }
-.mo-bicho { position:relative; flex:none; height:100%; aspect-ratio:1; max-width:44%; margin-left:clamp(10px, 4cqw, 60px); transform:scale(var(--mo-crece, 1)); transform-origin:50% 100%; transition:transform .4s; }
+.mo-bicho { position:relative; flex:none; align-self:flex-end; height:82%; aspect-ratio:1; max-width:44%; margin-left:clamp(10px, 4cqw, 60px); transform:scale(var(--mo-crece, 1)); transform-origin:50% 100%; transition:transform .4s; }
 .mo-bicho.llega { animation:mo-llega .8s cubic-bezier(.34, 1.4, .64, 1) both; }
 @keyframes mo-llega { from { transform:translateX(70%) scale(.5); opacity:0; } to { transform:scale(var(--mo-crece, 1)); opacity:1; } }
 .mo-bicho.impaciente .mo-monstruo { animation:mo-impaciente .35s ease-in-out infinite; }
@@ -194,6 +194,9 @@
 @keyframes mo-faltaba { 50% { transform:scale(1.08); } }
 .mo-cosa.oculta { font-size:clamp(20px, 8cqh, 60px); font-weight:900; color:#94a3b8; }
 .mo-dib { width:calc(var(--mo-tw, 80px) * .86); height:calc(var(--mo-th, 80px) * .86); object-fit:contain; }
+.mo-dib.con-palabra { height:calc(var(--mo-th, 80px) * .62); }
+.mo-palabra-letra { display:block; font-family:'Andika', 'Comic Sans MS', system-ui, sans-serif; font-weight:700; line-height:1; font-size:max(12px, min(calc(var(--mo-th, 80px) * .2), calc(var(--mo-tw, 80px) / 6))); color:#334155; }
+.mo-palabra-letra b { color:#b45309; font-size:1.25em; }
 .mo-dib-p { flex:none; width:auto; height:calc(var(--mo-th, 80px) * .46); max-width:90%; object-fit:contain; }
 .mo-palabra { display:block; max-width:100%; font-weight:800; line-height:1.08; text-align:center; overflow-wrap:break-word;
   font-size:max(13px, min(calc(var(--mo-th, 80px) * .3), calc(var(--mo-tw, 120px) / (var(--mo-len, 6) * .58)))); }
@@ -217,26 +220,31 @@
 .mo-panel.eso .mo-cosa .mo-palabra { font-family:ui-monospace, 'SFMono-Regular', Menlo, monospace; font-weight:700; }
 
 /* ── La mesa: el camarero, el plato y «¡A comer!» ── */
-.mo-mesa { --mo-pj:clamp(44px, 16cqh, 150px); position:relative; display:flex; align-items:flex-end; gap:clamp(6px, 1.6cqw, 16px); height:clamp(56px, 17cqh, 170px); }
+.mo-mesa { --mo-pj:clamp(44px, 16cqh, 150px); position:relative; display:flex; align-items:flex-end; gap:clamp(6px, 1.6cqw, 16px); height:max(var(--mo-mesa-min, 0px), clamp(56px, 17cqh, 170px)); }
+.mo-mesa[data-lleno] { --mo-pj:min(clamp(44px, 16cqh, 150px), 64px); }
+.mo-mesa[data-lleno] .mo-comer { min-width:clamp(64px, 12cqw, 130px); }
 .mo-camarero { flex:none; display:flex; align-items:flex-end; transition:transform .38s cubic-bezier(.5, 0, .5, 1); }
 .mo-camarero.sirve { transform:translate(12cqw, -34cqh); }
-.mo-plato { flex:1; min-width:0; align-self:stretch; max-height:100%; overflow:hidden; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding:6px 14px; border-radius:999px; background:radial-gradient(ellipse at center, #fff 55%, #e2e8f0 56%, #fff 66%, #cbd5e1 100%); border:3px solid #94a3b8; box-shadow:0 6px 0 rgba(0,0,0,.15); transition:transform .38s cubic-bezier(.5, 0, .5, 1); }
+.mo-plato { flex:1; min-width:0; align-self:stretch; max-height:100%; overflow:hidden; display:grid; grid-template-columns:repeat(var(--mo-pc, 1), var(--mo-ptw, 44px)); grid-auto-rows:var(--mo-pth, 44px); align-content:center; justify-content:center; gap:4px; border-radius:999px; background:radial-gradient(ellipse at center, #fff 55%, #e2e8f0 56%, #fff 66%, #cbd5e1 100%); border:3px solid #94a3b8; box-shadow:0 6px 0 rgba(0,0,0,.15); transition:transform .38s cubic-bezier(.5, 0, .5, 1); }
 .mo-plato.viaja { transform:translateY(-30cqh) scale(.85); }
-.mo-plato.vacio { border-style:dashed; }
+.mo-plato.vacio { display:flex; align-items:center; justify-content:center; border-style:dashed; }
+/* Con más de una fila, un plato de bordes redondeados (una elipse cortaría las esquinas) */
+.mo-plato[data-filas] { border-radius:clamp(14px, 3cqh, 28px); }
 .mo-plato-pista { font-size:clamp(12px, 3.4cqh, 26px); font-weight:700; color:#64748b; }
 .mo-panel.eso .mo-plato { background:#111827; border:1.5px solid #64748b; border-radius:10px; box-shadow:none; }
-.mo-en-plato { --mo-pl:clamp(44px, 12cqh, 110px); position:relative; display:flex; align-items:center; justify-content:center; flex-direction:column; min-width:var(--mo-pl); height:var(--mo-pl); padding:4px 8px; border-radius:12px; border:2px solid #e2e8f0; background:#fff; color:#0f172a; animation:mo-al-plato .28s cubic-bezier(.34, 1.56, .64, 1) both; }
-.mo-en-plato .mo-dib { width:auto; height:calc(var(--mo-pl) - 10px); max-width:calc(var(--mo-pl) * 1.2); }
+.mo-en-plato { --mo-tw:var(--mo-ptw, 44px); --mo-th:var(--mo-pth, 44px); position:relative; display:flex; align-items:center; justify-content:center; flex-direction:column; width:var(--mo-ptw, 44px); height:var(--mo-pth, 44px); min-width:0; padding:2px 4px; border-radius:10px; border:2px solid #e2e8f0; background:#fff; color:#0f172a; overflow:hidden; animation:mo-al-plato .28s cubic-bezier(.34, 1.56, .64, 1) both; }
+.mo-en-plato .mo-dib { width:100%; height:100%; min-height:0; }
 .mo-en-plato .mo-dib-p { display:none; }
-.mo-en-plato .mo-palabra { font-size:clamp(12px, 3.6cqh, 28px); white-space:nowrap; }
-.mo-en-plato .mo-cuenta { width:calc(var(--mo-pl) * 1.5); height:calc(var(--mo-pl) - 8px); }
+.mo-en-plato .mo-palabra { font-size:max(12px, min(calc(var(--mo-pth, 44px) * .36), calc((var(--mo-ptw, 88px) - 10px) / (var(--mo-len, 6) * .58)))); line-height:1.05; }
+.mo-panel.eso .mo-en-plato .mo-palabra { font-size:max(12px, min(calc(var(--mo-pth, 44px) * .34), calc((var(--mo-ptw, 88px) - 10px) / (var(--mo-len, 6) * .66)))); }
+.mo-en-plato .mo-cuenta { width:100%; height:100%; }
 .mo-panel.eso .mo-en-plato { background:#1e293b; color:#f1f5f9; border-color:#475569; }
 @keyframes mo-al-plato { from { transform:translateY(-60%) scale(.6); opacity:0; } to { transform:none; opacity:1; } }
 .mo-en-plato.comida { animation:mo-comida .3s ease-in forwards; }
 @keyframes mo-comida { to { transform:translate(-30%, -140%) scale(.2); opacity:0; } }
 .mo-en-plato.escupida { border-color:#ef4444; background:#fee2e2; animation:mo-escupida .5s ease-out both; }
 @keyframes mo-escupida { 0% { transform:translateY(-120%) scale(.5); } 60% { transform:translateY(10%) rotate(-8deg); } 100% { transform:none; } }
-.mo-marca-mal { position:absolute; top:-8px; right:-8px; width:24px; height:24px; border-radius:50%; background:#dc2626; color:#fff; font-size:14px; font-weight:900; line-height:24px; text-align:center; }
+.mo-marca-mal { position:absolute; top:2px; right:2px; width:22px; height:22px; border-radius:50%; background:#dc2626; color:#fff; font-size:13px; font-weight:900; line-height:22px; text-align:center; box-shadow:0 0 0 2px #fff; }
 .mo-comer { flex:none; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:clamp(72px, 16cqw, 170px); min-height:72px; height:clamp(72px, 17cqh, 160px); padding:6px 12px; border:none; border-radius:22px; background:linear-gradient(180deg, #22c55e, #15803d); color:#fff; font-size:clamp(14px, 4.2cqh, 34px); font-weight:900; box-shadow:0 6px 0 #14532d; touch-action:none; }
 .mo-comer svg { width:clamp(20px, 6cqh, 44px); height:clamp(20px, 6cqh, 44px); }
 .mo-comer:disabled { background:#94a3b8; box-shadow:0 6px 0 #64748b; opacity:.7; }
@@ -250,14 +258,8 @@
 .mo-panel.bajo .mo-cab { font-size:14px; }
 .mo-panel.bajo .mo-ejemplo { display:none; }
 .mo-panel.bajo .mo-cartel { padding:4px 8px; border-width:2px; box-shadow:0 3px 0 #7c2d12; }
-.mo-panel.bajo .mo-mesa { height:58px; }
-.mo-plato[data-muchos] .mo-en-plato { --mo-pl:clamp(36px, 8cqh, 80px); }
-.mo-plato[data-muchisimos] .mo-en-plato { --mo-pl:clamp(30px, 6cqh, 60px); }
-.mo-panel.bajo .mo-plato[data-muchos] .mo-en-plato { --mo-pl:36px; padding:2px 4px; }
-.mo-panel.bajo .mo-plato[data-muchos] .mo-palabra { font-size:12px; }
-.mo-panel.bajo .mo-plato { padding:3px 8px; gap:3px; }
+.mo-panel.bajo .mo-mesa { height:max(var(--mo-mesa-min, 0px), 58px); }
 .mo-panel.bajo .mo-comer { height:56px; min-height:56px; min-width:64px; border-radius:16px; }
-.mo-panel.bajo .mo-en-plato { --mo-pl:44px; }
 .mo-panel.bajo .mo-escena { padding-bottom:12px; }
 .mo-panel.bajo .mo-paciencia { height:8px; }
 .mo-panel.estrecho .mo-bicho { margin-left:4px; max-width:34%; }
@@ -269,7 +271,8 @@
 
 /* El final */
 .mo-trofeo-img { height:clamp(60px, 16vh, 200px); object-fit:contain; }
-.mo-datos { display:flex; flex-direction:column; align-items:center; gap:2px; }
+.mo-datos { display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; }
+.mo-mejor { max-width:100%; overflow-wrap:anywhere; }
 .mo-rp { display:inline-flex; align-items:center; gap:.4em; flex-wrap:wrap; }
 .mo-rp img { height:1.4em; width:auto; }
 .mo-rp-cat { padding:1px 6px; border-radius:6px; background:#ede9fe; color:#5b21b6; font-size:.55em; font-weight:800; }

@@ -7,7 +7,10 @@
  * **Fuera, por ambiguas** (valen dos de las opciones del mismo menú y el monstruo no sabría cuál quiere): do o take
  * an exam, a course o a quiz; make o take a decision; make o take notes; make o take a phone call; do o take
  * exercise; los verbos que admiten -ing y to sin cambiar el significado (like, love, hate, prefer, start, begin) y
- * need (need to do, need doing). Escrito a mano y revisado dos veces.
+ * need (need to do, need doing). Los que cambian de significado (BOTH) solo son buenos con su monstruo y **nunca
+ * entran como intrusas** con el de -ing o el de to: «remember doing» y «remember to do» son correctos los dos
+ * (`nuncaIntrusa`). Se dejan los cuatro de nivel de 3.º y 4.º (stop, remember, forget, try); regret, go on y mean
+ * eran de B2 o C1 (revisión del 1-12-2026). Escrito a mano y revisado dos veces.
  */
 import { T3, cosa, type MenuMonstruo, type Texto3 } from './tipos';
 
@@ -32,7 +35,7 @@ const verbos: MenuMonstruo = {
       regla: T3('Estos van seguidos de to + infinitivo: want to go.', 'Aquests van seguits de to + infinitiu: want to go.', 'These are followed by to + infinitive: want to go.'),
     },
     {
-      id: 'dos', cartel: 'BOTH', antojo: 'I only eat verbs that take both, with a different meaning!', ejemplo: 'stop talking / stop to talk', ejemploId: `${VE}-stop`, cerrada: true,
+      id: 'dos', cartel: 'BOTH', antojo: 'I only eat verbs that take both, with a different meaning!', ejemplo: 'stop talking / stop to talk', ejemploId: `${VE}-stop`, cerrada: true, nuncaIntrusa: true,
       regla: T3('Admiten los dos, pero cambia el significado.', 'Admeten totes dues formes, però canvia el significat.', 'They take both, but the meaning changes.'),
     },
   ],
@@ -54,12 +57,6 @@ const verbos: MenuMonstruo = {
       'forget doing: olvidar lo que pasó. forget to do: olvidarse de hacerlo.', 'forget doing: oblidar el que va passar. forget to do: oblidar-se de fer-ho.', 'forget doing: forget a past event. forget to do: not do it.')),
     vDos('try', 'try doing / try to do', T3(
       'try doing: probar algo. try to do: intentar hacerlo.', 'try doing: provar una cosa. try to do: intentar fer-ho.', 'try doing: experiment with it. try to do: make an effort.')),
-    vDos('regret', 'regret doing / regret to tell', T3(
-      'regret doing: arrepentirse de lo hecho. regret to tell: lamentar decir algo.', 'regret doing: penedir-se del que s’ha fet. regret to tell: lamentar dir una cosa.', 'regret doing: be sorry about the past. regret to tell: be sorry to give news.')),
-    vDos('go on', 'go on doing / go on to do', T3(
-      'go on doing: seguir haciendo. go on to do: pasar a hacer otra cosa.', 'go on doing: continuar fent. go on to do: passar a fer una altra cosa.', 'go on doing: continue. go on to do: do something next.')),
-    vDos('mean', 'mean doing / mean to do', T3(
-      'mean doing: implicar. mean to do: tener la intención.', 'mean doing: implicar. mean to do: tenir la intenció.', 'mean doing: involve. mean to do: intend to.')),
   ],
 };
 
@@ -110,7 +107,7 @@ const makeDoTake: MenuMonstruo = {
       regla: T3('MAKE: crear o producir algo: make a cake, make a noise.', 'MAKE: crear o produir una cosa: make a cake, make a noise.', 'MAKE: create or produce something: make a cake, make a noise.'),
     },
     {
-      id: 'do', cartel: 'DO', antojo: 'I only eat things you DO!', ejemplo: 'do the dishes',
+      id: 'do', cartel: 'DO', antojo: 'I only eat things you DO!', ejemplo: 'do the ironing', ejemploId: `${MD}-the-ironing`,
       regla: T3('DO: tareas y actividades: do homework, do the shopping.', 'DO: tasques i activitats: do homework, do the shopping.', 'DO: tasks and activities: do homework, do the shopping.'),
     },
     {
@@ -129,8 +126,8 @@ const makeDoTake: MenuMonstruo = {
     md('do', 'nothing'), md('do', 'damage'), md('do', 'the cooking'), md('do', 'the ironing'),
     md('take', 'a photo', notaHacer('hacer una foto', 'fer una foto', 'take a photo')),
     md('take', 'a break', notaHacer('hacer una pausa', 'fer una pausa', 'take a break')),
-    md('take', 'a shower'), md('take', 'a bus'), md('take', 'a seat'), md('take', 'care'), md('take', 'a risk'), md('take', 'part'),
-    md('take', 'place'), md('take', 'medicine'), md('take', 'your time'), md('take', 'a look'), md('take', 'turns'),
+    md('take', 'a train'), md('take', 'a bus'), md('take', 'a seat'), md('take', 'care'), md('take', 'a risk'), md('take', 'part'),
+    md('take', 'place'), md('take', 'medicine'), md('take', 'your time'), md('take', 'a look'), md('take', 'an umbrella'),
   ],
 };
 

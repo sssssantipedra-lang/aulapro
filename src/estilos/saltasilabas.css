@@ -195,7 +195,6 @@
 .ss-juego.terminado .ss-centro { visibility:hidden; }
 .ss-juego[data-vista="cara"] .ss-centro { grid-template-columns:auto minmax(0, 1fr); grid-template-areas:"carrera carrera" "tiempo barra"; row-gap:4px; }
 .ss-juego[data-vista="cara"] .ss-centro .cu-barra { justify-content:flex-end; }
-.de[data-disposicion="solo"] { grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); grid-template-areas:"centro" "e0"; }
 
 /* La pausa */
 .ss-capa { position:absolute; inset:0; z-index:9; display:flex; align-items:center; justify-content:center; }

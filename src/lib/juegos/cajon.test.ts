@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  BLOQUE, INTRO, INTRO_CAMBIO, PARADA_FALLO, PUNTOS_DESAFIO, RACHA_DESAFIO, RELAMPAGO, RITMO, TURBO,
+  BLOQUE, INTRO, INTRO_CAMBIO, MAX_COGIDA, PARADA_FALLO, PUNTOS_DESAFIO, RACHA_DESAFIO, RELAMPAGO, RITMO, TURBO,
   cajasDe, criterioActual, delantera, dificilesDePartida, ejemplarDe, enTurbo, falladasDe, nuevaPartidaCajon, porQue,
   progresoDe, reducirCajon, repasoDeRonda,
   type AccionCajon, type IndiceEquipo, type PartidaCajon, type Tarjeta,
@@ -114,18 +114,39 @@ describe('la caída', () => {
     expect(max).toBeGreaterThanOrEqual(3);
   });
 
-  it('una tarjeta cogida con el dedo no cae ni aterriza; al soltarla, sigue', () => {
+  it('una tarjeta cogida con el dedo se queda parada un rato; al soltarla, sigue', () => {
     let p = hasta(nuevaPartidaCajon({ coleccion: estados, semilla: 9 }), 16);
     const t = p.equipos[0].aire[0];
     p = r(p, { tipo: 'coger', equipo: 0, uid: t.uid });
-    p = hasta(p, 12_000);
+    p = hasta(p, MAX_COGIDA - 100);
     const sigue = p.equipos[0].aire.find(x => x.uid === t.uid)!;
     expect(sigue).toBeDefined();
     expect(progresoDe(p.equipos[0], sigue)).toBeLessThan(0.01);
     expect(delantera(p.equipos[0])?.uid).not.toBe(t.uid);
     p = r(p, { tipo: 'soltar', equipo: 0, uid: t.uid });
-    p = hasta(p, 12_000 + RITMO.p34.caida + 50);
+    p = hasta(p, MAX_COGIDA + RITMO.p34.caida + 50);
     expect(p.equipos[0].aire.some(x => x.uid === t.uid)).toBe(false);
+  });
+
+  it('sujetarla no la salva: pasado MAX_COGIDA sigue cayendo aunque no se suelte, y aterriza', () => {
+    let p = hasta(nuevaPartidaCajon({ coleccion: estados, semilla: 9 }), 16);
+    const t = p.equipos[0].aire[0];
+    p = r(p, { tipo: 'coger', equipo: 0, uid: t.uid });
+    p = hasta(p, MAX_COGIDA + 2000);
+    const sigue = p.equipos[0].aire.find(x => x.uid === t.uid)!;
+    expect(sigue.retenida).toBe(MAX_COGIDA);
+    expect(progresoDe(p.equipos[0], sigue)).toBeGreaterThan(0.1);
+    // Soltar y volver a coger no da más tiempo parado
+    p = r(p, { tipo: 'soltar', equipo: 0, uid: t.uid }, { tipo: 'coger', equipo: 0, uid: t.uid });
+    p = hasta(p, MAX_COGIDA + RITMO.p34.caida + 100);
+    expect(p.equipos[0].aire.some(x => x.uid === t.uid)).toBe(false);
+    expect(p.equipos[0].fallos.some(f => f.ej === t.ej && f.elegida === null)).toBe(true);
+  });
+
+  it('entre rondas el tiempo no cambia nada: la misma partida (no se vuelve a pintar)', () => {
+    const p = r(nuevaPartidaCajon({ coleccion: estados, semilla: 9 }), { tipo: 'terminarRonda' });
+    expect(p.fase).toBe('entre');
+    expect(r(p, { tipo: 'tick', ahora: p.ahora + 500 })).toBe(p);
   });
 });
 
@@ -246,6 +267,24 @@ describe('el Desafío', () => {
     p = preparar(29);
     const cae = hasta(p, p.ahora + RITMO.p34.caida + 100);
     expect(cae.equipos[0].puntos - a).toBe(PUNTOS_DESAFIO);
+  });
+
+  it('si el rival la sujeta hasta que acaba la ronda, 3 para quien la mandó; si aún no ha salido, para nadie', () => {
+    let p = r(conRacha(29), { tipo: 'desafiar', equipo: 0 });
+    p = { ...p, equipos: [p.equipos[0], { ...p.equipos[1], aire: [] }] };
+    const sinSalir = r(p, { tipo: 'terminarRonda' });
+    expect(sinSalir.equipos[0].puntos).toBe(p.equipos[0].puntos);
+    expect(sinSalir.equipos[1].puntos).toBe(p.equipos[1].puntos);
+    p = conTarjeta(p, 1);
+    const t = p.equipos[1].aire.find(x => x.desafio === 0)!;
+    expect(t).toBeDefined();
+    const a = p.equipos[0].puntos;
+    // Cayendo sin tocar: la ronda acaba y no cuenta para nadie
+    expect(r(p, { tipo: 'terminarRonda' }).equipos[0].puntos).toBe(a);
+    // Cogida con el dedo: para quien la mandó
+    const sujeta = r(p, { tipo: 'coger', equipo: 1, uid: t.uid }, { tipo: 'terminarRonda' });
+    expect(sujeta.equipos[0].puntos - a).toBe(PUNTOS_DESAFIO);
+    expect(sujeta.equipos[0].evento?.tipo).toBe('desafioCobrado');
   });
 
   it('no se puede mandar sin racha ni con el Desafío apagado, y caduca al acabar la ronda', () => {
