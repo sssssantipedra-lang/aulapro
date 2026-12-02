@@ -195,7 +195,7 @@ export function DocumentosApoyo({ alumno, data, onChange, especialidades, comuni
               {conPdf && <button className="btn-accent" onClick={() => exportar(abierto, 'pdf')}><Download size={15} />{t('Exportar PDF')}</button>}
               <button className="btn-ghost" onClick={() => exportar(abierto, 'docx')}><FileText size={15} />{t('Exportar Word')}</button>
               {abierto.tipo === 'adaptacion' && (
-                <button className="btn-ghost" onClick={() => { requestFichaPara(alumno.id); onNav('resources'); }}><ImagePlus size={15} />{t('Hacer una ficha adaptada')}</button>
+                <button className="btn-ghost" onClick={() => { requestFichaPara(alumno.id); onNav('recursos-fichas'); }}><ImagePlus size={15} />{t('Hacer una ficha adaptada')}</button>
               )}
             </div>
             <table className="ap-ficha"><tbody>

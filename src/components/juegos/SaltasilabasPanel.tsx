@@ -18,7 +18,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
 import { Feather, SkipForward, Volume2, Zap } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import {
-  HUECO_SALTA, MAX_PIEDRAS, PIENSA_TILDE, POR_SILABA, figuraDe, previaDe, fijada, sanearPalabra, silabasSinTilde, vocalesSinTilde,
+  HUECO_SALTA, MAX_PIEDRAS, figuraDe, porSilabaDe, previaDe, fijada, sanearPalabra, silabasSinTilde, vocalesSinTilde,
   type AccionSalta, type Figura, type IndiceEquipo, type ItemSalta, type PartidaSalta,
 } from '../../lib/juegos/saltasilabas';
 import { CARTEL_TIPO, analizar, reglaDe } from '../../lib/juegos/silabas';
@@ -157,7 +157,7 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
   }, [pasarArmado]);
 
   /* ── En «Contar sílabas», tras un fallo, cada piedra buena se enciende con su tambor ── */
-  const encendidas = e.fase === 'explica' && contar && item ? Math.min(n, Math.floor(tiempoFase / POR_SILABA) + 1) : 0;
+  const encendidas = e.fase === 'explica' && contar && item ? Math.min(n, Math.floor(tiempoFase / porSilabaDe(p)) + 1) : 0;
   const yaSonadas = useRef(0);
   useEffect(() => {
     if (encendidas === 0) { yaSonadas.current = 0; return; }
@@ -203,8 +203,8 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
           case 'tilde': return item.tilde ? t('Sí lleva tilde') : t('No lleva tilde');
           case 'tiempo': return t('Se acabó el tiempo para la tilde');
           case 'vocal': return t('La tilde va en otra vocal');
-          case 'pocas': return n === 1 ? t('Faltaban piedras: 1 sílaba') : t('Faltaban piedras: {n} sílabas', { n });
-          case 'muchas': return n === 1 ? t('Sobraban piedras: 1 sílaba') : t('Sobraban piedras: {n} sílabas', { n });
+          case 'pocas': return n === 1 ? t('Faltaban piedras: tiene 1 sílaba') : t('Faltaban piedras: tiene {n} sílabas', { n });
+          case 'muchas': return n === 1 ? t('Sobraban piedras: tiene 1 sílaba') : t('Sobraban piedras: tiene {n} sílabas', { n });
           default: return '';
         }
       }
@@ -259,7 +259,7 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
   const regla = item && (e.fase === 'explica' || e.fase === 'bien') ? reglaDe(analizar(item.palabra), item.singular) : null;
   const cartel = item && !contar && ['tilde', 'vocal', 'bien'].includes(e.fase) ? CARTEL_TIPO[item.tipo] : null;
   const restaTilde = e.fase === 'tilde' || e.fase === 'vocal' ? Math.max(0, e.hasta - p.ahora) : 0;
-  const totalTilde = e.fase === 'vocal' ? Math.max(1, e.hasta - e.desde) : PIENSA_TILDE;
+  const totalTilde = Math.max(1, e.hasta - e.desde);
 
   return (
     <div
@@ -406,7 +406,7 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
           )}
           {!contar && e.fase === 'vocal' && item && <ElegirVocal item={item} equipo={i} cursor={cursor} activo={jugando} on={on} />}
         </div>
-        {(e.fase === 'tilde' || e.fase === 'vocal') && (
+        {(e.fase === 'tilde' || e.fase === 'vocal') && e.hasta > 0 && (
           <span className="ss-reloj" aria-hidden="true" style={{ '--f': `${restaTilde / totalTilde}` } as CSSProperties} />
         )}
       </div>

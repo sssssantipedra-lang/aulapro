@@ -6,7 +6,7 @@
  */
 import { ClipboardCheck, FileText, Presentation, Volleyball } from 'lucide-react';
 import type { Section } from '../../types';
-import { hubEnMenu, type NavHub } from '../../lib/navigation';
+import { hubEnMenu, pestanaDe, type NavHub } from '../../lib/navigation';
 import type { TipoDocente } from '../../lib/tipoDocente';
 import { useI18n } from '../../i18n';
 
@@ -23,7 +23,8 @@ export function HubTabs({ section, tipo, onNav }: { section: Section; tipo: Tipo
   if (!hub) return null;
   // Con grupos (Educación Física): en la portada, solo ella (las tarjetas
   // llevan a todo lo demás); en una pantalla, la portada y las de su tema
-  const grupo = hub.tabs.find(tab => tab.id === section)?.grupo;
+  const encendida = pestanaDe(section);
+  const grupo = hub.tabs.find(tab => tab.id === encendida)?.grupo;
   const tabs = !hub.grupos ? hub.tabs : hub.tabs.filter(tab => !tab.grupo || tab.grupo === grupo);
 
   return (
@@ -34,7 +35,7 @@ export function HubTabs({ section, tipo, onNav }: { section: Section; tipo: Tipo
       </span>
       <div className="hub-tabs" role="tablist" aria-label={t(hub.label)}>
         {tabs.map(tab => {
-          const on = tab.id === section;
+          const on = tab.id === encendida;
           return (
             <button
               key={tab.id}

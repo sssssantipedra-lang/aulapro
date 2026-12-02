@@ -10,6 +10,9 @@
  * entra con el tabulador en el elegido y las flechas pasan al siguiente o al anterior (saltando el del otro equipo),
  * como en cualquier grupo de opciones; Intro o espacio también eligen. En la mitad girada, las flechas van al revés,
  * para que sigan a lo que se ve.
+ *
+ * Con `solo` (2-12-2026, «Individual» de «Saltasílabas»), una sola mitad a lo ancho, «Elige tu personaje» y ningún
+ * personaje apagado: juega un solo río.
  */
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowLeft, Check, Play } from 'lucide-react';
@@ -61,9 +64,11 @@ function Tarjeta({ p, sel, deOtro, color, colorOtro, reducir, desfase, foco, onE
   );
 }
 
-function Mitad({ equipo, eleccion, nombres, girada, reducir, onElegir }: {
+function Mitad({ equipo, eleccion, nombres, girada, reducir, onElegir, solo }: {
   equipo: 0 | 1; eleccion: EleccionPersonajes; nombres: readonly [string, string]; girada: boolean; reducir?: boolean;
   onElegir: (equipo: 0 | 1, id: string) => void;
+  /** Sin otro equipo: ninguno sale apagado. */
+  solo?: boolean;
 }) {
   const { t } = useI18n();
   const otro = equipo === 0 ? 1 : 0;
@@ -71,7 +76,7 @@ function Mitad({ equipo, eleccion, nombres, girada, reducir, onElegir }: {
   const rejilla = useRef<HTMLDivElement>(null);
   /** Las flechas: al siguiente o al anterior que no lleve el otro equipo, y el foco va con él. */
   const conTeclas = (e: KeyboardEvent<HTMLDivElement>) => {
-    const libres = PERSONAJES.filter(x => x.id !== eleccion[otro]);
+    const libres = PERSONAJES.filter(x => solo || x.id !== eleccion[otro]);
     const k = libres.findIndex(x => x.id === eleccion[equipo]);
     const adelante = e.key === 'ArrowRight' || e.key === 'ArrowDown';
     const atras = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
@@ -93,7 +98,8 @@ function Mitad({ equipo, eleccion, nombres, girada, reducir, onElegir }: {
           <Personaje key={mio.id} id={mio.id} pose="carrera" alto="var(--ep-grande)" mirando={equipo === 1 && !girada ? 'izquierda' : 'derecha'} reducir={reducir} />
         </span>
         <span className="ep-cab-t">
-          <span className="ep-equipo">{nombres[equipo]}</span>
+          {/* Con un solo río sin nombre propio, el nombre es el del personaje: no se repite */}
+          {!(solo && nombres[equipo] === t(mio.nombre)) && <span className="ep-equipo">{nombres[equipo]}</span>}
           <span className="ep-pj-nombre" aria-live="polite">{t(mio.nombre)}</span>
           <span className="ep-pista">{t('Toca un personaje para elegirlo')}</span>
         </span>
@@ -101,7 +107,7 @@ function Mitad({ equipo, eleccion, nombres, girada, reducir, onElegir }: {
       <div ref={rejilla} className="ep-rejilla" role="radiogroup" aria-label={t('Personaje de {nombre}', { nombre: nombres[equipo] })} onKeyDown={conTeclas}>
         {PERSONAJES.map((p, k) => (
           <Tarjeta
-            key={p.id} p={p} sel={eleccion[equipo] === p.id} deOtro={eleccion[otro] === p.id ? nombres[otro] : null}
+            key={p.id} p={p} sel={eleccion[equipo] === p.id} deOtro={!solo && eleccion[otro] === p.id ? nombres[otro] : null}
             foco={equipo === 0 && eleccion[0] === p.id}
             color={COLOR[equipo]} colorOtro={COLOR[otro]} reducir={reducir} desfase={(k * 0.37) % 1}
             onElegir={() => onElegir(equipo, p.id)}
@@ -112,7 +118,7 @@ function Mitad({ equipo, eleccion, nombres, girada, reducir, onElegir }: {
   );
 }
 
-export function ElegirPersonajes({ eleccion, onElegir, nombres, vista, barra, reducir, onListo, onVolver }: {
+export function ElegirPersonajes({ eleccion, onElegir, nombres, vista, barra, reducir, onListo, onVolver, solo }: {
   eleccion: EleccionPersonajes;
   onElegir: (equipo: 0 | 1, id: string) => void;
   nombres: readonly [string, string];
@@ -122,20 +128,22 @@ export function ElegirPersonajes({ eleccion, onElegir, nombres, vista, barra, re
   reducir?: boolean;
   onListo: () => void;
   onVolver: () => void;
+  /** Juega un solo río: una sola mitad, la del primer equipo. */
+  solo?: boolean;
 }) {
   const { t } = useI18n();
   // Las tiras de todos (quieto y carrera; la acción, solo de los elegidos al jugar), para que al elegir uno no tarde
   useEffect(() => { for (const p of PERSONAJES) precargarPersonaje(p.id); }, []);
   return (
-    <div className="ep" data-vista={vista}>
-      {([1, 0] as const).map(i => (
-        <Mitad key={i} equipo={i} eleccion={eleccion} nombres={nombres} girada={vista === 'cara' && i === 1} reducir={reducir} onElegir={onElegir} />
+    <div className="ep" data-vista={vista} data-solo={solo || undefined}>
+      {(solo ? [0] as const : [1, 0] as const).map(i => (
+        <Mitad key={i} equipo={i} eleccion={eleccion} nombres={nombres} girada={!solo && vista === 'cara' && i === 1} reducir={reducir} onElegir={onElegir} solo={solo} />
       ))}
       <div className="ep-centro">
         <Boton alSoltar className="cu-secundario ep-volver" aria-label={t('Volver')} onPulsar={onVolver}>
           <ArrowLeft size={20} aria-hidden="true" /><span>{t('Volver')}</span>
         </Boton>
-        <h2 className="ep-titulo">{t('Cada equipo elige su personaje')}</h2>
+        <h2 className="ep-titulo">{t(solo ? 'Elige tu personaje' : 'Cada equipo elige su personaje')}</h2>
         <Boton alSoltar className="cu-jugar ep-listos" onPulsar={onListo}><Play size={22} aria-hidden="true" />{t('¡Listos!')}</Boton>
         {barra}
       </div>

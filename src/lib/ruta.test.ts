@@ -228,3 +228,29 @@ describe('ir a la página de Google o de Microsoft y volver', () => {
     expect(almacenSeguro(() => a)).toBe(a);
   });
 });
+
+describe('Recursos con portada (2-12-2026)', () => {
+  it('la portada conserva la dirección de siempre y sus dos partes tienen la suya', () => {
+    expect(hashDe('resources')).toBe('#/documentos/recursos');
+    expect(hashDe('recursos-fichas')).toBe('#/documentos/fichas');
+    expect(hashDe('recursos-juegos')).toBe('#/documentos/juegos');
+    expect(pantallaDeHash('#/documentos/fichas')).toBe('recursos-fichas');
+    expect(pantallaDeHash('#/documentos/juegos/')).toBe('recursos-juegos');
+  });
+
+  it('las partes se abren tal cual desde un marcador (no son la página de un alumno), también en PT y AL', () => {
+    for (const tipo of ['aula', 'ef', 'apoyo'] as const) {
+      expect(resolver('#/documentos/fichas', null, tipo)).toEqual({ section: 'recursos-fichas' });
+      expect(resolver('#/documentos/juegos', null, tipo)).toEqual({ section: 'recursos-juegos' });
+      // La dirección de antes de la portada lleva a la portada, desde la que se llega a todo
+      expect(resolver('#/documentos/recursos', null, tipo)).toEqual({ section: 'resources' });
+    }
+  });
+
+  it('atrás y adelante pasan entre la portada y sus partes', () => {
+    expect(alVolver({ hash: '#/documentos/recursos', estado: { ap: 4 }, ap: 5, actual: 'recursos-juegos', tipo: 'aula' }))
+      .toEqual({ hacer: 'ir', destino: { section: 'resources' }, ap: 4, pasos: 1 });
+    expect(alVolver({ hash: '#/documentos/juegos', estado: { ap: 5 }, ap: 4, actual: 'resources', tipo: 'apoyo' }))
+      .toEqual({ hacer: 'ir', destino: { section: 'recursos-juegos' }, ap: 5, pasos: -1 });
+  });
+});

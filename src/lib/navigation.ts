@@ -236,7 +236,13 @@ export function navGroupsFor(tipo: TipoDocente): NavGroups {
 
 /** El apartado al que pertenece una pantalla, si pertenece a alguno. */
 export function hubOf(section: Section): NavHub | undefined {
-  return HUBS.find(h => h.tabs.some(t => t.id === section));
+  const s = DENTRO_DE[section] ?? section;
+  return HUBS.find(h => h.tabs.some(t => t.id === s));
+}
+
+/** La pestaña del apartado que va encendida: la de la pantalla o, si cuelga de otra, la de esa. */
+export function pestanaDe(section: Section): Section {
+  return DENTRO_DE[section] ?? section;
 }
 
 /**
@@ -255,6 +261,20 @@ export function hubEnMenu(section: Section, tipo: TipoDocente): NavHub | undefin
  */
 const DENTRO_DE: Partial<Record<Section, Section>> = {
   'apoyo-alumno': 'apoyo-alumnado',
+  // Recursos (2-12-2026, petición del dueño): una portada con dos tarjetas, «Fichas» y «Juegos», y cada una su pantalla
+  'recursos-fichas': 'resources',
+  'recursos-juegos': 'resources',
+};
+
+/**
+ * Las partes de una pantalla del menú que tienen su propia dirección (y su nombre en la pestaña del navegador y en el
+ * buscador): las de Recursos. La página de un alumno de apoyo no está, porque sin el alumno no es nada.
+ */
+export const PARTES: Partial<Record<Section, readonly { id: Section; label: string }[]>> = {
+  resources: [
+    { id: 'recursos-fichas', label: 'Fichas' },
+    { id: 'recursos-juegos', label: 'Juegos para la clase' },
+  ],
 };
 
 /** La pantalla del menú de la que cuelga una que no está en él (la página de un alumno de apoyo, de «Mi alumnado»). */
@@ -272,10 +292,13 @@ export function enMenu(section: Section, tipo: TipoDocente): boolean {
 
 /**
  * El nombre de una pantalla tal como lo ve ese perfil (en castellano: quien lo enseña lo traduce). El de la
- * portada de un apartado es el del apartado; el de una pantalla que cuelga de otra, el de esa.
+ * portada de un apartado es el del apartado; el de una parte con nombre propio (`PARTES`), el suyo; el de otra
+ * pantalla que cuelga de otra, el de esa.
  */
 export function nombreDePantalla(section: Section, tipo: TipoDocente): string | undefined {
   const s = DENTRO_DE[section] ?? section;
+  const parte = PARTES[s]?.find(p => p.id === section);
+  if (parte) return enMenu(section, tipo) ? parte.label : undefined;
   for (const g of navGroupsFor(tipo)) {
     for (const e of g.items) {
       if (e.kind === 'link') { if (e.id === s) return e.label; continue; }

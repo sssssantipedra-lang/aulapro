@@ -47,6 +47,9 @@ export const RUTAS: Record<Section, string> = {
   'learning-situations': 'documentos/situaciones-de-aprendizaje',
   sesiones: 'documentos/sesiones',
   resources: 'documentos/recursos',
+  // Recursos se abre en su portada (2-12-2026) y de ella cuelgan sus dos partes (como mucho dos tramos: sin «recursos/»)
+  'recursos-fichas': 'documentos/fichas',
+  'recursos-juegos': 'documentos/juegos',
 
   enclase: 'en-clase',
   actitud: 'en-clase/actitud',
@@ -143,9 +146,11 @@ export interface Destino { section: Section; alumno?: AlumnoPedido }
 export function resolver(hash: string, entrada: Entrada | null, tipo: TipoDocente | null): Destino {
   let section = pantallaDeHash(hash) ?? 'dashboard';
   let alumno: AlumnoPedido | undefined;
+  // La página de un alumno de apoyo necesita saber de quién es: sin él (un marcador), la lista de la que cuelga.
+  // Las demás pantallas que cuelgan de otra (las partes de Recursos) se abren tal cual.
   const madre = madreDe(section);
-  if (madre) {
-    if (section === 'apoyo-alumno' && entrada?.alumno) alumno = entrada.alumno;
+  if (madre && section === 'apoyo-alumno') {
+    if (entrada?.alumno) alumno = entrada.alumno;
     else section = madre;
   }
   if (tipo && !enMenu(section, tipo)) return { section: 'dashboard' };

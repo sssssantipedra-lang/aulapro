@@ -576,6 +576,8 @@ button.entrar-tarjeta:disabled { cursor:progress; }
 
 /* Aviso de anotaciones recuperables (Reuniones y Formaciones) */
 .autosave-banner { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:13px 16px; margin-bottom:16px; background:var(--accent-l); border:1px solid rgba(var(--accent-rgb),0.35); border-radius:12px; font-size:13px; color:var(--text); }
+/* En el móvil, el texto a lo ancho y los botones debajo (revisión del 2-12-2026: al lado, el texto quedaba en una columna de seis líneas) */
+@media (max-width:480px) { .autosave-banner > span { flex:1 1 calc(100% - 30px) !important; } }
 
 /* ── Piezas comunes de las pantallas (barra de controles, chips) ── */
 .toolbar-sep { width:1px; align-self:stretch; background:var(--border); margin:2px 2px; }

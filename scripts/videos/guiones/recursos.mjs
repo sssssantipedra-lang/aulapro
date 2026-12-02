@@ -2,6 +2,8 @@
  * Vídeo: recursos (fichas, escape rooms, tarjetas).
  * Puesto al día el 23-11-2026: sin clave de la IA («Crear ficha» sale apagado) se enseña lo que se hace sin ella,
  * «Empezar en blanco» y la tarjeta «Al instante (sin IA)», con una hoja de fracciones con pizzas creada de verdad.
+ * Desde el 2-12-2026 Recursos se abre en su portada, con las tarjetas «Fichas» y «Juegos para la clase»: la primera
+ * escena se pasea por las dos y entra en «Fichas» (la frase de la voz aún no nombra los juegos; ver la propuesta abajo).
  */
 import { menu, mover, clicar, esperar, rapido } from '../lib.mjs';
 import { pestana, por } from './_comun.mjs';
@@ -12,8 +14,15 @@ const tarjeta = (p, titulo) => p.locator('main .ev-card').filter({ has: p.locato
 export default {
   id: 'recursos', titulo: 'Fichas y recursos',
   escenas: [
+    // Propuesta para cuando se rehaga la voz (`voces.py --frase 1 recursos` y volver a grabar): «Recursos tiene dos
+    // partes: las fichas y los juegos para la clase. En Fichas, la IA crea hojas de ejercicios, comprensiones lectoras,
+    // escape rooms y tarjetas.»
     { texto: 'En Recursos, la IA crea fichas, textos de comprensión lectora, escape rooms y tarjetas.',
-      hacer: async p => { await menu(p, 'Documentos', rapido); await pestana(p, 'Recursos', rapido); await esperar(p, 1500); } },
+      hacer: async p => {
+        await menu(p, 'Documentos', rapido); await pestana(p, 'Recursos', rapido); await esperar(p, 400);
+        await mover(p, tarjeta(p, 'Juegos para la clase'), rapido); await esperar(p, 300);
+        await clicar(p, tarjeta(p, 'Fichas'), rapido); await esperar(p, 500);
+      } },
     { texto: 'Sin clave de la IA también puedes crear. «Empezar en blanco» te da la ficha vacía para escribir tus ejercicios.',
       hacer: async p => {
         await mover(p, tarjeta(p, 'Ficha de ejercicios'), rapido); await esperar(p, 300);
