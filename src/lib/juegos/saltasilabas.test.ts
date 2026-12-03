@@ -385,8 +385,11 @@ describe('lo de alrededor', () => {
     expect(a.foco).toBe('contar');
     expect(a.duracion).toBe(10);
     expect(a.propias.letra).toBe('mayusculas');
+    // ESO (2-12-2026): con banco, y «Mezcla» de partida
     const e = sanearAjustes(DEF_SALTASILABAS, null, 'e12');
-    expect(e.tramo).toBe('p34');
+    expect(e.tramo).toBe('e12');
+    expect(e.foco).toBe('mezcla');
+    expect(sanearAjustes(DEF_SALTASILABAS, null, 'e34').foco).toBe('mezcla');
   });
   it('la palabra se escribe en las piedras como pide el ajuste', () => {
     expect(sanearPalabra('Mariposa', 'mayusculas')).toBe('MARIPOSA');

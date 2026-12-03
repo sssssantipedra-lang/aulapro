@@ -91,6 +91,27 @@ function PortadaJuego({ juego }: { juego: Juego }) {
       </span>
     );
   }
+  if (juego.id === 'caca') {
+    // «Caça l'error»: una frase con el trozo malo bajo la lupa y la torre de bloques del rojo con su personaje
+    return (
+      <span className="jg-caca" aria-hidden="true">
+        <span className="jg-caca-frase" lang="ca-ES-valencia">Tinc <b>que</b> anar</span>
+        <span className="jg-caca-lupa">🔍</span>
+        <span className="jg-caca-torre">{[0, 1, 2, 3].map(k => <span key={k} className="jg-caca-b" style={{ '--k': k } as CSSProperties} />)}</span>
+        <span className="jg-caca-pj"><Personaje id={personajes[0]} pose="quieto" alto="100%" /></span>
+      </span>
+    );
+  }
+  if (juego.id === 'tren') {
+    // «El tren de las frases»: la locomotora del rojo con su maquinista y tres vagones con palabras
+    return (
+      <span className="jg-tren" aria-hidden="true">
+        <span className="jg-tren-via" />
+        <span className="jg-tren-loco"><span className="jg-tren-cuerpo" /><span className="jg-tren-pj"><Personaje id={personajes[0]} pose="quieto" alto="100%" /></span></span>
+        {['Las', 'vacas', 'bailan'].map((w, k) => <span key={w} className={`jg-tren-v v${k}`} lang="es-ES">{w}</span>)}
+      </span>
+    );
+  }
   if (juego.id === 'avion') {
     // «El avión de las frases»: tres globos con palabras y la avioneta del rojo, con su piloto y su pancarta
     return (

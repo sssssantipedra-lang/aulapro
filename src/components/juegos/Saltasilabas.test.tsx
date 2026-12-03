@@ -36,13 +36,14 @@ function montar(props: Partial<Parameters<typeof Saltasilabas>[0]> = {}) {
   return { ...r, onClose };
 }
 
-function hastaLaPartida(tramo: string, orillas = '6') {
+function hastaLaPartida(tramo: string, orillas = '6', foco?: RegExp) {
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockReturnValue(0.3);
   const m = montar();
   pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
   pulsar(screen.getByRole('button', { name: '¡Listos!' }));
   pulsar(within(screen.getByRole('radiogroup', { name: 'Nivel' })).getByRole('radio', { name: tramo }));
+  if (foco) pulsar(screen.getByRole('radio', { name: foco }));
   pulsar(within(screen.getByRole('radiogroup', { name: 'Orillas para ganar' })).getByRole('radio', { name: orillas }));
   pulsar(screen.getByRole('button', { name: 'Empezar' }));
   pasar(3400);
@@ -50,7 +51,14 @@ function hastaLaPartida(tramo: string, orillas = '6') {
   return m;
 }
 
-const todos = () => { const b = bancoSaltasilabas(); return [...b.p12, ...b.p34, ...b.g34, ...b.p56, ...b.g56]; };
+const todos = (): ItemSalta[] => Object.values(bancoSaltasilabas()).flat();
+
+/** La frase que tiene delante un equipo, por sus palabras. */
+function fraseDe(nombre: 'Equipo rojo' | 'Equipo azul'): { item: ItemSalta; palabras: HTMLElement[] } {
+  const palabras = within(panel(nombre)).queryAllByRole('button', { name: /^Palabra \d/ });
+  const ws = palabras.map(p => p.getAttribute('aria-label')!.replace(/^Palabra \d+: /, ''));
+  return { item: todos().find(x => x.frase && x.frase.palabras.map(w => w.sinTilde).join('|') === ws.join('|'))!, palabras };
+}
 
 /** La palabra que tiene delante un equipo, por sus piedras (o por el dibujo en «Contar sílabas»). */
 function palabraDe(nombre: 'Equipo rojo' | 'Equipo azul'): { item: ItemSalta; piedras: HTMLElement[] } {
@@ -64,7 +72,7 @@ function palabraDe(nombre: 'Equipo rojo' | 'Equipo azul'): { item: ItemSalta; pi
 }
 
 describe('Saltasílabas', () => {
-  it('portada; los ajustes proponen el tramo de la clase y ESO sale como «Próximamente en este tramo»', () => {
+  it('portada; los ajustes proponen el tramo de la clase y ESO se puede elegir (desde el 2-12-2026)', () => {
     montar({ clase: { name: '2.º B', etapa: 'primaria', curso: 2 } });
     expect(screen.getByRole('dialog', { name: 'Saltasílabas' })).toBeTruthy();
     expect(screen.getByText('Santi Pedra - AulaPro')).toBeTruthy();
@@ -75,8 +83,8 @@ describe('Saltasílabas', () => {
     expect(screen.getByRole('radio', { name: /Con trabadas y diptongos/ }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('radio', { name: 'MAYÚSCULAS' }).getAttribute('aria-checked')).toBe('true');
     const eso = screen.getByRole('radio', { name: /1\.º y 2\.º de ESO/ });
-    expect(eso.hasAttribute('disabled')).toBe(true);
-    expect(eso.textContent).toMatch(/Próximamente en este tramo/);
+    expect(eso.hasAttribute('disabled')).toBe(false);
+    expect(eso.textContent).not.toMatch(/Próximamente en este tramo/);
     // En 3.º y 4.º, el Turbo y sin las opciones de 1.º y 2.º
     pulsar(screen.getByRole('radio', { name: '3.º y 4.º de Primaria' }));
     expect(screen.getByRole('radiogroup', { name: 'Turbo' })).toBeTruthy();
@@ -127,6 +135,47 @@ describe('Saltasílabas', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     fireEvent.keyDown(window, { key: 'ArrowDown' });
     expect(palabraDe('Equipo azul').piedras[0].getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('ESO, «Frases»: los dos equipos ponen la plumita a la vez; frase perfecta a la orilla, y un fallo con su regla', () => {
+    hastaLaPartida('1.º y 2.º de ESO', '6', /^Frases/);
+    expect(document.querySelector('.saltasilabas')!.getAttribute('data-eso')).toBe('true');
+    const rojo = fraseDe('Equipo rojo');
+    const azul = fraseDe('Equipo azul');
+    expect(rojo.item.firma).toBe(azul.item.firma);
+    expect(rojo.item.id).not.toBe(azul.item.id);
+    for (const p of [...rojo.palabras, ...azul.palabras]) expect(p.getAttribute('aria-label')).not.toMatch(/[áéíóú]/);
+    // Rojo: las plumitas justas, con dos dedos a la vez; azul: una plumita en una palabra sin tilde
+    const buenas = rojo.item.frase!.palabras.flatMap((w, k) => (w.tilde ? [k] : []));
+    buenas.forEach((k, n) => tocar(rojo.palabras[k], 10 + n));
+    const malAzul = azul.item.frase!.palabras.findIndex(w => !w.tilde);
+    tocar(azul.palabras[malAzul], 30);
+    for (const k of buenas) expect(rojo.palabras[k].getAttribute('aria-pressed')).toBe('true');
+    // Se mira cada 100 ms: las frases de cada equipo no miden lo mismo
+    let rojoGana = false, regla = '', pista = '';
+    for (let t = 0; t < 12000; t += 100) {
+      pasar(100);
+      if (panel('Equipo rojo').querySelector('.ss-orillas b')!.textContent === '1') rojoGana = true;
+      const az = panel('Equipo azul');
+      if (!regla && az.querySelector('.ss-panel')!.getAttribute('data-fase') === 'explica') {
+        regla = az.querySelector('.ss-regla')?.textContent ?? '';
+        pista = az.querySelector('.ss-pista')?.textContent ?? '';
+        expect(az.querySelector('.ss-orillas b')!.textContent).toBe('0');
+      }
+    }
+    expect(rojoGana).toBe(true);
+    expect(regla).toMatch(/tilde/);
+    // Se explica antes la tilde que faltaba que la plumita de más
+    expect(pista).toMatch(azul.item.frase!.tildes > 0 ? /le faltaba la tilde/ : /no lleva tilde/);
+  });
+
+  it('ESO con el teclado: S pone y quita la plumita de la palabra del cursor', () => {
+    hastaLaPartida('3.º y 4.º de ESO', '6', /^Frases/);
+    fireEvent.keyDown(window, { key: 'd' });
+    fireEvent.keyDown(window, { key: 's' });
+    expect(fraseDe('Equipo rojo').palabras[0].getAttribute('aria-pressed')).toBe('true');
+    fireEvent.keyDown(window, { key: 's' });
+    expect(fraseDe('Equipo rojo').palabras[0].getAttribute('aria-pressed')).toBe('false');
   });
 
   it('«Contar sílabas»: un «¡Salta!» por sílaba y «¡Orilla!»; hasta ganar, con el repaso al final', () => {

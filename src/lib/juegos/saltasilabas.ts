@@ -24,9 +24,11 @@ import { MEZCLA, type DefinicionAjustes } from './ajustes';
 import { nuevoReparto, siguienteItem, type ItemBanco, type Reparto } from './bancos';
 import { otroEquipo, type IndiceEquipo } from './equipos';
 import { dibujoPorId } from './dibujos';
-import { analizar, diptongosDe, quitarTildes, tieneTrabada, vocalesParaElegir, type TipoAcento } from './silabas';
+import { analizar, diptongosDe, quitarTildes, reglaDe, tieneTrabada, vocalesParaElegir, type TipoAcento } from './silabas';
 import { esEso, type Tramo } from './tramos';
 import { DIBUJOS_P12, GIGANTES_P34, GIGANTES_P56, GRUPOS_P34, GRUPOS_P56, type GrupoPalabras } from './bancos/castellano/palabras';
+import { COMPUESTOS_E34, FRASES_E12, FRASES_E34, MENTE_E34 } from './bancos/castellano/frases';
+import { analizarFrase, normal, reglaCompuesto, reglaDePalabra, reglaMente, type FraseAnalizada, type ReglaFrase } from './tildeFrase';
 
 export type { IndiceEquipo } from './equipos';
 
@@ -48,6 +50,15 @@ export type Ritmo = keyof typeof RITMOS;
 
 /** La vista previa de una palabra, con el Turbo. */
 export const PREVIA = 1500;
+/**
+ * «Frases» (ESO): el tiempo por palabra y con Turbo, y la vista previa de cada tramo (apartado 3: 650 y 430 ms; 3 y
+ * 2,5 s). La explicación tras un fallo dura más que la de una palabra: hay una frase entera que leer.
+ */
+export const PASO_FRASE = { paso: 650, turbo: 430 } as const;
+export const PREVIA_FRASE: Readonly<Partial<Record<Tramo, number>>> = { e12: 3000, e34: 2500 };
+export const EXPLICA_FRASE = 3500;
+/** Las frases gigantes: 8 palabras o más y dos tildes o más. */
+export const esFraseGigante = (f: FraseAnalizada): boolean => f.palabras.length >= 8 && f.tildes >= 2;
 /** Lo que dura un saltito de piedra en piedra (como mucho: con pasos cortos, menos). */
 export const SALTITO = 250;
 /** El salto grande hasta la orilla. */
@@ -91,6 +102,69 @@ export interface ItemSalta extends ItemBanco {
   /** «Contar sílabas»: el dibujo, y si es sencilla (sin trabadas ni diptongos, para 1.º). */
   dibujo?: string;
   sencilla: boolean;
+  /** «Frases» (ESO): la frase; `silabas` son entonces sus palabras como se escriben. */
+  frase?: FraseAnalizada;
+  /** Un adverbio en -mente: su adjetivo (las piedras son sus sílabas y «-mente» va en la orilla). */
+  base?: string;
+  /** Una palabra compuesta cuya tilde cambia al unirse: la palabra de la que sale («balón» en «baloncesto»). */
+  origen?: string;
+}
+
+/** Si el ítem es una frase. */
+export const esFrase = (item: ItemSalta | null | undefined): boolean => !!item?.frase;
+
+/** El análisis de la palabra que decide el salto y la tilde: la del adjetivo, en un adverbio en -mente. */
+export const analisisDe = (item: ItemSalta) => analizar(item.base ?? item.palabra);
+
+/** La regla de una palabra del banco (con su plural, su compuesto o su -mente). Para las frases, `reglaFrase`. */
+export function reglaDeItem(item: ItemSalta): ReglaFrase {
+  if (item.base) return reglaMente(item.palabra);
+  if (item.origen) return reglaCompuesto(item.palabra, item.origen);
+  return reglaDe(analizar(item.palabra), item.singular);
+}
+
+/** Las palabras de una frase que el equipo ha marcado mal (con la plumita y sin tilde, o sin ella y con tilde). */
+export function erroresDeFrase(item: ItemSalta, plumas: readonly number[]): number[] {
+  if (!item.frase) return [];
+  return item.frase.palabras.flatMap((w, k) => (w.tilde !== plumas.includes(k) ? [k] : []));
+}
+
+/** Las reglas que son lo que se enseña en las frases: diacríticas, interrogativos y exclamativos, «por qué» y «ti». */
+const REGLA_DE_FRASE = /^(dia-|pregunta$|exclamacion$|indirecta$|relativo$|por-que|porque|nunca-)/;
+
+/**
+ * Los errores de una frase, ordenados por lo que más enseña (revisión del 3-12-2026): primero las tildes que
+ * faltaban (antes las diacríticas e interrogativas que las demás) y después las plumitas de más (también antes las
+ * diacríticas). Así, una plumita de más en «Hoy» no tapa la tilde olvidada de «sé». Dentro de cada grupo, en el
+ * orden de la frase. El primero es el que se explica.
+ */
+export function erroresOrdenados(item: ItemSalta, plumas: readonly number[]): number[] {
+  const f = item.frase;
+  if (!f) return [];
+  const peso = (k: number) => (f.palabras[k].tilde ? 0 : 2) + (REGLA_DE_FRASE.test(reglaDePalabra(f, k).id) ? 0 : 1);
+  return erroresDeFrase(item, plumas).map(k => [k, peso(k)] as const).sort((a, b) => a[1] - b[1] || a[0] - b[0]).map(([k]) => k);
+}
+
+/** Las compuestas del banco con la palabra de la que salen: «baloncesto» → «balón». */
+const ORIGEN_COMPUESTO: ReadonlyMap<string, string> = new Map(
+  COMPUESTOS_E34.split(/\s+/).filter(r => r.includes('+')).map(r => {
+    const [conGuiones, origen] = r.split('+');
+    return [conGuiones.replace(/-/g, ''), origen] as const;
+  }),
+);
+
+/**
+ * La regla que explica una frase: la de la palabra `k` (la primera mal, si se pasa), o la de su trampa o su primera
+ * tilde. Una compuesta del banco («baloncesto», «veintidós») se explica con su palabra de origen, como en la «Mezcla».
+ */
+export function reglaFrase(item: ItemSalta, k?: number): ReglaFrase | null {
+  const f = item.frase;
+  if (!f) return null;
+  const j = k ?? (f.trampa >= 0 ? f.trampa : f.palabras.findIndex(w => w.tilde));
+  if (j < 0) return { id: 'ninguna', texto: 'Ninguna palabra de la frase lleva tilde.' };
+  const w = normal(f.palabras[j].limpia);
+  const origen = ORIGEN_COMPUESTO.get(w);
+  return origen ? reglaCompuesto(w, origen) : reglaDePalabra(f, j);
 }
 
 /** El molde: dos palabras con el mismo se pueden dar a la vez a los dos equipos. */
@@ -158,21 +232,74 @@ function emparejar(items: ItemSalta[]): ItemSalta[] {
   });
 }
 
-let cache: { p12: ItemSalta[]; p34: ItemSalta[]; g34: ItemSalta[]; p56: ItemSalta[]; g56: ItemSalta[] } | null = null;
+/** El molde de una frase: palabras (de dos en dos, «±1»), tildes y la familia de su regla. */
+const firmaFrase = (f: FraseAnalizada): string => `F|${Math.ceil(f.palabras.length / 2)}|${f.tildes}|${f.familia}`;
+
+/** Un id corto y estable para una frase: sus letras sin tildes ni signos. */
+const idFrase = (f: FraseAnalizada): string => `ss-f-${quitarTildes(f.texto).toLowerCase().replace(/[^a-zñü]+/g, '-').replace(/^-|-$/g, '')}`;
+
+function deFrases(tramo: Tramo, frases: readonly string[]): ItemSalta[] {
+  return frases.map(cruda => {
+    const f = analizarFrase(cruda);
+    return {
+      id: idFrase(f), tramos: [tramo], foco: 'frases', firma: firmaFrase(f), palabra: f.texto,
+      silabas: f.palabras.map(w => w.texto), tipo: 'llana', tilde: f.tildes > 0, tonica: -1, trampa: f.trampa >= 0,
+      gigante: esFraseGigante(f), sencilla: false, frase: f,
+    };
+  });
+}
+
+/** Las compuestas y los adverbios en -mente de la «Mezcla» de 3.º y 4.º de ESO. */
+function deCompuestos(): ItemSalta[] {
+  const out: ItemSalta[] = [];
+  for (const raw of COMPUESTOS_E34.split(/\s+/).filter(Boolean)) {
+    const [conGuiones, origen] = raw.split('+');
+    const silabas = conGuiones.split('-');
+    const palabra = silabas.join('');
+    const a = analizar(palabra);
+    const trampa = !!origen;
+    out.push({
+      id: `ss-c-${palabra}`, tramos: ['e34'], foco: 'compuestos', firma: `C|${firmaDe('e34', a, trampa)}`,
+      palabra, silabas, tipo: a.tipo, tilde: a.tilde, tonica: a.tonica, trampa, gigante: false, sencilla: false,
+      ...(origen ? { origen } : {}),
+    });
+  }
+  for (const raw of MENTE_E34.split(/\s+/).filter(Boolean)) {
+    const silabas = raw.split('-');
+    const base = silabas.join('');
+    const a = analizar(base);
+    out.push({
+      id: `ss-m-${base}mente`, tramos: ['e34'], foco: 'compuestos', firma: `M|${a.tilde ? 1 : 0}|${a.tipo}`,
+      palabra: `${base}mente`, silabas, tipo: a.tipo, tilde: a.tilde, tonica: a.tonica, trampa: false, gigante: false,
+      sencilla: false, base,
+    });
+  }
+  return out;
+}
+
+interface BancoSalta {
+  p12: ItemSalta[]; p34: ItemSalta[]; g34: ItemSalta[]; p56: ItemSalta[]; g56: ItemSalta[];
+  /** ESO: las frases (sin las gigantes), las gigantes, y las compuestas y -mente de 3.º y 4.º. */
+  e12: ItemSalta[]; ge12: ItemSalta[]; e34: ItemSalta[]; ge34: ItemSalta[]; c34: ItemSalta[];
+}
+let cache: BancoSalta | null = null;
 /** Todo el banco, construido una vez. */
-export function bancoSaltasilabas() {
-  cache ??= {
-    p12: emparejar(deDibujos()),
-    p34: emparejar(deGrupos('p34', GRUPOS_P34, false)), g34: emparejar(deGrupos('p34', GIGANTES_P34, true)),
-    p56: emparejar(deGrupos('p56', GRUPOS_P56, false)), g56: emparejar(deGrupos('p56', GIGANTES_P56, true)),
-  };
+export function bancoSaltasilabas(): BancoSalta {
+  if (!cache) {
+    const e12 = deFrases('e12', FRASES_E12), e34 = deFrases('e34', FRASES_E34);
+    cache = {
+      p12: emparejar(deDibujos()),
+      p34: emparejar(deGrupos('p34', GRUPOS_P34, false)), g34: emparejar(deGrupos('p34', GIGANTES_P34, true)),
+      p56: emparejar(deGrupos('p56', GRUPOS_P56, false)), g56: emparejar(deGrupos('p56', GIGANTES_P56, true)),
+      e12: emparejar(e12.filter(x => !x.gigante)), ge12: emparejar(e12.filter(x => x.gigante)),
+      e34: emparejar(e34.filter(x => !x.gigante)), ge34: emparejar(e34.filter(x => x.gigante)),
+      c34: emparejar(deCompuestos()),
+    };
+  }
   return cache;
 }
 
-export const itemPorId = (id: string): ItemSalta | undefined => {
-  const b = bancoSaltasilabas();
-  return [...b.p12, ...b.p34, ...b.g34, ...b.p56, ...b.g56].find(x => x.id === id);
-};
+export const itemPorId = (id: string): ItemSalta | undefined => Object.values(bancoSaltasilabas()).flat().find(x => x.id === id);
 
 /**
  * Las palabras de una partida: las normales y las gigantes. En «Contar sílabas» las de cuatro sílabas salen también
@@ -186,6 +313,17 @@ export function palabrasDePartida(tramo: Tramo, foco: string, sencillas = false)
   }
   if (tramo === 'p34') return { items: b.p34, gigantes: b.g34 };
   if (tramo === 'p56') return { items: foco === 'mezcla34' || foco === MEZCLA ? [...b.p56, ...b.p34] : b.p56, gigantes: b.g56 };
+  // ESO. 1.º y 2.º: «Palabras» son las de 5.º y 6.º con las de 3.º y 4.º, al paso de ESO; «Frases»; y la «Mezcla», las dos
+  if (tramo === 'e12') {
+    const palabras = [...b.p56, ...b.p34];
+    if (foco === 'palabras') return { items: palabras, gigantes: b.g56 };
+    if (foco === 'frases') return { items: b.e12, gigantes: b.ge12 };
+    return { items: [...b.e12, ...palabras], gigantes: [...b.ge12, ...b.g56] };
+  }
+  if (tramo === 'e34') {
+    if (foco === 'frases') return { items: b.e34, gigantes: b.ge34 };
+    return { items: [...b.e34, ...b.c34], gigantes: b.ge34 };
+  }
   return { items: [], gigantes: [] };
 }
 
@@ -195,7 +333,7 @@ export const modoDeTramo = (t: Tramo): ModoSalta => (t === 'p12' ? 'contar' : 'p
 
 export const DEF_SALTASILABAS: DefinicionAjustes = {
   juego: ID_SALTASILABAS,
-  tramos: ['p12', 'p34', 'p56'],
+  tramos: ['p12', 'p34', 'p56', 'e12', 'e34'],
   mezcla: false,
   focos: {
     p12: [{ id: 'contar', nombre: 'Contar sílabas', ejemplo: 'MA·RI·PO·SA' }],
@@ -203,6 +341,16 @@ export const DEF_SALTASILABAS: DefinicionAjustes = {
     p56: [
       { id: 'palabras', nombre: 'Palabras: diptongos, hiatos y sobresdrújulas', ejemplo: 'ma-ÍZ' },
       { id: 'mezcla34', nombre: 'Mezcla con 3.º y 4.º', ejemplo: '🔀' },
+    ],
+    // ESO (2-12-2026): «Mezcla» de partida, como pide el apartado 3
+    e12: [
+      { id: MEZCLA, nombre: 'Mezcla: palabras y frases', ejemplo: '🔀' },
+      { id: 'palabras', nombre: 'Palabras: hiatos, diptongos y sobresdrújulas', ejemplo: 'ma-ÍZ' },
+      { id: 'frases', nombre: 'Frases: tú y tu, él y el, qué y que…', ejemplo: '¿Tú sabes qué…?' },
+    ],
+    e34: [
+      { id: MEZCLA, nombre: 'Mezcla: frases, compuestas y -mente', ejemplo: '🔀' },
+      { id: 'frases', nombre: 'Frases: qué, cómo, aún, por qué…', ejemplo: 'No sé qué…' },
     ],
   },
   duracion: {
@@ -257,9 +405,12 @@ export const DEF_SALTASILABAS: DefinicionAjustes = {
 export type FaseEquipo = 'previa' | 'carrera' | 'vuelo' | 'tilde' | 'vocal' | 'bien' | 'cae' | 'explica' | 'espera' | 'contar';
 /** Por qué ha fallado: la piedra marcada no era la tónica, no había marca (o estaba detrás), la tilde, la vocal, el
  * tiempo de la tilde, o en «Contar sílabas», pocas o demasiadas piedras. */
-export type Motivo = 'piedra' | 'sin-marca' | 'tilde' | 'vocal' | 'tiempo' | 'pocas' | 'muchas';
+export type Motivo = 'piedra' | 'sin-marca' | 'tilde' | 'vocal' | 'tiempo' | 'pocas' | 'muchas' | 'frase';
 
-export type TipoEvento = 'nueva' | 'gigante' | 'pisada' | 'piedra' | 'salto' | 'cae' | 'bien' | 'fallo' | 'turbo' | 'marca' | 'pasa';
+export type TipoEvento =
+  | 'nueva' | 'gigante' | 'pisada' | 'piedra' | 'salto' | 'cae' | 'bien' | 'fallo' | 'turbo' | 'marca' | 'pasa'
+  // «Frases»: poner o quitar la plumita, y lo que pasa al pisar cada palabra (la tilde cae dorada, resbala, tropieza)
+  | 'pluma' | 'oro' | 'resbala' | 'tropieza';
 export interface Evento { n: number; equipo: IndiceEquipo; tipo: TipoEvento }
 
 export interface EquipoSalta {
@@ -293,6 +444,10 @@ export interface EquipoSalta {
   /** Lo que ha tenido y lo que ha fallado (ids, en orden). */
   dados: string[];
   falladas: string[];
+  /** «Frases»: las palabras con la plumita puesta (las que el equipo cree que llevan tilde). */
+  plumas: number[];
+  /** «Frases»: de cada frase fallada, la primera palabra que estaba mal (para el repaso). */
+  errores: Readonly<Record<string, number>>;
 }
 
 export interface PartidaSalta {
@@ -348,7 +503,7 @@ export interface OpcionesSalta {
 const equipoNuevo = (): EquipoSalta => ({
   orillas: 0, racha: 0, mejorRacha: 0, aciertos: 0, item: null, gigante: false, fase: 'espera', desde: 0, hasta: 0,
   marca: null, turbo: false, pisadas: 0, salida: false, ultimoSalto: 0, conTilde: null, vocal: null, motivo: null, dondeCae: null,
-  exito: null, dados: [], falladas: [],
+  exito: null, dados: [], falladas: [], plumas: [], errores: {},
 });
 
 export function nuevaPartidaSalta(o: OpcionesSalta): PartidaSalta {
@@ -369,14 +524,15 @@ export function nuevaPartidaSalta(o: OpcionesSalta): PartidaSalta {
 
 /* ── Lo que se lee de la partida ── */
 
-/** El tiempo por piedra de la partida, con o sin Turbo. */
-export function pasoDe(p: Pick<PartidaSalta, 'tramo' | 'ritmo'>, turbo: boolean): number {
-  const t = PASO[p.tramo];
+/** El tiempo por piedra de la partida, con o sin Turbo (en «Frases», por palabra). */
+export function pasoDe(p: Pick<PartidaSalta, 'tramo' | 'ritmo'>, turbo: boolean, frase = false): number {
+  const t = frase ? PASO_FRASE : PASO[p.tramo];
   return Math.round((turbo ? t.turbo : t.paso) * RITMOS[p.ritmo]);
 }
 
-/** La vista previa de la partida: 1,5 s, más o menos con la velocidad de los ajustes. */
-export const previaDe = (p: Pick<PartidaSalta, 'ritmo'>): number => Math.round(PREVIA * RITMOS[p.ritmo]);
+/** La vista previa: 1,5 s (una frase, 3 o 2,5 s), más o menos con la velocidad de los ajustes. */
+export const previaDe = (p: Pick<PartidaSalta, 'ritmo'> & Partial<Pick<PartidaSalta, 'tramo'>>, item?: ItemSalta | null): number =>
+  Math.round((item?.frase ? PREVIA_FRASE[p.tramo ?? 'e12'] ?? 3000 : PREVIA) * RITMOS[p.ritmo]);
 
 /** Lo que dura un saltito con ese paso. */
 export const saltitoDe = (paso: number): number => Math.min(SALTITO, Math.round(paso * 0.6));
@@ -395,21 +551,22 @@ export function fijada(e: EquipoSalta, piedra: number): boolean {
 export function puedeMarcar(e: EquipoSalta, piedra: number): boolean {
   if (e.fase !== 'previa' && e.fase !== 'carrera') return false;
   if (!e.item || piedra < 0 || piedra >= e.item.silabas.length) return false;
-  if (e.marca !== null && fijada(e, e.marca)) return false;
+  // En una frase cada palabra va por su cuenta: la plumita se pone o se quita hasta que se pisa la de antes
+  if (!e.item.frase && e.marca !== null && fijada(e, e.marca)) return false;
   return !fijada(e, piedra);
 }
 
 /** Lo que dura la explicación de un fallo: en «Contar sílabas», lo que tardan en encenderse las piedras y un poco. */
 export const duracionExplica = (p: PartidaSalta, e: EquipoSalta): number =>
-  (p.modo === 'contar' ? Math.max(EXPLICA, (e.item?.silabas.length ?? 0) * POR_SILABA + 1300) : EXPLICA);
+  (p.modo === 'contar' ? Math.max(EXPLICA, (e.item?.silabas.length ?? 0) * POR_SILABA + 1300) : e.item?.frase ? EXPLICA_FRASE : EXPLICA);
 
 /** El tiempo que queda (ms), o `null` sin límite. */
 export const restante = (p: PartidaSalta): number | null => (p.limite > 0 ? Math.max(0, p.limite - p.ahora) : null);
 
 /** Si la palabra pide elegir la vocal de la tilde (5.º y 6.º y ESO, sílaba tónica con más de una vocal). */
 export function pideVocal(tramo: Tramo, item: ItemSalta): boolean {
-  if (tramo === 'p12' || tramo === 'p34' || !item.tilde) return false;
-  return vocalesParaElegir(analizar(item.palabra)).length > 1;
+  if (tramo === 'p12' || tramo === 'p34' || !item.tilde || item.frase) return false;
+  return vocalesParaElegir(analisisDe(item)).length > 1;
 }
 
 /** En «Contar sílabas», la palabra en MAYÚSCULAS o en minúsculas (ajuste «Letra»). */
@@ -475,7 +632,7 @@ function siguientePalabra(p: PartidaSalta, i: IndiceEquipo, gigante?: boolean): 
   q = conEquipo(q, i, {
     item: r.item, gigante: esGigante, fase: p.modo === 'contar' ? 'contar' : 'previa', desde: p.ahora, hasta: 0,
     marca: null, turbo: false, pisadas: 0, salida: false, ultimoSalto: p.ahora, conTilde: null, vocal: null, motivo: null,
-    dondeCae: null, exito: null, dados: [...e.dados, r.item.id],
+    dondeCae: null, exito: null, dados: [...e.dados, r.item.id], plumas: [],
   });
   q = conEvento(q, i, 'nueva');
   return esGigante ? conEvento(q, i, 'gigante') : q;
@@ -513,8 +670,10 @@ function acertar(p: PartidaSalta, i: IndiceEquipo): PartidaSalta {
 function fallar(p: PartidaSalta, i: IndiceEquipo, motivo: Motivo, fase: 'cae' | 'explica', dondeCae: number | null = null): PartidaSalta {
   const e = p.equipos[i];
   const id = e.item?.id;
+  const mal = e.item?.frase ? erroresOrdenados(e.item, e.plumas)[0] : undefined;
   const q = conEquipo(p, i, {
     fase, desde: p.ahora, motivo, dondeCae, racha: 0,
+    ...(id && mal !== undefined ? { errores: { ...e.errores, [id]: mal } } : {}),
     orillas: e.turbo && esEso(p.tramo) ? Math.max(0, e.orillas - 1) : e.orillas,
     exito: p.fase === 'desempate' ? false : e.exito,
     falladas: id ? [...e.falladas.filter(x => x !== id), id] : e.falladas,
@@ -529,11 +688,13 @@ function avanzarEquipo(p: PartidaSalta, i: IndiceEquipo): PartidaSalta {
   const item = e.item;
   if (!item) return p;
   switch (e.fase) {
-    case 'previa':
-      if (t >= previaDe(p)) return avanzarEquipo(conEquipo(p, i, { fase: 'carrera', desde: e.desde + previaDe(p), pisadas: 0, salida: false }), i);
+    case 'previa': {
+      const previa = previaDe(p, item);
+      if (t >= previa) return avanzarEquipo(conEquipo(p, i, { fase: 'carrera', desde: e.desde + previa, pisadas: 0, salida: false }), i);
       return p;
+    }
     case 'carrera': {
-      const paso = pasoDe(p, e.turbo);
+      const paso = pasoDe(p, e.turbo, !!item.frase);
       const llegadas = Math.floor(t / paso);
       let q = p;
       if (!e.salida && t >= paso - saltitoDe(paso)) { q = conEquipo(q, i, { salida: true }); e = q.equipos[i]; }
@@ -543,6 +704,24 @@ function avanzarEquipo(p: PartidaSalta, i: IndiceEquipo): PartidaSalta {
         q = conEquipo(q, i, { pisadas: j + 1 });
         q = conEvento(q, i, 'pisada');
         e = q.equipos[i];
+        if (item.frase) {
+          // Cada palabra, al pisarla: la tilde cae dorada, la plumita sale volando o el personaje tropieza. La carrera
+          // sigue hasta el final (se ve toda la frase); con algún error, al agua desde la última palabra
+          const w = item.frase.palabras[j];
+          const puesta = e.plumas.includes(j);
+          if (w.tilde && puesta) q = conEvento(q, i, 'oro');
+          else if (puesta) q = conEvento(q, i, 'resbala');
+          else if (w.tilde) q = conEvento(q, i, 'tropieza');
+          e = q.equipos[i];
+          if (j === item.silabas.length - 1) {
+            if (erroresDeFrase(item, e.plumas).length === 0) {
+              q = conEquipo(q, i, { fase: 'vuelo', desde: cuando });
+              return avanzarEquipo(conEvento(q, i, 'salto'), i);
+            }
+            return { ...fallar({ ...q, ahora: cuando }, i, 'frase', 'cae', j), ahora: p.ahora };
+          }
+          continue;
+        }
         const alto = Math.min(e.marca ?? Infinity, item.tonica);
         if (j === alto) {
           if (e.marca === j && j === item.tonica) {
@@ -558,7 +737,7 @@ function avanzarEquipo(p: PartidaSalta, i: IndiceEquipo): PartidaSalta {
     }
     case 'vuelo':
       if (t < VUELO) return p;
-      if (p.modo === 'contar') return acertar(p, i);
+      if (p.modo === 'contar' || item.frase) return acertar(p, i);
       return conEquipo(p, i, { fase: 'tilde', desde: e.desde + VUELO, hasta: e.desde + VUELO + PIENSA_TILDE });
     case 'tilde':
     case 'vocal':
@@ -627,7 +806,12 @@ export function reducirSalta(p: PartidaSalta, a: AccionSalta): PartidaSalta {
   const item = e.item!;
   switch (a.tipo) {
     case 'marcar':
-      if (p.modo !== 'palabras' || !puedeMarcar(e, a.piedra) || e.marca === a.piedra) return p;
+      if (p.modo !== 'palabras' || !puedeMarcar(e, a.piedra)) return p;
+      if (item.frase) {
+        const plumas = e.plumas.includes(a.piedra) ? e.plumas.filter(x => x !== a.piedra) : [...e.plumas, a.piedra];
+        return conEvento(conEquipo(p, i, { plumas }), i, 'pluma');
+      }
+      if (e.marca === a.piedra) return p;
       return conEvento(conEquipo(p, i, { marca: a.piedra }), i, 'marca');
     case 'turbo':
       if (!p.turboPermitido || p.fase !== 'juego' || e.fase !== 'previa' || e.turbo) return p;
@@ -644,7 +828,7 @@ export function reducirSalta(p: PartidaSalta, a: AccionSalta): PartidaSalta {
     case 'vocal': {
       if (e.fase !== 'vocal') return p;
       const q = conEquipo(p, i, { vocal: a.indice });
-      const buena = analizar(item.palabra).vocalTilde;
+      const buena = analisisDe(item).vocalTilde;
       return a.indice === buena ? acertar(q, i) : fallar(q, i, 'vocal', 'explica');
     }
     case 'saltar':
@@ -685,7 +869,7 @@ export function figuraDe(p: PartidaSalta, i: IndiceEquipo): Figura {
   switch (e.fase) {
     case 'previa': return quieto(-1);
     case 'carrera': {
-      const paso = pasoDe(p, e.turbo);
+      const paso = pasoDe(p, e.turbo, !!e.item?.frase);
       const hop = saltitoDe(paso);
       const k = e.pisadas; // la siguiente piedra que pisará
       const llega = (k + 1) * paso;
@@ -702,7 +886,7 @@ export function figuraDe(p: PartidaSalta, i: IndiceEquipo): Figura {
       return quieto(k - 1);
     }
     case 'vuelo': {
-      const desdeX = p.modo === 'contar' ? n - 1 : e.item!.tonica;
+      const desdeX = p.modo === 'contar' || e.item?.frase ? n - 1 : e.item!.tonica;
       const f = recorta(t / VUELO);
       return { x: desdeX + f * (n - desdeX), alto: arco(f, p.modo === 'contar' ? 0.9 : 1.9), pose: 'carrera', agua: false, estela: p.modo !== 'contar', giro: p.modo === 'contar' ? 0 : f * 360 };
     }

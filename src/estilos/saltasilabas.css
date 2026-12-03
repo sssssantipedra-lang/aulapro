@@ -22,10 +22,10 @@
 }
 .ss-titulo { text-shadow:0 4px 0 #115e59, 0 8px 24px rgba(0,0,0,.5); }
 .ss-como { margin:0; max-width:820px; font-size:clamp(14px, 2.3vmin, 26px); line-height:1.35; color:rgba(255,255,255,.88); }
-.ss-equipos { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(10px, 3vmin, 40px); }
+.ss-equipos { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(13px, 3vmin, 40px); }
 .ss-eq.e0 { --cu-c:#dc2626; }
 .ss-eq.e1 { --cu-c:#2563eb; }
-.ss-teclas { margin:8px 0 0; font-size:clamp(12px, 1.7vmin, 18px); color:rgba(255,255,255,.65); }
+.ss-teclas { margin:8px 0 0; font-size:clamp(13px, 1.7vmin, 18px); color:rgba(255,255,255,.65); }
 .ss-portada { max-width:min(640px, 90vw); max-height:34vh; border-radius:22px; object-fit:cover; box-shadow:0 14px 36px rgba(0,0,0,.4); }
 
 /* ── El escenario: cielo, sol, nubes, colinas, el río y las orillas (en la escena y en la portada) ── */
@@ -118,9 +118,9 @@
 .ss-gigante { position:absolute; left:2cqw; top:3cqh; z-index:7; padding:.3em .8em; border-radius:999px; background:linear-gradient(#fde047, #f59e0b); color:#422006; font-size:clamp(13px, 4.2cqmin, 34px); font-weight:900; box-shadow:0 .6cqh 0 #b45309; animation:jg-latido 1s ease-in-out infinite; }
 .ss-cartel { position:absolute; right:2cqw; top:calc(100cqh - var(--ss-suelo) - var(--ss-pj) - 15cqh); z-index:7; display:flex; flex-direction:column; align-items:center; gap:.5cqh; pointer-events:none; }
 .ss-cartel .jg-sello { background:#fff; font-size:clamp(15px, 5.5cqmin, 46px); border-width:max(3px, .5cqmin); }
-.ss-cartel small { padding:.15em .6em; border-radius:999px; background:rgba(255,255,255,.92); color:#14532d; font-size:clamp(12px, 3.4cqmin, 26px); font-weight:800; }
+.ss-cartel small { padding:.15em .6em; border-radius:999px; background:rgba(255,255,255,.92); color:#14532d; font-size:clamp(13px, 3.4cqmin, 26px); font-weight:800; }
 .ss-chispas { position:absolute; inset:0; z-index:8; pointer-events:none; }
-.ss-explica { position:absolute; left:50%; top:3cqh; z-index:7; translate:-50% 0; display:flex; flex-direction:column; align-items:center; gap:1cqh; width:min(94cqw, 980px); padding:1.6cqh 3cqw; border-radius:clamp(12px, 3cqmin, 26px); background:rgba(15,23,42,.9); color:#fff; text-align:center; box-shadow:0 1.4cqh 3cqh rgba(0,0,0,.35); animation:jg-rebota .4s cubic-bezier(.34, 1.56, .64, 1) both; }
+.ss-explica { position:absolute; left:50%; top:3cqh; z-index:7; translate:-50% 0; display:flex; flex-direction:column; align-items:center; gap:1cqh; width:min(94cqw, 980px); padding:1.6cqh 3cqw; border-radius:clamp(13px, 3cqmin, 26px); background:rgba(15,23,42,.9); color:#fff; text-align:center; box-shadow:0 1.4cqh 3cqh rgba(0,0,0,.35); animation:jg-rebota .4s cubic-bezier(.34, 1.56, .64, 1) both; }
 .ss-explica.bien { background:rgba(20,83,45,.88); }
 .ss-oro { color:var(--ss-oro); font-size:clamp(22px, min(11cqh, 8cqw), 96px); font-weight:800; line-height:1.05; text-shadow:0 .4cqh 0 rgba(0,0,0,.35); }
 .ss-fuerte { font-weight:900; font-size:1.15em; text-decoration:underline; text-decoration-thickness:.1em; text-underline-offset:.12em; }
@@ -129,7 +129,7 @@
 .ss-regla.trampa { color:#bbf7d0; }
 
 /* «Contar sílabas»: el dibujo y su palabra, arriba */
-.ss-dibujo { position:absolute; left:50%; top:3cqh; z-index:2; translate:-50% 0; display:flex; align-items:center; gap:3cqw; height:34cqh; max-width:94cqw; padding:1.4cqh 3.4cqw 1.4cqh 2cqw; border-radius:clamp(12px, 3.4cqmin, 30px); background:#fff; box-shadow:0 1cqh 0 rgba(3,105,161,.35), 0 1.6cqh 3cqh rgba(0,0,0,.2); }
+.ss-dibujo { position:absolute; left:50%; top:3cqh; z-index:2; translate:-50% 0; display:flex; align-items:center; gap:3cqw; height:34cqh; max-width:94cqw; padding:1.4cqh 3.4cqw 1.4cqh 2cqw; border-radius:clamp(13px, 3.4cqmin, 30px); background:#fff; box-shadow:0 1cqh 0 rgba(3,105,161,.35), 0 1.6cqh 3cqh rgba(0,0,0,.2); }
 .ss-dibujo img { height:100%; width:auto; max-width:30cqw; object-fit:contain; }
 .ss-dibujo-palabra { color:var(--ss-tinta); font-size:clamp(18px, min(12cqh, 7.4cqw), 110px); font-weight:900; letter-spacing:.05em; white-space:nowrap; }
 .ss-dibujo.bien { box-shadow:0 0 0 4px var(--ss-oro), 0 0 4cqmin rgba(250,204,21,.8); }
@@ -137,26 +137,26 @@
 .ss-dibujo-silabas > span > span:not(.ss-guion) { opacity:.25; }
 
 /* ── El panel de cada equipo ── */
-.ss-panel { isolation:isolate; min-width:0; min-height:0; display:flex; flex-direction:column; gap:clamp(4px, .7vmin, 10px); padding:clamp(5px, .9vmin, 12px); border-radius:clamp(16px, 2.2vmin, 28px); background:#ecfeff; color:var(--ss-tinta); border:clamp(3px, .5vmin, 6px) solid var(--eq-c); box-shadow:0 10px 30px rgba(0,0,0,.4); transition:box-shadow .3s; }
-.ss-panel.e1 { border-style:double; border-width:clamp(5px, .8vmin, 9px); }
+.ss-panel { isolation:isolate; min-width:0; min-height:0; display:flex; flex-direction:column; gap:clamp(13px, .7vmin, 10px); padding:clamp(13px, .9vmin, 12px); border-radius:clamp(16px, 2.2vmin, 28px); background:#ecfeff; color:var(--ss-tinta); border:clamp(13px, .5vmin, 6px) solid var(--eq-c); box-shadow:0 10px 30px rgba(0,0,0,.4); transition:box-shadow .3s; }
+.ss-panel.e1 { border-style:double; border-width:clamp(13px, .8vmin, 9px); }
 .ss-panel.turbo { box-shadow:0 0 0 4px var(--ss-oro), 0 0 30px rgba(250,204,21,.6), 0 10px 30px rgba(0,0,0,.4); }
-.ss-panel .ss-escena { flex:1; min-height:120px; border-radius:clamp(10px, 1.6vmin, 22px); }
-.ss-cab { display:flex; align-items:center; gap:clamp(6px, 1vmin, 14px); min-height:44px; padding:0 4px; }
+.ss-panel .ss-escena { flex:1; min-height:120px; border-radius:clamp(13px, 1.6vmin, 22px); }
+.ss-cab { display:flex; align-items:center; gap:clamp(13px, 1vmin, 14px); min-height:44px; padding:0 4px; }
 .ss-equipo { min-width:0; flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:900; text-transform:uppercase; color:var(--eq-c); font-size:clamp(14px, 2.4vmin, 30px); }
 .ss-racha { flex:none; padding:2px 8px; border-radius:999px; background:#ffedd5; color:#9a3412; font-weight:900; font-size:clamp(13px, 2vmin, 24px); font-variant-numeric:tabular-nums; }
 .ss-orillas { flex:none; display:inline-flex; align-items:baseline; gap:2px; padding:2px 12px; border-radius:999px; background:var(--eq-c); color:#fff; font-variant-numeric:tabular-nums; }
 .ss-orillas b { font-size:clamp(18px, 3.2vmin, 40px); font-weight:900; line-height:1.1; }
-.ss-orillas small { font-size:clamp(12px, 1.8vmin, 22px); font-weight:800; opacity:.85; }
+.ss-orillas small { font-size:clamp(13px, 1.8vmin, 22px); font-weight:800; opacity:.85; }
 .ss-mini { flex:none; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:12px; border:2px solid #cbd5e1; background:#fff; color:#334155; }
 .ss-mini:disabled { opacity:.45; }
 .ss-mini.armada { background:#fde047; border-color:#ca8a04; color:#422006; }
 
 /* El pie: lo que se toca en cada momento */
-.ss-pie { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(3px, .6vmin, 8px); min-height:clamp(60px, 11vmin, 150px); }
+.ss-pie { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(13px, .6vmin, 8px); min-height:clamp(60px, 11vmin, 150px); }
 .ss-pista { font-size:clamp(14px, 2.3vmin, 30px); font-weight:800; color:#0f766e; text-align:center; }
 .ss-pista.bien { color:#15803d; font-size:clamp(18px, 3.2vmin, 40px); }
 .ss-pista.mal { color:#9f1239; }
-.ss-controles { display:flex; align-items:center; justify-content:center; gap:clamp(8px, 1.6vmin, 22px); flex-wrap:wrap; width:100%; }
+.ss-controles { display:flex; align-items:center; justify-content:center; gap:clamp(13px, 1.6vmin, 22px); flex-wrap:wrap; width:100%; }
 .ss-gordo { flex:1 1 0; max-width:420px; display:inline-flex; align-items:center; justify-content:center; gap:.4em; min-height:max(88px, 10vmin); padding:6px 18px; border:none; border-radius:22px; color:#fff; font-size:clamp(22px, 4.2vmin, 54px); font-weight:900; box-shadow:0 7px 0 rgba(0,0,0,.25); touch-action:none; }
 .ss-gordo.salta { background:linear-gradient(#fb923c, #ea580c); box-shadow:0 7px 0 #9a3412; }
 .ss-gordo.orilla { background:linear-gradient(#4ade80, #16a34a); box-shadow:0 7px 0 #166534; }
@@ -168,23 +168,23 @@
 .ss-tilde.con { background:#f0fdfa; }
 .ss-tilde.pulsada { transform:translateY(3px); box-shadow:0 2px 0 #0f766e; }
 .ss-tilde.cursor, .ss-vocal.cursor { outline:4px solid var(--eq-c); outline-offset:4px; }
-.ss-vocales { display:inline-flex; align-items:center; gap:clamp(4px, 1vmin, 12px); font-size:clamp(26px, 5vmin, 64px); font-weight:900; }
+.ss-vocales { display:inline-flex; align-items:center; gap:clamp(13px, 1vmin, 12px); font-size:clamp(26px, 5vmin, 64px); font-weight:900; }
 .ss-letra { color:#64748b; padding:0 .05em; }
 .ss-vocal { min-width:max(56px, 7vmin); min-height:max(56px, 7vmin); border-radius:16px; border:3px solid #0f766e; background:#fff; color:#134e4a; font-size:inherit; font-weight:900; box-shadow:0 5px 0 #0f766e; touch-action:none; }
 .ss-reloj { position:absolute; left:8%; bottom:0; height:5px; width:calc(var(--f) * 84%); border-radius:999px; background:linear-gradient(90deg, #f97316, #fde047); }
 
 /* ── El centro: la carrera de islotes, el tiempo y los controles ── */
-.ss-centro { --ss-mini:clamp(22px, 3.6vmin, 46px); display:grid; grid-template-columns:minmax(0, 1fr) auto auto; grid-template-areas:"carrera tiempo barra"; align-items:center; gap:clamp(8px, 1.4vmin, 20px); min-height:48px; padding:0 4px; color:#fff; }
+.ss-centro { --ss-mini:clamp(22px, 3.6vmin, 46px); display:grid; grid-template-columns:minmax(0, 1fr) auto auto; grid-template-areas:"carrera tiempo barra"; align-items:center; gap:clamp(13px, 1.4vmin, 20px); min-height:48px; padding:0 4px; color:#fff; }
 .ss-carrera { grid-area:carrera; display:flex; flex-direction:column; gap:2px; min-width:0; }
 .ss-carril { display:flex; align-items:center; gap:6px; min-width:0; }
-.ss-carril-marca { flex:none; font-size:clamp(12px, 1.8vmin, 22px); }
+.ss-carril-marca { flex:none; font-size:clamp(13px, 1.8vmin, 22px); }
 .ss-carril.e0 .ss-carril-marca { color:#f87171; }
 .ss-carril.e1 .ss-carril-marca { color:#60a5fa; }
-.ss-islotes { position:relative; flex:1; min-width:0; display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:clamp(4px, 1vmin, 14px); height:clamp(10px, 1.6vmin, 20px); margin-top:calc(var(--ss-mini) * .85); }
+.ss-islotes { position:relative; flex:1; min-width:0; display:grid; grid-template-columns:repeat(var(--n), minmax(0, 1fr)); gap:clamp(13px, 1vmin, 14px); height:clamp(13px, 1.6vmin, 20px); margin-top:calc(var(--ss-mini) * .85); }
 .ss-islote { position:relative; border-radius:50% 50% 45% 45% / 60% 60% 40% 40%; background:linear-gradient(#4ade80 0 35%, #a16207 35%, #713f12); box-shadow:0 2px 0 rgba(0,0,0,.3); }
 .ss-islote img { position:absolute; inset:-60% -10% -20%; width:120%; height:180%; object-fit:contain; }
 .ss-islote.ganado { background:linear-gradient(#fde047 0 35%, #a16207 35%, #713f12); box-shadow:0 0 10px rgba(253,224,71,.65); }
-.ss-islote.meta::after { content:'🏁'; position:absolute; right:-.2em; bottom:100%; font-size:clamp(12px, 2vmin, 24px); line-height:1; }
+.ss-islote.meta::after { content:'🏁'; position:absolute; right:-.2em; bottom:100%; font-size:clamp(13px, 2vmin, 24px); line-height:1; }
 .ss-mini-pj { position:absolute; bottom:60%; left:calc(max(0, var(--o) - .5) / var(--n) * 100%); transform:translateX(-50%); display:flex; transition:left .5s cubic-bezier(.34, 1.4, .64, 1); }
 .ss-carril.e1 .ss-mini-pj { filter:hue-rotate(0deg); }
 .ss-reloj-partida { grid-area:tiempo; display:flex; align-items:center; }
@@ -240,3 +240,94 @@
 .ss-fin-solo .rp-equipo.e0 { border-left-color:#64748b; }
 .ss-fin-solo .rp-equipo .eq-forma, .saltasilabas.ss-solo .rp-ampliado .eq-forma { display:none; }
 .saltasilabas.ss-solo .rp-ampliado { border-color:#64748b; }
+
+/* ══ ESO (2-12-2026): el mismo juego, sobrio. Cuadrícula oscura, el río como dos líneas azules finas, piedras como
+   rectángulos redondeados con borde, la tónica en dorado y el personaje más pequeño, con halo (apartado 3, «Aspecto») ══ */
+.cuerda.saltasilabas[data-eso] { background:radial-gradient(circle at 15% 15%, rgba(56,189,248,.16), transparent 45%), radial-gradient(circle at 85% 90%, rgba(250,204,21,.1), transparent 45%), #0b1120; }
+.saltasilabas[data-eso] .ss-panel { background:#1e293b; color:#e2e8f0; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+.saltasilabas[data-eso] .ss-escena { --ss-pj:min(24cqh, 15cqw); background:linear-gradient(rgba(148,163,184,.09) 1px, transparent 1px) 0 0 / 100% 22px, linear-gradient(90deg, rgba(148,163,184,.09) 1px, transparent 1px) 0 0 / 22px 100%, #0b1120; }
+.saltasilabas[data-eso] .ss-rio { background:linear-gradient(#38bdf8, #38bdf8) 0 0 / 100% 2px no-repeat, linear-gradient(#38bdf8, #38bdf8) 0 2.4cqh / 100% 2px no-repeat; opacity:.75; }
+.saltasilabas[data-eso] .ss-olas { display:none; }
+.saltasilabas[data-eso] .ss-agua-frente { background:#0b1120; opacity:.94; }
+.saltasilabas[data-eso] .ss-orilla { background:#1e293b; border-top:2px solid #64748b; }
+.saltasilabas[data-eso] .ss-orilla::before { display:none; }
+.saltasilabas[data-eso] .ss-piedra { border-radius:clamp(13px, 2cqmin, 16px); border:2px solid #94a3b8; background:#0f172a; color:#e2e8f0; box-shadow:none; }
+.saltasilabas[data-eso] .ss-piedra:disabled { color:#e2e8f0; }
+.saltasilabas[data-eso] .ss-piedra.marcada { border-color:var(--eq-c); background:#1e1b4b; box-shadow:0 0 0 3px var(--eq-c); }
+.saltasilabas[data-eso] .ss-piedra.tonica, .saltasilabas[data-eso] .ss-piedra.buena { border-color:#facc15; background:#422006; color:#fde047; box-shadow:0 0 2.5cqmin rgba(250,204,21,.55); animation:none; }
+.saltasilabas[data-eso] .ss-piedra.mala { border-color:#fb7185; background:#4c0519; color:#ffe4e6; }
+.saltasilabas[data-eso] .ss-piedra.cursor { box-shadow:0 0 0 3px #fde047, 0 0 0 7px var(--eq-c); }
+.saltasilabas[data-eso] .ss-marca { text-shadow:0 0 6px #0b1120; }
+.saltasilabas[data-eso] .ss-pj .pj, .saltasilabas[data-eso] .ss-pj-frase .pj { filter:drop-shadow(0 0 1.5px rgba(226,232,240,.85)) drop-shadow(0 0 10px rgba(148,163,184,.45)); }
+.saltasilabas[data-eso] .ss-pj.agua .pj { filter:saturate(.6); }
+.saltasilabas[data-eso] .ss-salpica span { background:#38bdf8; box-shadow:none; }
+.saltasilabas[data-eso] .ss-onda { border-color:rgba(56,189,248,.85); }
+.saltasilabas[data-eso] .ss-pista { color:#cbd5e1; }
+.saltasilabas[data-eso] .ss-pista.bien { color:#4ade80; }
+.saltasilabas[data-eso] .ss-pista.mal { color:#fda4af; }
+.saltasilabas[data-eso] .ss-mini { background:#0f172a; border-color:#475569; color:#e2e8f0; }
+.saltasilabas[data-eso] .ss-tilde, .saltasilabas[data-eso] .ss-vocal { background:#0f172a; color:#e2e8f0; border-color:#38bdf8; box-shadow:0 4px 0 #0369a1; }
+.saltasilabas[data-eso] .ss-tilde.con { background:#172554; }
+.saltasilabas[data-eso] .ss-letra { color:#94a3b8; }
+.saltasilabas[data-eso] .ss-cartel .jg-sello { background:#0f172a; }
+.saltasilabas[data-eso] .ss-cartel small { background:rgba(15,23,42,.92); color:#bbf7d0; }
+.saltasilabas[data-eso] .ss-explica { border:1.5px solid rgba(250,204,21,.5); }
+.saltasilabas[data-eso] .ss-gigante { background:#facc15; box-shadow:none; }
+/* La carrera de islotes, también sobria */
+.saltasilabas[data-eso] .ss-islote { background:linear-gradient(#64748b 0 35%, #334155 35%); box-shadow:none; border-radius:4px; }
+.saltasilabas[data-eso] .ss-islote.ganado { background:linear-gradient(#facc15 0 35%, #334155 35%); box-shadow:0 0 8px rgba(250,204,21,.5); }
+/* Un adverbio en -mente: la cola espera en la orilla de llegada */
+.ss-cola-mente { position:absolute; right:1.5cqw; bottom:calc(var(--ss-suelo) + 1cqh); z-index:6; padding:.15em .5em; border-radius:.4em; border:1.5px dashed #94a3b8; color:#e2e8f0; background:rgba(15,23,42,.8); font-size:clamp(14px, min(6cqh, 4cqw), 44px); font-weight:800; pointer-events:none; }
+.ss-mente { opacity:.8; }
+
+/* ══ «Frases» (ESO): las palabras en filas, cada fila sobre su río de dos líneas, con la plumita ══ */
+.ss-escena.frase { --ss-pj-frase:clamp(26px, 15cqh, 104px); }
+.ss-frase-escena { position:absolute; inset:0; z-index:2; }
+.ss-frase-filas { position:absolute; left:3cqw; right:3cqw; top:calc(var(--ss-pj-frase) + 5cqh); bottom:3cqh; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; column-gap:clamp(13px, 2cqw, 26px); row-gap:calc(var(--ss-pj-frase) + 2cqh); }
+.ss-palabra { position:relative; display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:.28em .5em; border:2px solid #94a3b8; border-radius:.45em; background:#0f172a; color:#e2e8f0; font-size:clamp(14px, min(7.4cqh, 4.9cqw), 54px); font-weight:800; line-height:1.1; letter-spacing:.01em; white-space:nowrap; touch-action:none; transition:transform .12s, border-color .2s, background .2s; }
+/* El río de cada fila: dos líneas finas por debajo de las palabras, que se juntan con las de la palabra de al lado */
+.ss-palabra::after { content:''; position:absolute; left:calc(-1 * clamp(13px, 1.2cqw, 14px)); right:calc(-1 * clamp(13px, 1.2cqw, 14px)); bottom:-9px; height:4px; border-top:2px solid rgba(56,189,248,.75); border-bottom:2px solid rgba(56,189,248,.45); pointer-events:none; }
+.ss-palabra:not(:disabled) { cursor:pointer; }
+.ss-palabra:disabled { opacity:1; }
+.ss-palabra.pulsada { transform:translateY(2px) scale(.97); }
+.ss-palabra.fijada:not(.pluma):not(.oro):not(.tropieza) { color:#cbd5e1; border-color:#64748b; }
+.ss-palabra.pisada { transform:translateY(2px); }
+.ss-palabra.pluma { border-color:var(--eq-c); background:#1e1b4b; box-shadow:0 0 0 2px var(--eq-c); }
+.ss-panel.e1 .ss-palabra.pluma { border-style:dashed; }
+.ss-palabra.oro { border-color:#facc15; background:#422006; color:#fef9c3; box-shadow:0 0 2.5cqmin rgba(250,204,21,.55); }
+.ss-palabra.resbala { border-color:#fb7185; background:#4c0519; color:#ffe4e6; box-shadow:none; }
+.ss-palabra.tropieza { border-color:#fb7185; background:#4c0519; color:#ffe4e6; animation:ss-tropieza .35s ease-in-out 2; }
+@keyframes ss-tropieza { 25% { transform:translateX(-4px); } 75% { transform:translateX(4px); } }
+.ss-palabra.cursor { outline:3px solid #fde047; outline-offset:4px; }
+.ss-palabra .ss-x { top:-.55em; right:-.55em; width:max(20px, 1.1em); height:max(20px, 1.1em); font-size:max(12px, .55em); }
+/* La tilde: dorada al caer en su vocal; en rojo, subrayada, la que faltaba (nunca solo el color) */
+.ss-t-oro { color:#facc15; text-shadow:0 0 10px rgba(250,204,21,.8); animation:ss-cae-tilde .45s cubic-bezier(.34, 1.56, .64, 1) both; display:inline-block; }
+@keyframes ss-cae-tilde { from { transform:translateY(-.7em) scale(1.6); opacity:0; } }
+.ss-t-falta { color:#fecdd3; text-decoration:underline wavy #fb7185; text-underline-offset:.15em; }
+/* La plumita, encima de la palabra, con el color y la forma del equipo; la que sobraba sale volando */
+.ss-pluma { position:absolute; bottom:calc(100% - .2em); right:-.35em; z-index:2; display:inline-flex; align-items:center; gap:.12em; padding:.1em .3em; border-radius:999px; background:var(--eq-c); color:#fff; font-size:max(13px, .5em); line-height:1; box-shadow:0 2px 6px rgba(0,0,0,.45); pointer-events:none; }
+.ss-pluma svg { width:1.1em; height:1.1em; }
+.ss-pluma .eq-forma { margin:0; color:#fff; font-size:.8em; }
+.ss-pluma.vuela { animation:ss-vuela .9s ease-out forwards; }
+@keyframes ss-vuela { to { transform:translate(2.2em, -2.6em) rotate(160deg); opacity:0; } }
+.ss-frase-meta { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; font-size:clamp(18px, 6cqh, 44px); opacity:.55; transition:opacity .3s, transform .3s; }
+.ss-frase-meta.llega { opacity:1; transform:scale(1.2); }
+/* El personaje, de pie sobre la palabra que pisa */
+.ss-pj.ss-pj-frase { transform:translate(-50%, -100%); z-index:3; }
+.ss-pj-frase.agua { z-index:3; opacity:.9; }
+.ss-frase-ola { position:absolute; left:50%; bottom:-6px; width:180%; height:12px; margin-left:-90%; border-radius:50%; border:2px solid rgba(56,189,248,.9); animation:ss-onda .9s ease-out both; }
+/* La frase bien escrita: las que llevan tilde, en negrita y subrayadas; las que estaban mal, con un recuadro */
+.ss-explica.de-frase .ss-oro { font-size:clamp(16px, min(7.4cqh, 4.6cqw), 58px); line-height:1.25; }
+.ss-frase-oro .con b { font-weight:900; text-decoration:underline; text-decoration-thickness:.08em; text-underline-offset:.14em; }
+.ss-frase-oro .mal { outline:2px dashed #fb7185; outline-offset:2px; border-radius:4px; }
+.ss-regla.mas { font-size:clamp(13px, min(4cqh, 3cqw), 26px); opacity:.85; }
+.rp-item .ss-frase-oro, .rp-ampliado .ss-frase-oro { white-space:normal; }
+@media (max-width:600px), (max-height:520px) {
+  .ss-palabra { font-size:max(15px, min(8cqh, 5.4cqw)); }
+}
+.cuerda.saltasilabas.quieta .ss-t-oro, .cuerda.saltasilabas.quieta .ss-palabra.tropieza, .cuerda.saltasilabas.quieta .ss-frase-ola { animation:none; }
+@media (prefers-reduced-motion: reduce) {
+  .ss-t-oro, .ss-palabra.tropieza, .ss-frase-ola, .ss-pluma.vuela { animation:none; }
+}
+/* «Toda la clase»: la plumita sin la forma del equipo */
+.saltasilabas.ss-solo .ss-pluma .eq-forma { display:none; }

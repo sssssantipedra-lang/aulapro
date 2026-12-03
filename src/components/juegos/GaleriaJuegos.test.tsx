@@ -29,7 +29,8 @@ describe('el catálogo', () => {
     // (Se calcula del catálogo: cada juego nuevo quita un «Próximamente» de su área)
     const faltan = AREAS.map(a => [a.id, previstosEn(a.id) - JUEGOS.filter(j => j.area === a.id).length] as const).filter(([, n]) => n > 0);
     expect(pronto.map(x => x.tipo === 'pronto' && [x.area, x.faltan])).toEqual(faltan);
-    expect(t.findIndex(x => x.tipo === 'pronto')).toBe(JUEGOS.length);
+    // (Con todas las áreas completas, ninguno)
+    expect(t.findIndex(x => x.tipo === 'pronto')).toBe(pronto.length > 0 ? JUEGOS.length : -1);
     expect(tarjetasDeGaleria('matematicas').every(x => x.tipo === 'juego')).toBe(true);
     const ingles = tarjetasDeGaleria('ingles');
     expect(ingles.filter(x => x.tipo === 'juego')).toHaveLength(JUEGOS.filter(j => j.area === 'ingles').length);
@@ -43,9 +44,13 @@ describe('el catálogo', () => {
     expect(tarjetasDeGaleria('todas').filter(x => x.tipo === 'juego' && x.juego.id === 'puzle')).toHaveLength(1);
     const va = tarjetasDeGaleria('valenciano');
     expect(va.some(x => x.tipo === 'juego' && x.juego.id === 'puzle' && x.area === 'valenciano')).toBe(true);
-    // En Valenciano siguen los dos «Próximamente» («Caça l'error» y «Encaixa!»), y en Lengua castellana, el del tren
-    expect(va.find(x => x.tipo === 'pronto')).toMatchObject({ faltan: previstosEn('valenciano') - JUEGOS.filter(j => j.area === 'valenciano').length });
-    expect(tarjetasDeGaleria('castellano').find(x => x.tipo === 'pronto')).toMatchObject({ faltan: 1 });
+    // Puzlabras no tapa el hueco de un juego previsto en Valenciano (con «Encaixa!» y «Caça l'error», ya no queda ninguno)
+    const faltanVa = previstosEn('valenciano') - JUEGOS.filter(j => j.area === 'valenciano').length;
+    if (faltanVa > 0) expect(va.find(x => x.tipo === 'pronto')).toMatchObject({ faltan: faltanVa });
+    else expect(va.find(x => x.tipo === 'pronto')).toBeUndefined();
+    expect(JUEGOS.filter(j => j.area === 'valenciano').map(j => j.id)).not.toContain('puzle');
+    // En Lengua castellana, con «El tren de las frases» (2-12-2026), están los tres previstos: sin «Próximamente»
+    expect(tarjetasDeGaleria('castellano').find(x => x.tipo === 'pronto')).toBeUndefined();
   });
 });
 
@@ -58,7 +63,7 @@ describe('la galería', () => {
     fireEvent.click(screen.getByRole('button', { name: /La recta numérica/ }));
     expect(onJugar).toHaveBeenCalledWith(expect.objectContaining({ id: 'recta' }), null);
     const conFalta = AREAS.filter(a => JUEGOS.filter(j => j.area === a.id).length < previstosEn(a.id)).length;
-    expect(screen.getAllByText('Próximamente')).toHaveLength(conFalta);
+    expect(screen.queryAllByText('Próximamente')).toHaveLength(conFalta);
     fireEvent.click(filtro.getByRole('radio', { name: 'Inglés' }));
     expect(screen.queryByRole('button', { name: /Tirar de la cuerda/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Monstruos glotones/ })).toBeTruthy();

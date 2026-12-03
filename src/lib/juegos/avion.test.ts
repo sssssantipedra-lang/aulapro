@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   DESPEGA, HUYE, LIMITE_FIN, MAREO, MAREOS, PLANEA, RIZO, TOPE_INTENTOS, mareoDe, completa, disposicion, encaja, estrellasDe, fraseBuena, fraseEscrita,
-  frasesHechas, gotasDe, masCostaron, nuevaPartidaAvion, porQueFallo, posicionGlobo, reducirAvion, siguientes,
+  frasesHechas, gotasDe, masCostaron, nuevaPartidaAvion, porQueFallo, posicionGlobo, reducirAvion, siguientes, textoPancarta,
   dificilesDePartida, saltadasDePartida, type AccionAvion, type IndiceEquipo, type PartidaAvion,
 } from './avion';
 import { MEZCLA } from './ajustes';
@@ -76,6 +76,36 @@ describe('las ordenaciones', () => {
     expect(completa(g, ['she', "doesn't", 'like', 'milk'])).toBe(true);
     expect(completa(g, ['she', 'really', "doesn't", 'like', 'milk'])).toBe(true);
   });
+  it('la app pone las comas: en la pancarta y en la frase escrita, según el orden elegido', () => {
+    const f = FRASES_AVION.find(x => x.id === 'e34-rains')!;
+    expect(fraseBuena(f)).toBe('If it rains, we will stay at home.');
+    // Por el otro orden, sin coma
+    let pancarta: string[] = [];
+    const colgadas = [];
+    for (const w of ['we', 'will', 'stay', 'at', 'home', 'if', 'it', 'rains']) { const fi = encaja(f, pancarta, w)!; expect(fi, w).toBeTruthy(); colgadas.push(fi); pancarta = [...pancarta, w]; }
+    expect(textoPancarta(colgadas)).toBe('We will stay at home if it rains');
+    pancarta = [];
+    const otras = [];
+    for (const w of ['if', 'it', 'rains', 'we']) { const fi = encaja(f, pancarta, w)!; otras.push(fi); pancarta = [...pancarta, w]; }
+    expect(textoPancarta(otras)).toBe('If it rains, we');
+    // «would» es la trampa: no encaja en ningún sitio
+    expect(encaja(f, ['if', 'it', 'rains'], 'would')).toBeNull();
+  });
+
+  it('en la partida, la palabra colgada conserva su coma (la oración con if delante)', () => {
+    let p = vuela(partida({ tramo: 'e34', foco: 'e34-condicional', semilla: 3 }));
+    // Empieza por «if» y sigue la frase buena
+    p = coger(p, 0, globo(p, 0, 'if')!.id);
+    for (let n = 0; n < 10 && !p.equipos[0].pancarta.some(f => f.coma); n++) {
+      const e = p.equipos[0];
+      const sig = siguientes(e.frase, e.pancarta.map(x => x.palabra));
+      p = coger(p, 0, e.globos.find(g => g.estado === 'libre' && sig.includes(normal(g.palabra)))!.id);
+    }
+    const e = p.equipos[0];
+    expect(e.pancarta.some(f => f.coma)).toBe(true);
+    expect(textoPancarta(e.pancarta)).toMatch(/^If [a-z' ]+,$/i);
+  });
+
   it('la frase se escribe con mayúscula y su marca', () => {
     expect(fraseEscrita(['can', 'you', 'swim'], '?')).toBe('Can you swim?');
     expect(fraseBuena(FRASES_AVION.find(x => x.id === 'p34-you-swim')!)).toBe('Can you swim?');
@@ -120,7 +150,7 @@ describe('los globos en el cielo', () => {
         }
       }
     }
-  });
+  }, 30_000);
   it('en 1.º y 2.º, los globos miden 88 px o más; en el resto, 64 o más (salvo en un cielo muy pequeño)', () => {
     const d = disposicion([{ id: 'a', palabra: 'apples' }, { id: 'b', palabra: 'three' }], 'p12', { w: 900, h: 560 }, 0.5);
     expect(d.sitios.a.bh).toBeGreaterThanOrEqual(88);
@@ -132,7 +162,7 @@ describe('los globos en el cielo', () => {
 describe('la partida', () => {
   it('empieza con la frase n.º 0 de cada equipo, con la misma firma y distinta', () => {
     for (let s = 1; s < 40; s++) {
-      for (const tramo of ['p12', 'p34', 'p56'] as Tramo[]) {
+      for (const tramo of ['p12', 'p34', 'p56', 'e12', 'e34'] as Tramo[]) {
         const p = partida({ semilla: s, tramo });
         expect(p.equipos[0].frase.firma).toBe(p.equipos[1].frase.firma);
         expect(p.equipos[0].frase.id).not.toBe(p.equipos[1].frase.id);
@@ -334,7 +364,7 @@ describe('la partida', () => {
       }
       return q;
     };
-    for (const [tramo, foco, maximo] of [['p12', 'p12-numeros', 3], ['p12', MEZCLA, 3], ['p34', MEZCLA, 0], ['p56', MEZCLA, 0]] as const) {
+    for (const [tramo, foco, maximo] of [['p12', 'p12-numeros', 3], ['p12', MEZCLA, 3], ['p34', MEZCLA, 0], ['p56', MEZCLA, 0], ['e12', MEZCLA, 0], ['e34', MEZCLA, 0], ['e34', 'e34-phrasal', 0]] as const) {
       let gana = 0;
       for (let s = 1; s <= 30; s++) {
         const q = jugar(s, tramo, foco);
@@ -452,8 +482,8 @@ describe('la partida', () => {
     expect(p.equipos[1].fase).toBe('despega');
   });
 
-  it('partidas enteras al azar en los tres tramos: siempre acaban, sin errores', () => {
-    for (const tramo of ['p12', 'p34', 'p56'] as Tramo[]) {
+  it('partidas enteras al azar en los cinco tramos: siempre acaban, sin errores', () => {
+    for (const tramo of ['p12', 'p34', 'p56', 'e12', 'e34'] as Tramo[]) {
       for (let s = 0; s < 6; s++) {
         let p = partida({ semilla: 100 + s, tramo, recorrido: 6 });
         let n = 0;

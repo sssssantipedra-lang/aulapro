@@ -15,7 +15,9 @@ export function disposicioPer(w: number, h: number, horitzontal: boolean, tramo:
   const ph = Math.min(96, Math.max(58, 7.5 * vmin));
   const base = tramo === 'p12' ? 6 : 8;
   const llarg = horitzontal ? w - 24 : h - (solo ? 150 : 230);
-  const safates = Math.max(4, Math.min(base, Math.floor(llarg / (horitzontal ? pw + 16 : ph + 22))));
+  // Los pronombres (5.º, 6.º y ESO) tienen piezas más largas (-nos-les): en la cinta de lado, más sitio para cada una
+  const ample = tramo === 'p56' || tramo === 'e12' || tramo === 'e34' ? 1.3 : 1;
+  const safates = Math.max(4, Math.min(base, Math.floor(llarg / (horitzontal ? pw * ample + 16 : ph + 22))));
   const maxEnc = solo ? 4 : horitzontal && w < 700 ? 2 : 3;
   return { safates, maxEnc };
 }

@@ -10,7 +10,8 @@
  * `SaltasilabasPanel`. Piezas comunes: `DosEquipos`, `CuentaAtras`, `AjustesJuego`, `FinDePartida` con su «Repaso» y
  * la «Revancha con las difíciles». Teclado: el rojo, A y D (moverse), S (marcar o elegir) y W (Turbo, u «¡Orilla!»
  * en 1.º y 2.º, donde S es «¡Salta!»); el azul, las flechas; Espacio pausa. Nada sale del dispositivo.
- * ESO (las frases) sale en los ajustes y en la galería como «Próximamente en este tramo».
+ * ESO (2-12-2026): «Frases» (`SaltasilabasFrase.tsx`: la plumita en cada palabra que lleva tilde), las compuestas y los
+ * adverbios en -mente de la «Mezcla» de 3.º y 4.º, con el aspecto sobrio de ESO (`data-eso`).
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useReducedMotion } from 'framer-motion';
@@ -24,10 +25,10 @@ import { semillaNueva } from '../../lib/juegos/azar';
 import { apuntarDificiles, dificilesDe, guardarVistos, leerVistos } from '../../lib/juegos/bancos';
 import {
   DEF_SALTASILABAS, HUECO_SALTA, ID_SALTASILABAS, MAX_DESEMPATE, posicionDeVocal, tocablesDe, RITMOS, apuntarRecordSalta, dadosDePartida, dificilesDePartida,
-  falladasDe, nuevaPartidaSalta, palabrasDePartida, reducirSalta, restante, sanearPalabra,
+  falladasDe, nuevaPartidaSalta, palabrasDePartida, reducirSalta, reglaDeItem, reglaFrase, restante, sanearPalabra,
   type AccionSalta, type IndiceEquipo, type PartidaSalta, type Ritmo,
 } from '../../lib/juegos/saltasilabas';
-import { analizar, reglaDe } from '../../lib/juegos/silabas';
+import { esEso } from '../../lib/juegos/tramos';
 import { guardarSilencioJuegos, leerSilencioJuegos, sonarEfecto, type Efecto } from '../../lib/juegos/efectos';
 import { useVoz } from '../../lib/juegos/voz';
 import { useBucle } from '../../hooks/useBucle';
@@ -355,24 +356,28 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
     const ultimo = [...partida.eventos].reverse().find(ev => ev.equipo === i && (ev.tipo === 'bien' || ev.tipo === 'fallo' || ev.tipo === 'nueva'));
     if (!ultimo || !e.item) return '';
     const it = e.item;
-    if (ultimo.tipo === 'nueva') return partida.modo === 'contar' ? t('Palabra nueva: {p}', { p: it.palabra }) : t('Palabra nueva, {n} sílabas', { n: it.silabas.length });
-    const regla = reglaDe(analizar(it.palabra), it.singular).texto;
+    if (ultimo.tipo === 'nueva') {
+      if (it.frase) return t('Frase nueva, {n} palabras', { n: it.silabas.length });
+      return partida.modo === 'contar' ? t('Palabra nueva: {p}', { p: it.palabra }) : t('Palabra nueva, {n} sílabas', { n: it.silabas.length });
+    }
+    const regla = it.frase ? reglaFrase(it, ultimo.tipo === 'fallo' ? e.errores[it.id] : undefined)?.texto ?? '' : reglaDeItem(it).texto;
     if (ultimo.tipo === 'bien') return t('Acierto: {p}. {regla}', { p: it.palabra, regla: partida.modo === 'contar' ? it.silabas.join('-') : regla });
     return t('Fallo: {p}. {regla}', { p: it.palabra, regla: partida.modo === 'contar' ? it.silabas.join('-') : regla });
   }) as [string, string];
 
-  const itemRepaso = useCallback((p: PartidaSalta, it: ReturnType<typeof falladasDe>[number]): ItemRepaso => {
+  const itemRepaso = useCallback((p: PartidaSalta, it: ReturnType<typeof falladasDe>[number], errores: Readonly<Record<string, number>>): ItemRepaso => {
     if (p.modo === 'contar') {
       return {
         id: it.id, texto: it.silabas.map(s => sanearPalabra(s, ajustes.propias.letra)).join(' · '), etiqueta: it.palabra,
         regla: `${it.silabas.length} ${it.silabas.length === 1 ? 'sílaba' : 'sílabas'}: ${it.silabas.join('-')}.`,
       };
     }
-    return { id: it.id, texto: <PalabraTonica item={it} />, etiqueta: it.palabra, regla: reglaDe(analizar(it.palabra), it.singular).texto };
+    if (it.frase) return { id: it.id, texto: <PalabraTonica item={it} />, etiqueta: it.palabra, regla: reglaFrase(it, errores[it.id])?.texto ?? '' };
+    return { id: it.id, texto: <PalabraTonica item={it} />, etiqueta: it.palabra, regla: reglaDeItem(it).texto };
   }, [ajustes.propias.letra]);
   const repaso = useMemo<[ItemRepaso[], ItemRepaso[]] | undefined>(() => {
     if (!partida || !terminado) return undefined;
-    return [falladasDe(partida, 0).map(x => itemRepaso(partida, x)), falladasDe(partida, 1).map(x => itemRepaso(partida, x))];
+    return [0, 1].map(i => falladasDe(partida, i as IndiceEquipo).map(x => itemRepaso(partida, x, partida.equipos[i].errores))) as [ItemRepaso[], ItemRepaso[]];
   }, [terminado]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const datos = partida ? ([0, 1] as const).map(i => t('{nombre}: {n} orillas · mejor racha {r}', { nombre: nombreDe(i), n: partida.equipos[i].orillas, r: partida.equipos[i].mejorRacha })) : [];
@@ -423,7 +428,7 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
       ref={rootRef}
       className={`cuerda saltasilabas juego-abierto${reducirMov ? ' quieta' : ''}${ajustes.dislexia ? ' dislexia' : ''}${partida?.solo ? ' ss-solo' : ''}`}
       role="dialog" aria-modal="true" aria-label={t('Saltasílabas')}
-      data-vista={vista} data-fase={fase}
+      data-vista={vista} data-fase={fase} data-eso={esEso(partida && fase !== 'ajustes' ? partida.tramo : ajustes.tramo) || undefined}
       onContextMenu={e => e.preventDefault()}
     >
       <canvas ref={lienzoRef} className="cu-confeti" aria-hidden="true" />
@@ -462,7 +467,9 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
           onVolver={() => setFase('personajes')} onEmpezar={() => empezar()}
           extra={<p className="ss-teclas">{ajustes.tramo === 'p12'
             ? t('Con el teclado: el equipo rojo, S salta y W llega a la orilla; el azul, ↓ y ↑. Espacio, pausa.')
-            : t('Con el teclado: el equipo rojo, A y D para moverse, S para marcar y W para el Turbo; el azul, las flechas. Espacio, pausa.')}</p>}
+            : esEso(ajustes.tramo)
+              ? t('Con el teclado: el equipo rojo, A y D para moverse, S para marcar la piedra o poner y quitar la plumita, y W para el Turbo; el azul, las flechas. Espacio, pausa.')
+              : t('Con el teclado: el equipo rojo, A y D para moverse, S para marcar y W para el Turbo; el azul, las flechas. Espacio, pausa.')}</p>}
         />
       )}
 

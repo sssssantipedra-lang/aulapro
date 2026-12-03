@@ -18,6 +18,9 @@ import { BANC_ENCAIXA, encarrecPerId, explica, pesFirma } from './index';
 import { NOMS } from './noms';
 import { DIGRAF_PARAULES, PARAULES_PROHIBIDES, partsDigraf } from './digrafs';
 import { PLANTILLES } from './frases';
+import { PLANTILLES_PRONOMS } from './pronoms';
+import { esAcceptada } from './formesAcceptades';
+import { formes, llegirPeca, type Pronom } from '../../encaixaPronoms';
 
 const paraules = (s: string) => s.trim().split(/\s+/).length;
 const ARREL = resolve(__dirname, '../../../../..');
@@ -108,7 +111,7 @@ describe('el banco de «Encaixa!»', () => {
 
   it('cada forma generada cumple la tabla: masculino ante vocal, l\'; femenino ante i o u átonas, la; a, de y per + el o els se juntan; ante l\', nunca', () => {
     for (const e of BANC_ENCAIXA) {
-      if (e.tipus === 'digraf') continue;
+      if (e.tipus === 'digraf' || e.tipus === 'pronom') continue;
       const n = e.nom!;
       const art = articleDe(n);
       if (n.pl) expect(['els', 'les']).toContain(art);
@@ -194,7 +197,144 @@ describe('el banco de «Encaixa!»', () => {
     }
   });
 
+  /* ── Los pronombres de 5.º, 6.º y ESO (tanda 3, 2-12-2026) ── */
+
+  const PRONOMS = BANC_ENCAIXA.filter(e => e.tipus === 'pronom');
+  const focos = [['p56', 'pronoms'], ['e12', 'pronoms'], ['e12', 'enhiho'], ['e34', 'combinacions'], ['e34', 'datiu']] as const;
+
+  it('los pronombres: el tamaño de la especificación (unos 120 encargos por tramo) y pareja para cada molde', () => {
+    const n = (t: 'p56' | 'e12' | 'e34', f: string) => itemsDe(PRONOMS, t, f).length;
+    expect(n('p56', 'pronoms')).toBeGreaterThanOrEqual(120);
+    expect(n('e12', MEZCLA)).toBeGreaterThanOrEqual(120);
+    expect(n('e34', MEZCLA)).toBeGreaterThanOrEqual(120);
+    for (const [t, f] of focos) {
+      expect(n(t, f), `${t} ${f}`).toBeGreaterThanOrEqual(45);
+      expect(firmasSinPareja(itemsDe(BANC_ENCAIXA, t, f)), `${t} ${f}`).toEqual([]);
+    }
+    // En 5.º y 6.º también las contracciones, y «Mescla» lleva las dos cosas
+    expect(itemsDe(BANC_ENCAIXA, 'p56', 'contraccions').length).toBe(itemsDe(BANC_ENCAIXA, 'p34', 'contraccions').length);
+    expect(itemsDe(BANC_ENCAIXA, 'p56', MEZCLA).length).toBe(n('p56', 'pronoms') + itemsDe(BANC_ENCAIXA, 'p56', 'contraccions').length);
+  });
+
+  it('cada plantilla tiene un hueco o dos (una perífrasis), su ref en la frase y nada de rayas largas ni nombres de personas', () => {
+    for (const pl of PLANTILLES_PRONOMS) {
+      const n = pl.resposta.split('___').length - 1;
+      expect(n === 1 || n === 2, pl.id).toBe(true);
+      expect(pl.context.split('{r}').length, pl.id).toBe(2);
+      expect(`${pl.context} ${pl.resposta} ${pl.refs.join(' ')}`).not.toMatch(/[—–]/);
+    }
+    for (const e of PRONOMS) {
+      const [a, b] = e.refRang!;
+      expect(e.context!.slice(a, b).length, e.id).toBeGreaterThan(0);
+      expect(e.frase.toLowerCase()).toContain(e.bones[0]);
+      expect(e.frase.slice(e.decideix![0], e.decideix![1]).toLowerCase(), e.id).toBe(e.bones[0]);
+    }
+  });
+
+  it('los ejemplos de la especificación (apartado 6), con «Envia\'ns-la» corregido (la GNV escribe \'ns-la detrás de vocal)', () => {
+    const bo = (id: string) => encarrecPerId(id)!.bones;
+    const tr = (id: string) => encarrecPerId(id)!.trampes;
+    expect(bo('pr-p56-agafa-la-pilota')).toEqual(['-la']);
+    expect(tr('pr-p56-agafa-la-pilota')).toEqual(expect.arrayContaining(["'l", '-lo']));
+    expect(bo('pr-p56-compra-el-pa')).toEqual(["'l"]);
+    expect(tr('pr-p56-compra-el-pa')).toEqual(expect.arrayContaining(['-lo', '-el']));
+    expect(bo('pr-p56-conec-el-meu-germa')).toEqual(['el']);
+    expect(bo('pr-p56-mira-les-flors')).toEqual(['-les']);
+    expect(bo('pr-p56-vull-pa')).toEqual(['en']);
+    expect(bo('pr-p56-dues-pomes')).toEqual(['en']);
+    expect(encarrecPerId('pr-p56-ajude-els-teus-cosins')!.frase).toBe('Sí, els ajude.');
+    expect(bo('pr-e12-omplic-el-got')).toEqual(["l'"]);
+    expect(bo('pr-e12-estime-el-teu-gos')).toEqual(["l'"]);
+    expect(bo('pr-e12-de-comprar-el-pa')).toEqual(["l'", '-lo']);
+    expect(bo('pr-e12-vaig-a-valencia')).toEqual(['hi']);
+    expect(bo('pr-e12-menja-el-pa')).toEqual(["'l"]);
+    expect(bo('pr-e12-pense-en-el-viatge')).toEqual(['hi']);
+    expect(bo('pr-e12-parle-de-futbol')).toEqual(['en']);
+    expect(bo('pr-e12-se-que-dema-no-hi-ha-classe')).toEqual(['ho']);
+    expect(bo('pr-e34-portam-el-llibre')).toEqual(["-me'l"]);
+    expect(tr('pr-e34-portam-el-llibre')).toEqual(expect.arrayContaining(['-me-lo', "-m'el"]));
+    expect(bo('pr-e34-quants-alumnes')).toEqual(["n'hi"]);
+    expect(bo('pr-e34-posat-la-jaqueta')).toEqual(['-te-la']);
+    expect(bo('pr-e34-escrit-a-la-iaia')).toEqual(['li']);
+    expect(bo('pr-e34-envians-la-carta')).toEqual(["'ns-la", '-nos-la']);
+    expect(tr('pr-e34-envians-la-carta')).toEqual(expect.arrayContaining(['-ns-la', "-la'ns"]));
+    expect(tr('pr-e34-envians-la-carta')).not.toContain('-nos-la');
+    expect(bo('pr-e34-parc-al-parc')).toEqual(['vos hi', 'us hi']);
+    expect(bo('pr-e34-dones-pomes')).toEqual(["te'n"]);
+    expect(bo('pr-e34-es-simpatica')).toEqual(['ho']);
+    // Lo que no está, a propósito
+    expect(PLANTILLES_PRONOMS.some(p => /resposta/.test(p.context))).toBe(false);
+    expect(PLANTILLES_PRONOMS.some(p => p.pron.some(f => typeof f === 'object' && f.p === 'li') && p.pron.includes('cd'))).toBe(false);
+  });
+
+  it('las excepciones: la delante de i o u átonas, l\' delante de las tónicas y el masculino siempre; els, el complemento indirecto plural también femenino', () => {
+    expect(encarrecPerId('pr-e12-invite-la-veina')!.frase).toBe('Sí, la invite.');
+    expect(encarrecPerId('pr-e12-invite-el-vei')!.frase).toBe("Sí, l'invite.");
+    expect(encarrecPerId('pr-e12-utilitze-la-calculadora')!.frase).toBe('Sí, la utilitze cada dia.');
+    expect(encarrecPerId('pr-e12-imprimisc-la-fitxa')!.frase).toBe('Sí, la imprimisc ara.');
+    expect(encarrecPerId('pr-e12-use-la-goma')!.frase).toBe("Sí, l'use.");
+    expect(encarrecPerId('pr-e12-infle-la-pilota')!.frase).toBe("Sí, l'infle ara.");
+    expect(encarrecPerId('pr-e34-escrit-a-les-cosines')!.frase).toBe('Sí, els he escrit.');
+    expect(encarrecPerId('pr-e34-preguntali-a-les-companyes')!.frase).toBe("Pregunta'ls.");
+    expect(encarrecPerId('pr-e12-content-de-la-nota')!.frase).toBe("Sí, n'estic content.");
+    expect(encarrecPerId('pr-e12-estat-a-alacant')!.frase).toBe('Sí, hi he estat.');
+  });
+
+  it('ninguna trampa es buena ni la otra forma que la AVL también acepta (us y vos), y no sale «ne», «me», «te», «se», «lo» ni «los» delante del verbo', () => {
+    const canvi = (x: string) => x.replace(/\bvos\b/, '#').replace(/\bus\b/, 'vos').replace('#', 'us');
+    for (const e of PRONOMS) {
+      expect(e.trampes.length, e.id).toBeGreaterThan(0);
+      for (const t of e.trampes) {
+        expect(e.bones, e.id).not.toContain(t);
+        expect(e.bones.map(canvi), e.id).not.toContain(t);
+        expect(esAcceptada(t) && !e.bones.includes(t) && /^(us|vos)$/.test(t), `${e.id} ${t}`).toBe(false);
+        expect(['ne', 'me', 'te', 'se', 'lo', 'los'], `${e.id} ${t}`).not.toContain(t);
+        expect(llegirPeca(t), `${e.id}: ${t} no es un pronombre`).not.toBeNull();
+      }
+    }
+  });
+
+  it('cada hueco acepta justo las formas que da la regla en su sitio, y en una perífrasis las dos', () => {
+    for (const e of PRONOMS) {
+      const pr = e.pron!.subs.map(x => x.p) as Pronom[];
+      const esperades = e.pron!.forats.flatMap(f => formes(pr, f.lloc, f.c));
+      expect([...e.bones].sort(), e.id).toEqual([...new Set(esperades)].sort());
+      expect(e.pron!.forats.length === 2, e.id).toBe(e.mig !== undefined);
+    }
+  });
+
+  it('cada pieza que pasa por la cinta del tramo, en cada encargo, tiene su explicación corta y en valenciano', () => {
+    for (const t of ['p56', 'e12', 'e34'] as const) {
+      const items = itemsDe(BANC_ENCAIXA, t, MEZCLA);
+      const peces = new Set(items.flatMap(e => [...e.bones, ...e.trampes]));
+      for (const e of items.filter(x => x.tipus === 'pronom')) {
+        expect(paraules(e.regla), e.regla).toBeLessThanOrEqual(15);
+        for (const p of peces) {
+          if (e.bones.includes(p)) continue;
+          const x = explica(e, p);
+          expect(paraules(x), `${e.id} ${p}: ${x}`).toBeLessThanOrEqual(15);
+          expect(x).not.toMatch(/[—–¿¡]|undefined|null/);
+          // «de» davant de vocal o de h s'apostrofa (d'invitem); les lletres soles («de u») no.
+          expect(x, `${e.id} ${p}: ${x}`).not.toMatch(/\bde h?[aeiouàèéíòóú]\p{L}/iu);
+        }
+      }
+    }
+  });
+
+  it('las doradas tienen pareja: dos encargos con la misma pieza buena y otra frase', () => {
+    for (const t of ['p56', 'e12', 'e34'] as const) {
+      const d = itemsDe(BANC_ENCAIXA, t, MEZCLA).filter(e => e.daurable);
+      expect(d.length, t).toBeGreaterThanOrEqual(4);
+      for (const a of d) expect(d.some(b => b.id !== a.id && b.bones[0] === a.bones[0] && b.frase !== a.frase), a.id).toBe(true);
+    }
+  });
+
   it('informa del tamaño', () => {
+    const np = (t: 'p56' | 'e12' | 'e34', f: string) => itemsDe(PRONOMS, t, f).length;
+    console.log(`Encaixa (pronoms): 5.º y 6.º ${np('p56', 'pronoms')}; 1.º y 2.º ESO, pronoms ${np('e12', 'pronoms')} y en, hi, ho ${np('e12', 'enhiho')}; 3.º y 4.º ESO, combinacions ${np('e34', 'combinacions')} y datiu ${np('e34', 'datiu')}; plantilles ${PLANTILLES_PRONOMS.length}`);
+  });
+
+  it('informa del tamaño de los artículos', () => {
     const cuenta = (t: 'p12' | 'p34', f: string) => itemsDe(BANC_ENCAIXA, t, f).length;
     console.log(`Encaixa: 1.º y 2.º, article ${cuenta('p12', 'article')}, dígrafs ${cuenta('p12', 'digrafs')}; 3.º y 4.º, articles ${cuenta('p34', 'articles')}, contraccions ${cuenta('p34', 'contraccions')}; noms ${NOMS.length}, plantilles ${PLANTILLES.length}`);
   });

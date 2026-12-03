@@ -19,19 +19,33 @@ import {
   explicaPrep, iniciDe, iuInicial, motiuArticle, reglaArticle, reglaPrep, trampesArticle, trampesPrep,
   type Article, type Digraf, type MotiuArticle, type Nom, type Prep,
 } from '../../encaixaRegles';
+import {
+  clauDecisio, contacteEncl, contacteProcl, esIncompleta, explicaPronom, formes, reglaPronom, trampesPronom,
+  type Forat, type InfoPronom, type Pronom, type Substitut,
+} from '../../encaixaPronoms';
 import { DIGRAF_PARAULES, partsDigraf } from './digrafs';
 import { PLANTILLES } from './frases';
 import { NOMS, nomPerId } from './noms';
+import { PLANTILLES_PRONOMS, type FocoPronom, type PlantillaPronom } from './pronoms';
 
-export type TipusEncarrec = 'article' | 'prep' | 'digraf';
-export type FocoEncaixa = 'article' | 'digrafs' | 'articles' | 'contraccions';
+export type TipusEncarrec = 'article' | 'prep' | 'digraf' | 'pronom';
+export type FocoEncaixa = 'article' | 'digrafs' | 'articles' | 'contraccions' | FocoPronom;
 
 export interface EncarrecEncaixa extends ItemBanco {
   tipus: TipusEncarrec;
   foco: FocoEncaixa;
-  /** Lo que se escribe antes y después del hueco. */
+  /** Lo que se escribe antes y después del hueco. En los pronombres, con sus espacios tal cual (`abans` «Sí, »,
+   * `despres` « conec.»; detrás del verbo, pegado: «Agafa» y «.»), y en una perífrasis, `mig` entre los dos huecos. */
   abans: string;
   despres: string;
+  mig?: string;
+  /** Pronombres: la frase de arriba, con lo que se sustituye en `refRang`. */
+  context?: string;
+  refRang?: readonly [number, number];
+  /** Pronombres: lo que la explicación de un fallo necesita saber (qué sustituye, los huecos y sus formas). */
+  pron?: InfoPronom;
+  /** Pronombres: dónde está la letra que decide (la del verbo) para resaltarla tras un fallo. */
+  resaltaEn?: 'abans' | 'mig' | 'despres';
   /** Las piezas que encajan. */
   bones: readonly string[];
   /** Las que suelen confundirse con la buena: pasan por la cinta. */
@@ -168,7 +182,8 @@ function encarrecsContraccions(): EncarrecEncaixa[] {
       // «del arbre» es el error de siempre: con l' masculino, el acierto lo dice
       const trampa = excepcio || n.trampa || (art === "l'" && n.g === 'm');
       out.push({
-        id: `p34c-${pl.id}-${n.id}`, tramos: ['p34'], foco: 'contraccions', firma: `p|${bona}`, tipus: 'prep',
+        // También en 5.º y 6.º (especificación, apartado 6: «Mescla; Contraccions; Pronoms»)
+        id: `p34c-${pl.id}-${n.id}`, tramos: ['p34', 'p56'], foco: 'contraccions', firma: `p|${bona}`, tipus: 'prep',
         abans, despres: [n.nom, despresText].filter(Boolean).join(' '), bones, trampes: trampesPrep(pl.prep, n).filter(x => !bones.includes(x)),
         frase, regla: reglaPrep(pl.prep, art, motiu), veu: n.nom, nom: n, prep: pl.prep,
         ...(n.dibuix ? { dibuix: n.dibuix } : {}),
@@ -182,9 +197,128 @@ function encarrecsContraccions(): EncarrecEncaixa[] {
   return out;
 }
 
+/* ── 5.º, 6.º y ESO: los pronombres débiles, desde las plantillas escritas a mano ── */
+
+type GenNum = 'ms' | 'fs' | 'mp' | 'fp';
+const ARTICLE_GN: Record<string, GenNum> = { el: 'ms', la: 'fs', els: 'mp', les: 'fp', al: 'ms', als: 'mp', del: 'ms', dels: 'mp', pel: 'ms', pels: 'mp' };
+
+/** El texto de un ref y su género y número: escritos detrás («aigua|fs») o, si no, por su artículo («la pilota»). */
+export function llegirRef(r: string): { text: string; gn?: GenNum } {
+  const [text, marca] = r.split('|');
+  if (marca) return { text, gn: marca as GenNum };
+  const w = text.toLowerCase().split(' ');
+  const k = ['a', 'de', 'en', 'per'].includes(w[0]) ? 1 : 0;
+  return { text, gn: ARTICLE_GN[w[k]] };
+}
+
+const pronomCd = (gn: GenNum): Pronom => (gn === 'ms' ? 'lo' : gn === 'fs' ? 'la' : gn === 'mp' ? 'los' : 'les');
+const AMB_ARTICLE = /^((el|la|els|les) |l')/i;
+
+function substitutDe(f: PlantillaPronom['pron'][number], r: { text: string; gn?: GenNum }, id: string): Substitut {
+  if (typeof f === 'object') return { ...f };
+  const g = r.gn ? (r.gn[0] as 'm' | 'f') : undefined;
+  const pl = r.gn ? r.gn[1] === 'p' : undefined;
+  const base = { ref: r.text, ...(g ? { g } : {}), ...(pl ? { pl } : {}) };
+  const funcio = f === 'cdPart' ? (AMB_ARTICLE.test(r.text) ? 'cd' : 'part') : f;
+  if (funcio === 'cd') {
+    if (!r.gn) throw new Error(`${id}: sense gènere ni nombre: ${r.text}`);
+    return { p: pronomCd(r.gn), funcio, ...base };
+  }
+  if (funcio === 'ci') return { p: pl ? 'los' : 'li', funcio, ...base };
+  const p: Pronom = funcio === 'loc' || funcio === 'regEn' ? 'hi' : funcio === 'neutre' || funcio === 'atribut' ? 'ho' : 'ne';
+  return { p, funcio, ...base };
+}
+
+const slug = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const ultimaParaula = (s: string): string => (s.match(/([\p{L}·]+)[^\p{L}·]*$/u)?.[1] ?? '');
+const primeraParaula = (s: string): string => (s.match(/^[^\p{L}·]*([\p{L}·]+)/u)?.[1] ?? '');
+const Majuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Las claves que suelen fallarse (el castellano no las tiene o las tiene al revés): el acierto lo dice. */
+const CLAUS_TRAMPA = new Set(['la-iu', 'ci-pl', 'ci-pl-f', 'atribut', 'encl-u', 'part', 'regDe', 'regEn', 'encl-reduida']);
+/** Las que pueden ser un encargo dorado (las excepciones). */
+const CLAUS_DAURADES = new Set(['la-iu', 'ci-pl-f', 'atribut', 'encl-u', 'combo-ne-procl']);
+/** Y en, hi delante de vocal o de h: en se apostrofa (n'he) y hi no (hi he). */
+const CLAUS_CONTACTE = new Set(['loc', 'regEn', 'regDe', 'part']);
+
+function encarrecsPronoms(): EncarrecEncaixa[] {
+  const out: EncarrecEncaixa[] = [];
+  for (const pl of PLANTILLES_PRONOMS) {
+    for (const r0 of pl.refs) {
+      const r = llegirRef(r0);
+      const id = `pr-${pl.tramo}-${pl.id}-${slug(r.text)}`;
+      const subs = pl.pron.map(f => substitutDe(f, r, id));
+      const pronoms = subs.map(x => x.p);
+      // La concordancia: la del que lleva género y número (el complemento directo o el número)
+      const gn = r.gn;
+      const resposta = pl.resposta.replace(/\{([^}]+)\}/g, (_, a: string) => {
+        const op = a.split('|');
+        if (!gn) throw new Error(`${id}: concordança sense gènere ni nombre`);
+        return op[['ms', 'fs', 'mp', 'fp'].indexOf(gn)];
+      });
+      const parts = resposta.split('___');
+      if (parts.length < 2 || parts.length > 3) throw new Error(`${id}: un forat o dos`);
+      // Cada hueco: pegado al verbo de delante, enclítico; si no, proclítico
+      const forats: Forat[] = [];
+      for (let k = 0; k < parts.length - 1; k++) {
+        const davant = parts[k];
+        const darrere = parts[k + 1];
+        const encl = /[\p{L}]$/u.test(davant);
+        const verb = encl ? ultimaParaula(davant) : primeraParaula(darrere);
+        const c = encl ? contacteEncl(verb) : contacteProcl(verb);
+        // Delante del verbo, el ejemplo lleva lo que sigue (l'he comprat, n'hi ha vint), hasta cuatro palabras
+        const cua = encl ? undefined : darrere.replace(/[.,?!]+\s*$/, '').trim().split(/\s+/).slice(0, 4).join(' ');
+        forats.push({ lloc: encl ? 'encl' : 'procl', verb, c, bones: formes(pronoms, encl ? 'encl' : 'procl', c), ...(cua ? { cua } : {}) });
+      }
+      const info: InfoPronom = { subs, forats };
+      // Bien escrito, con la primera forma buena en el primer hueco (y sin el otro)
+      const bona = forats[0].bones[0];
+      const omple = (davant: string, darrere: string): [string, string] => (bona.endsWith("'") ? [davant, darrere.replace(/^ /, '')] : [davant, darrere]);
+      let frase: string;
+      let posPeca: number;
+      if (parts.length === 2) {
+        const [a, d] = omple(parts[0], parts[1]);
+        frase = `${a}${bona}${d}`;
+        posPeca = a.length;
+      } else {
+        const [a, m] = omple(parts[0], parts[1]);
+        frase = `${a}${bona}${m}${parts[2]}`;
+        posPeca = a.length;
+      }
+      const sencera = Majuscula(frase);
+      const ctx = pl.context.replace('{r}', r.text);
+      const ri = pl.context.indexOf('{r}');
+      const clau = clauDecisio(info);
+      // Qué letra del verbo decide (la de su lado del hueco), cuando decide la forma
+      const decideixForma = !['part', 'loc', 'regEn', 'regDe', 'neutre', 'atribut', 'ci-sg', 'ci-pl', 'ci-pl-f'].includes(clau);
+      const f0 = forats[0];
+      const resaltaEn: EncarrecEncaixa['resaltaEn'] = f0.lloc === 'encl' ? 'abans' : parts.length === 3 ? 'mig' : 'despres';
+      const textLloc = f0.lloc === 'encl' ? parts[0] : parts[1];
+      const posVerb = f0.lloc === 'encl' ? textLloc.lastIndexOf(f0.verb) : textLloc.indexOf(f0.verb);
+      const resalta: readonly [number, number] | undefined = decideixForma && posVerb >= 0
+        ? (f0.lloc === 'encl' ? [posVerb + f0.verb.length - (/[aeiou]u$/i.test(f0.verb) ? 2 : 1), posVerb + f0.verb.length] : [posVerb, posVerb + (/^h/i.test(f0.verb) ? 2 : 1)])
+        : undefined;
+      out.push({
+        id, tramos: [pl.tramo], foco: pl.foco, firma: `pr|${clau}`, tipus: 'pronom',
+        abans: parts[0], despres: parts[parts.length - 1], ...(parts.length === 3 ? { mig: parts[1] } : {}),
+        context: ctx, refRang: [ri, ri + r.text.length], pron: info,
+        bones: [...new Set(forats.flatMap(h => h.bones))], trampes: trampesPronom(info),
+        frase: sencera, regla: reglaPronom(info), veu: `${ctx} ${sencera}`,
+        decideix: [posPeca, posPeca + bona.length],
+        ...(resalta ? { resalta, resaltaEn } : {}),
+        ...(CLAUS_TRAMPA.has(clau) || subs.length === 2 ? { trampa: true } : {}),
+        ...(CLAUS_DAURADES.has(clau) || (CLAUS_CONTACTE.has(clau) && f0.lloc === 'procl' && f0.c !== 'cons') ? { daurable: true } : {}),
+      });
+    }
+  }
+  // Una dorada necesita pareja: otro encargo del tramo con la misma pieza buena y otra frase
+  return out.map(e => (e.daurable && !out.some(b => b.daurable && b.id !== e.id && b.tramos[0] === e.tramos[0] && b.bones[0] === e.bones[0] && b.frase !== e.frase)
+    ? { ...e, daurable: undefined } : e));
+}
+
 /** Todo el banco. */
 export const BANC_ENCAIXA: readonly EncarrecEncaixa[] = [
-  ...encarrecsArticleP12(), ...encarrecsDigrafs(), ...encarrecsArticlesP34(), ...encarrecsContraccions(),
+  ...encarrecsArticleP12(), ...encarrecsDigrafs(), ...encarrecsArticlesP34(), ...encarrecsContraccions(), ...encarrecsPronoms(),
 ];
 
 const PER_ID = new Map(BANC_ENCAIXA.map(e => [e.id, e]));
@@ -192,15 +326,21 @@ export const encarrecPerId = (id: string): EncarrecEncaixa | undefined => PER_ID
 
 /** Por qué una pieza no encaja en un encargo (en valenciano, de 15 palabras como mucho). */
 export function explica(e: EncarrecEncaixa, posat: string): string {
+  if (e.tipus === 'pronom') return explicaPronom(e.pron!, posat);
   if (e.tipus === 'digraf') return explicaDigraf(e.paraula!, e.digraf!, posat);
   if (e.tipus === 'prep') return explicaPrep(e.prep!, e.nom!, posat);
   if ((['el', 'la', "l'", 'els', 'les'] as string[]).includes(posat)) return explicaArticle(e.nom!, posat as Article, e.frase);
   return `Ací només va l'article: ${e.frase}.`;
 }
 
+/** Si la pieza es la mitad buena de un encargo de dos pronombres (correcta, pero sin el otro): no cuenta como fallo. */
+export const incompleta = (e: EncarrecEncaixa, posat: string): boolean => e.tipus === 'pronom' && esIncompleta(e.pron!, posat);
+
 /** Lo que pesa cada firma al elegir el molde del siguiente encargo: las excepciones salen menos, pero salen. */
 export function pesFirma(firma: string): number {
   const [tipo, x] = firma.split('|');
+  // Pronombres: las excepciones (la invite, els a les cosines, ho atributo, escriu-lo) salen menos, pero salen
+  if (tipo === 'pr') return CLAUS_DAURADES.has(x) ? 0.6 : x === 'dos' ? 1.4 : 1;
   if (tipo === 'd') return x === 'll' ? 2.5 : 1.5;
   if (tipo === 'a') {
     // 1.º y 2.º: por el artículo

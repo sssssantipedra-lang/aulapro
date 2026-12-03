@@ -19,6 +19,8 @@ import { useI18n } from '../../i18n';
 import { LLIURAMENT, type Encarrec, type EquipEncaixa, type IndiceEquipo, type MetaEncaixa } from '../../lib/juegos/encaixa';
 import type { Efecto } from '../../lib/juegos/efectos';
 import { llegirPecaPrep } from '../../lib/juegos/encaixaRegles';
+import { esEnclitica, esErradaDeForma } from '../../lib/juegos/encaixaPronoms';
+import type { EncarrecEncaixa } from '../../lib/juegos/bancos/valenciano';
 import { Boton } from './Boton';
 import { Chispas, Sello } from './Efectos';
 import { MarcaEquipo } from './DosEquipos';
@@ -33,6 +35,51 @@ const LANG = 'ca-ES-valencia';
 function Resaltat({ text, rang }: { text: string; rang?: readonly [number, number] | null }) {
   if (!rang) return <>{text}</>;
   return <>{text.slice(0, rang[0])}<mark className="en-decideix">{text.slice(rang[0], rang[1])}</mark>{text.slice(rang[1])}</>;
+}
+
+/**
+ * El texto de un encargo de pronombres (5.º, 6.º y ESO): arriba, la frase de partida con lo que se sustituye marcado;
+ * abajo, la respuesta con su hueco (pegado al verbo si va detrás) o, en una perífrasis, sus dos huecos, delante y
+ * detrás. Al encajar, la pieza se queda en el hueco de su sitio (lo dice su forma: con guion o apóstrofo delante, el de
+ * detrás) y el otro desaparece; una elidida se pega a la palabra de detrás (l'he).
+ */
+function TextPronom({ it, fet, daurada, rang }: { it: EncarrecEncaixa; fet: string | null; daurada?: boolean; rang: readonly [number, number] | null }) {
+  const forats = it.pron!.forats;
+  const parts = it.mig !== undefined ? [it.abans, it.mig, it.despres] : [it.abans, it.despres];
+  const llocFet = fet ? (esEnclitica(fet) ? 'encl' : 'procl') : null;
+  const out: ReactNode[] = [];
+  const ctx = it.context ?? '';
+  const [ra, rb] = it.refRang ?? [0, 0];
+  let tret = false;
+  parts.forEach((txt0, k) => {
+    let txt = txt0;
+    // Tras una pieza elidida (l', n') o un hueco quitado, sin el espacio de delante
+    if (k > 0 && tret) txt = txt.replace(/^ /, '');
+    tret = false;
+    const esResalta = rang && it.resaltaEn === (k === 0 ? 'abans' : k === parts.length - 1 ? 'despres' : 'mig');
+    const f = forats[k];
+    const posat = !!f && (!fet || f.lloc === llocFet);
+    // Detrás del verbo, el hueco va con la última palabra (no se separan al partir la línea)
+    const pega = posat && f!.lloc === 'encl' && /\S$/.test(txt);
+    const tall = pega ? Math.max(0, txt.search(/\S+$/)) : txt.length;
+    const tros = (a: number, b: number) => (esResalta ? <Resaltat text={txt.slice(a, b)} rang={rang![0] >= a && rang![1] <= b ? [rang![0] - a, rang![1] - a] : null} /> : txt.slice(a, b));
+    if (tall > 0) out.push(<span key={`t${k}`} className="en-tros">{tros(0, tall)}</span>);
+    if (!f) return;
+    if (fet && f.lloc !== llocFet) { tret = true; return; }
+    const forat = fet ? (
+      <span key={`f${k}`} className={`en-forat pron ${f.lloc}`}>
+        <span className="en-encaixada"><PecaQuieta forma={fet} daurada={daurada} className="clic" /></span>
+      </span>
+    ) : <span key={`f${k}`} className={`en-forat pron ${f.lloc}`}><span className="en-forat-buit" aria-hidden="true" /></span>;
+    out.push(pega ? <span key={`p${k}`} className="en-pega"><span className="en-tros">{tros(tall, txt.length)}</span>{forat}</span> : forat);
+    if (fet && fet.endsWith("'")) tret = true;
+  });
+  return (
+    <>
+      <span className="en-context">{ctx.slice(0, ra)}<b className="en-ref">{ctx.slice(ra, rb)}</b>{ctx.slice(rb)}</span>
+      <span className="en-resposta">{out}</span>
+    </>
+  );
 }
 
 /** El camión del equipo, de código (o el del dueño teñido), con las cajas cargadas. */
@@ -70,15 +117,23 @@ const TargetaEncarrec = memo(function TargetaEncarrec({ enc, equip, majuscules, 
   const caixa = useHueco(HUECO_ENCAIXA(enc.daurat ? 'caja-dorada' : 'caja'));
   const peca = fet ? llegirPecaPrep(fet) : null;
   const fusio = !!peca && peca.junta;
-  const etiqueta = t('Encargo: {text}', { text: `${it.abans} ___ ${it.despres}`.trim() });
+  const pron = it.tipus === 'pronom';
+  const etiqueta = t('Encargo: {text}', { text: pron ? `${it.context} ${[it.abans, it.mig, it.despres].filter(x => x !== undefined).join('___')}` : `${it.abans} ___ ${it.despres}`.trim() });
+  const ressaltar = (motiu && !info) || ajuda;
   return (
     <div
       className={`en-enc${enc.daurat ? ' daurat' : ''}${enc.expres ? ' expres' : ''}${sobre ? ' sobre' : ''}${triat ? ' triat' : ''}${motiu ? ' amb-motiu' : ''}${fet ? ' fet' : ''}${ajuda ? ' ajuda' : ''}${enc.perdut !== undefined ? ' perdut' : ''}${it.dibuix ? '' : ' sense-dibuix'}`}
-      data-encarrec={enc.uid} data-equip={equip} role="group" aria-label={etiqueta}
+      data-encarrec={enc.uid} data-equip={equip} data-item={it.id} role="group" aria-label={etiqueta}
       style={{ '--caixa': caixa ? `url(${caixa})` : undefined } as CSSProperties}
     >
       {(enc.daurat || enc.expres) && <span className="en-cinta-valor">{enc.daurat ? '★ ×2' : t('Exprés ×2')}</span>}
       {it.dibuix && <img className="en-enc-dibuix" src={`ilustraciones/${it.dibuix}.webp`} alt="" draggable={false} />}
+      {pron ? (
+        <span className="en-enc-text pron jg-contenido" lang={LANG}>
+          {/* La letra del verbo que decide, solo si el fallo es de forma (l' por el) o tras dos fallos */}
+          <TextPronom it={it} fet={fet} daurada={enc.daurat} rang={(motiu && !info && enc.motiu && esErradaDeForma(it.pron!, enc.motiu.forma)) || ajuda ? it.resalta ?? null : null} />
+        </span>
+      ) : (
       <span className={`en-enc-text jg-contenido${majuscules ? ' majuscules' : ''}`} lang={LANG}>
         {it.abans && <span>{it.abans} </span>}
         <span className={`en-forat${it.tipus === 'digraf' ? ' dins' : ''}`}>
@@ -90,9 +145,10 @@ const TargetaEncarrec = memo(function TargetaEncarrec({ enc, equip, majuscules, 
           ) : <span className="en-forat-buit" aria-hidden="true" />}
         </span>
         {it.despres && (
-          <span className="en-despres">{it.tipus === 'digraf' ? '' : ' '}<Resaltat text={it.despres} rang={(motiu && !info) || ajuda ? it.resalta : null} /></span>
+          <span className="en-despres">{it.tipus === 'digraf' ? '' : ' '}<Resaltat text={it.despres} rang={ressaltar ? it.resalta : null} /></span>
         )}
       </span>
+      )}
       {onVeu && !fet && (
         <Boton alSoltar className="en-veu" aria-label={t('Escuchar: {texto}', { texto: it.veu })} onPulsar={() => onVeu(it.veu)}><Volume2 size={18} /></Boton>
       )}
@@ -182,7 +238,7 @@ export const TallerEncaixa = memo(function TallerEncaixa(p: PropsTaller) {
       p.efecte('fallo');
       despres(600, () => setFx(x => (x.pose.n === n ? { ...x, pose: { p: 'quieto', n } } : x)));
       despres(450, () => setFx(x => (x.tremola === n ? { ...x, tremola: 0 } : x)));
-    } else if (ev.tipo === 'noDaurada' || ev.tipo === 'rebot' || ev.tipo === 'bloqueado' || ev.tipo === 'perdida') p.efecte('nada');
+    } else if (ev.tipo === 'noDaurada' || ev.tipo === 'rebot' || ev.tipo === 'incompleta' || ev.tipo === 'bloqueado' || ev.tipo === 'perdida') p.efecte('nada');
     else if (ev.tipo === 'guardar') p.efecte('fijar');
     else if (ev.tipo === 'expres') p.efecte('turbo');
   }, [fx.n]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -239,7 +295,7 @@ export const TallerEncaixa = memo(function TallerEncaixa(p: PropsTaller) {
       </div>
       {nota && (
         <span key={nota.n} className="en-nota">
-          <b lang={LANG}>{t('¡Muy bien!')} {nota.text}</b>
+          <b lang={LANG}>{t('¡Muy bien!')} <span className="en-nota-frase">{nota.text}</span></b>
           <small lang={LANG}>{nota.regla}</small>
         </span>
       )}

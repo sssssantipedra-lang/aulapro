@@ -12,6 +12,8 @@ import { FRASES_AVION } from './avion-banco';
 import { DIBUJOS_A, DIBUJOS_AN, DIBUJOS_COLOR, DIBUJOS_GUSTOS, DIBUJOS_NUMEROS, DIBUJOS_TAMANO, FRASES_P12 } from './avion-p12';
 import { FRASES_P34 } from './avion-p34';
 import { FRASES_P56 } from './avion-p56';
+import { FRASES_E12 } from './avion-e12';
+import { FRASES_E34 } from './avion-e34';
 import { REGLAS_AVION, textoRegla } from './avion-reglas';
 import { fichasDe, normal, palabrasDe, type FraseAvion } from './avion-tipos';
 
@@ -23,14 +25,62 @@ const dibujosDe = (f: FraseAvion): string[] => [
   ...Object.values(f.senales ?? {}).flatMap(s => (s.tipo === 'dibujo' ? [s.id] : [])),
 ];
 /** Las palabras con mayúscula que se admiten en un globo: I, días, idiomas y nombres de lugar. */
-const MAYUSCULAS = new Set(['I', 'English', 'French', 'TV', 'Everest', 'Saturday', 'Saturdays', 'Sundays', 'Sunday', 'Mondays', 'Monday']);
+const MAYUSCULAS = new Set([
+  'I', 'English', 'French', 'TV', 'Everest', 'Saturday', 'Saturdays', 'Sundays', 'Sunday', 'Mondays', 'Monday',
+  // ESO: lugares, idiomas y orígenes
+  'London', 'Spain', 'Paris', 'Italian', 'Japanese',
+]);
+
+/**
+ * Frases inglesas correctas que la revisión del 2-12-2026 encontró formables con una trampa (la trampa, cogida detrás
+ * de un principio aceptado, daba otra frase buena: «We are visiting our grandparents», «She finished her homework»).
+ * Ninguna debe poder formarse: el juego castigaría a quien sabe inglés. Si se añade una frase con el mismo riesgo, va aquí.
+ */
+const CORRECTAS: readonly (readonly [id: string, frase: string])[] = [
+  ['e12-grandparents', 'We are visiting our grandparents tomorrow'], ['e12-medicine', 'She studies medicine'],
+  ['e12-tennis', 'Are you playing tennis tomorrow'], ['e12-new-house', "They aren't buying a new house"], ['e12-rain', 'It is raining'],
+  ['e12-summer', 'What are you doing this summer'], ['e12-sister-come', 'Is your sister coming'], ['e12-late', 'We are late for school'],
+  ['e12-dog-barking', 'The dog barked all night'], ['e12-walking-snow', 'While we walked home, it started to snow'],
+  ['e12-homework', 'She finished her homework'], ['e12-school-yesterday', 'We went to school yesterday'],
+  ['e12-station', 'Who met you at the station'], ['e12-phone-me', 'My brother phoned me'], ['e12-friends-weekend', 'I saw my friends'],
+  ['e12-friends-weekend', "I don't see my friends at the weekend"], ['e12-museum-open', 'Is the museum open on Sunday'],
+  ['e12-bed', 'She goes to bed early'], ['e12-project', 'He finishes his project today'], ['e12-sunny', 'It is sunny at the weekend'],
+  ['e12-pilot', 'He is being a pilot'], ['e12-phoned', 'I slept when you phoned'],
+  ['e34-five-years', 'I live here'], ['e34-already-film', 'We saw this film'], ['e34-sushi', 'I ate sushi'],
+  ['e34-childhood', 'They knew each other'], ['e34-ill', 'She was ill'], ['e34-homework-yet', 'I finish my homework'],
+  ['e34-japanese', 'If I have more time, I will learn Japanese'], ['e34-calls', 'If he called, I would tell him'],
+  ['e34-asked', 'Will you help me if I ask'], ['e34-hello', 'If I saw her, I would say hello'],
+  ['e34-looking-after', 'She looks after her little brother'], ['e34-camping', 'We went camping every summer'],
+  ['e34-dark', 'I was afraid of the dark'], ['e34-paris', 'She lived in Paris'], ['e34-getting-up', 'She gets up early'],
+  ['e34-getting-up', 'She got up early'], ['e34-city', 'He lives in a big city'], ['e34-city', 'He lived in a big city'],
+  ['e34-left', 'She drives on the left'], ['e34-cinema', 'There is a cinema here'],
+];
+
+/** ¿Se puede formar `frase` con los globos de `f`, cogiendo una trampa detrás de un principio que el juego acepta? */
+function formableConTrampa(f: FraseAvion, frase: string): boolean {
+  const ws = frase.replace(/[.,?!]/g, '').split(/\s+/).filter(Boolean).map(normal);
+  const quedan = [...palabrasDe(f.frase), ...f.trampas.map(t => t.palabra), ...(f.dorada ? [f.dorada.palabra] : [])].map(normal);
+  for (const w of ws) {
+    const k = quedan.indexOf(w);
+    if (k < 0) return false;
+    quedan.splice(k, 1);
+  }
+  const trampas = new Set(f.trampas.map(t => normal(t.palabra)));
+  const ords = [...ordenes(f), ...(f.dorada?.en ?? [])].map(o => palabrasDe(o).map(normal));
+  return ws.some((w, i) => trampas.has(w) && ords.some(o => ws.slice(0, i).every((x, k) => o[k] === x)));
+}
 
 describe('banco de «El avión de las frases»', () => {
   it('cada tramo tiene las frases que pide la especificación', () => {
     expect(FRASES_P12.length).toBeGreaterThanOrEqual(150);
     expect(FRASES_P34.length).toBeGreaterThanOrEqual(80);
     expect(FRASES_P56.length).toBeGreaterThanOrEqual(90);
-    expect(FRASES_AVION.every(f => f.tramos.every(t => t === 'p12' || t === 'p34' || t === 'p56'))).toBe(true);
+    expect(FRASES_E12.length).toBeGreaterThanOrEqual(90);
+    expect(FRASES_E34.length).toBeGreaterThanOrEqual(90);
+    expect(FRASES_AVION.every(f => f.tramos.length === 1)).toBe(true);
+    for (const [lista, tramo] of [[FRASES_P12, 'p12'], [FRASES_P34, 'p34'], [FRASES_P56, 'p56'], [FRASES_E12, 'e12'], [FRASES_E34, 'e34']] as const) {
+      expect(lista.every(f => f.tramos[0] === tramo && f.id.startsWith(`${tramo}-`) && f.foco.startsWith(`${tramo}-`)), tramo).toBe(true);
+    }
   });
 
   it('los ids son únicos', () => {
@@ -57,7 +107,7 @@ describe('banco de «El avión de las frases»', () => {
   it('la palabra dorada: solo desde 5.º, no es de la frase y sus ordenaciones son la frase más ella', () => {
     for (const f of FRASES_AVION) {
       if (!f.dorada) continue;
-      expect(f.tramos, f.id).toEqual(['p56']);
+      expect(['p56', 'e12', 'e34'], f.id).toContain(f.tramos[0]);
       const base = palabrasDe(f.frase);
       expect(base.map(normal), f.id).not.toContain(normal(f.dorada.palabra));
       expect(f.dorada.en.length, f.id).toBeGreaterThan(0);
@@ -79,6 +129,18 @@ describe('banco de «El avión de las frases»', () => {
       expect(f.trampas.length, f.id).toBeGreaterThanOrEqual(1);
       expect(f.trampas.length, f.id).toBeLessThanOrEqual(3);
     }
+  });
+
+  it('ninguna trampa forma con la pancarta una frase inglesa correcta de las ya encontradas', () => {
+    const porId = new Map(FRASES_AVION.map(f => [f.id, f]));
+    for (const [id, frase] of CORRECTAS) {
+      const f = porId.get(id);
+      expect(f, id).toBeTruthy();
+      expect(formableConTrampa(f!, frase), `${id}: «${frase}»`).toBe(false);
+    }
+    // La comprobación sirve: con la trampa de antes, «We are visiting…» sí se formaba
+    const antes: FraseAvion = { ...porId.get('e12-grandparents')!, trampas: [{ palabra: 'visiting', regla: 'going-base' }] };
+    expect(formableConTrampa(antes, 'We are visiting our grandparents tomorrow')).toBe(true);
   });
 
   it('cada frase tiene de 2 a 9 palabras y entre 3 y 12 globos', () => {
@@ -158,6 +220,27 @@ describe('banco de «El avión de las frases»', () => {
       const ws = [...ordenes(f), ...(f.dorada?.en ?? [])].flatMap(palabrasDe).concat(f.trampas.map(t => t.palabra));
       for (const w of ws) if (/^[A-Z]/.test(w)) expect(MAYUSCULAS.has(w), `${f.id}: ${w}`).toBe(true);
     }
+  });
+
+  it('las comas: solo detrás de una palabra que no es la última, y dos ordenaciones que empiezan igual las ponen igual', () => {
+    for (const f of FRASES_AVION) {
+      const os = [...ordenes(f), ...(f.dorada?.en ?? [])].map(fichasDe);
+      for (const o of os) {
+        expect(o[o.length - 1].coma, f.id).toBeUndefined();
+        expect(o.every(x => !x.palabra.includes(',')), f.id).toBe(true);
+      }
+      // Lo colgado de la pancarta guarda la coma de la ordenación por la que va: no puede cambiar con otra
+      for (const a of os) for (const b of os) {
+        let k = 0;
+        while (k < a.length && k < b.length && normal(a[k].palabra) === normal(b[k].palabra)) {
+          if (k + 1 < a.length && k + 1 < b.length && normal(a[k + 1].palabra) === normal(b[k + 1].palabra)) expect(!!a[k].coma, `${f.id}: ${a[k].palabra}`).toBe(!!b[k].coma);
+          k++;
+        }
+      }
+    }
+    // Las oraciones con if, when o while delante llevan su coma
+    const conComa = FRASES_AVION.filter(f => [f.frase, ...(f.otras ?? [])].some(o => /,/.test(o)));
+    expect(conComa.length).toBeGreaterThanOrEqual(30);
   });
 
   it('las funciones se leen bien y ningún trozo se queda sin palabras', () => {

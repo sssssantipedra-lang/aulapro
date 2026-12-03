@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /**
- * «Encaixa!» (1-12-2026): la portada, los ajustes (tramos, sin mezcla en 1.º y 2.º, «Próximamente» desde 5.º), dos
+ * «Encaixa!» (1-12-2026): la portada, los ajustes (tramos, sin mezcla en 1.º y 2.º, los pronombres de 5.º, 6.º y ESO), dos
  * dedos que cogen dos piezas a la vez y las sueltan en sus talleres (una encaja y la otra rebota con su porqué en
  * valenciano), dos dedos sobre la misma pieza (se la queda el primero), la pantalla en valenciano durante la partida,
- * el teclado y una partida entera hasta el final con el «Repàs».
+ * el teclado, una partida entera hasta el final con el «Repàs» y, desde la tanda 3, los pronombres de ESO (pantalla
+ * sobria, la frase de partida, el porqué de un fallo y la pieza en el hueco de su sitio).
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
@@ -55,10 +56,7 @@ function hastaLaPartida(tramo = '3.º y 4.º de Primaria', foco = 'Articles') {
 }
 
 const encarrecsDe = (equip: 0 | 1) => [...document.querySelectorAll<HTMLElement>(`[data-encarrec][data-equip="${equip}"]`)].filter(c => !c.classList.contains('fet'));
-const itemDe = (card: Element) => {
-  const lab = (card.getAttribute('aria-label') ?? '').replace(/^[^:]*:\s*/, '');
-  return BANC_ENCAIXA.find(x => `${x.abans} ___ ${x.despres}`.trim() === lab)!;
-};
+const itemDe = (card: Element) => BANC_ENCAIXA.find(x => x.id === (card as HTMLElement).dataset.item)!;
 const peces = () => [...document.querySelectorAll<HTMLElement>('.en-peca[data-peca]')];
 const formaDe = (p: Element) => (p.getAttribute('aria-label') ?? '').replace(/^[^:]*:\s*/, '');
 /** Un encargo del equipo y una pieza de la cinta que encaja (o que no). */
@@ -78,7 +76,7 @@ function esperaJugada(equip: 0 | 1, bona: boolean, sense: Element[] = []) {
 }
 
 describe('Encaixa!', () => {
-  it('ajustes: el tramo de la clase, sin mezcla en 1.º y 2.º, «Mezcla» en 3.º y 4.º y los pronombres, próximamente', () => {
+  it('ajustes: el tramo de la clase, sin mezcla en 1.º y 2.º, «Mezcla» desde 3.º y los pronombres de 5.º, 6.º y ESO', () => {
     montar({ clase: { name: '2.º A', etapa: 'primaria', curso: 2 } });
     expect(screen.getByRole('dialog', { name: 'Encaixa!' })).toBeTruthy();
     pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
@@ -89,16 +87,21 @@ describe('Encaixa!', () => {
     expect(focos).toHaveLength(2);
     expect(screen.getByRole('radiogroup', { name: 'Letra' })).toBeTruthy();
     expect(screen.queryByRole('radiogroup', { name: 'El cajón' })).toBeNull();
+    // Desde la tanda 3 (2-12-2026), los cinco tramos tienen banco
     for (const t of ['5.º y 6.º de Primaria', '1.º y 2.º de ESO', '3.º y 4.º de ESO']) {
       const r = screen.getByRole('radio', { name: new RegExp(t) });
-      expect(r.hasAttribute('disabled')).toBe(true);
-      expect(r.textContent).toMatch(/Próximamente en este tramo/);
+      expect(r.hasAttribute('disabled')).toBe(false);
+      expect(r.textContent).not.toMatch(/Próximamente en este tramo/);
     }
     pulsar(screen.getByRole('radio', { name: '3.º y 4.º de Primaria' }));
     const f34 = within(screen.getByRole('radiogroup', { name: 'Qué se trabaja' })).getAllByRole('radio');
     expect(f34.map(r => r.textContent).join('|')).toMatch(/Articles.*Contraccions.*Mezcla/);
     expect(f34[f34.length - 1].getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('radiogroup', { name: 'El cajón' })).toBeTruthy();
+    const focosDe = (t: string) => { pulsar(screen.getByRole('radio', { name: t })); return within(screen.getByRole('radiogroup', { name: 'Qué se trabaja' })).getAllByRole('radio').map(r => r.textContent).join('|'); };
+    expect(focosDe('5.º y 6.º de Primaria')).toMatch(/Contraccions.*Pronoms.*Mezcla/);
+    expect(focosDe('1.º y 2.º de ESO')).toMatch(/Pronoms.*En, hi, ho.*Mezcla/);
+    expect(focosDe('3.º y 4.º de ESO')).toMatch(/Combinacions.*Li, ho, en, hi.*Mezcla/);
   });
 
   it('dos dedos a la vez: uno encaja en su taller y el otro rebota con el porqué en valenciano; el taller se bloquea', () => {
@@ -132,6 +135,40 @@ describe('Encaixa!', () => {
     pasar(1200);
     expect(azul.querySelector('.en-motiu')).toBeNull();
     expect(azul.querySelector('.en-bloqueig')).toBeNull();
+  });
+
+  it('los pronombres (ESO, tanda 3): pantalla sobria, la frase de partida con lo que se sustituye, el hueco y el porqué de un fallo', () => {
+    hastaLaPartida('1.º y 2.º de ESO', 'Pronoms');
+    expect(document.querySelector('.encaixa')?.classList.contains('jg-eso')).toBe(true);
+    const card = encarrecsDe(0)[0];
+    const it = itemDe(card);
+    expect(it.tipus).toBe('pronom');
+    expect(card.querySelector('.en-context')?.textContent).toBe(it.context);
+    expect(card.querySelector('.en-ref')?.textContent).toBe(it.context!.slice(it.refRang![0], it.refRang![1]));
+    expect(card.querySelectorAll('.en-forat-buit')).toHaveLength(it.mig !== undefined ? 2 : 1);
+    // Un fallo: el porqué en valenciano, con el ejemplo bien escrito
+    const mal = esperaJugada(0, false);
+    fireEvent.pointerDown(mal.peca, { pointerId: 1, button: 0, clientX: 10, clientY: 480 });
+    debajo = [mal.card];
+    fireEvent.pointerUp(mal.peca, { pointerId: 1, clientX: 30, clientY: 30 });
+    pasar(100);
+    const rojo = screen.getByRole('region', { name: 'Equip vermell' });
+    expect(rojo.querySelector('.en-motiu')?.textContent).toMatch(/[a-zà-ú]+(-|')|(-|')[a-z]+|\w+ \w+/);
+    expect(rojo.querySelector('.en-bloqueig')).toBeTruthy();
+    // Se ve 2,8 s con los pronombres
+    pasar(2500);
+    expect(rojo.querySelector('.en-motiu')).toBeTruthy();
+    pasar(600);
+    expect(rojo.querySelector('.en-motiu')).toBeNull();
+    // Un acierto: la pieza se queda en el hueco de su sitio
+    const bo = esperaJugada(0, true);
+    fireEvent.pointerDown(bo.peca, { pointerId: 2, button: 0, clientX: 10, clientY: 480 });
+    debajo = [bo.card];
+    fireEvent.pointerUp(bo.peca, { pointerId: 2, clientX: 30, clientY: 30 });
+    pasar(60);
+    expect(bo.card.classList.contains('fet')).toBe(true);
+    expect(bo.card.querySelectorAll('.en-forat.pron')).toHaveLength(1);
+    expect(bo.card.querySelector('.en-resposta')?.textContent?.replace(/\s+/g, ' ')).toContain(formaDe(bo.peca));
   });
 
   it('nadie frena al otro: una pieza mala cogida desde el lado rojo y soltada en el taller azul rebota sin bloquearlo', () => {

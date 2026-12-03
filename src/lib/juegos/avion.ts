@@ -16,7 +16,7 @@ import { MEZCLA } from './ajustes';
 import { itemsDe, nuevoReparto, siguienteItem, type Reparto } from './bancos';
 import { otroEquipo, type IndiceEquipo } from './equipos';
 import type { Tramo } from './tramos';
-import { fichasDe, normal, type Ficha, type FraseAvion, type Trampa } from './bancos/ingles/avion-tipos';
+import { conComa, fichasDe, normal, type Ficha, type FraseAvion, type Trampa } from './bancos/ingles/avion-tipos';
 
 export type { IndiceEquipo } from './equipos';
 export type { Ficha, FraseAvion, Funcion } from './bancos/ingles/avion-tipos';
@@ -111,10 +111,13 @@ export function siguientes(f: FraseAvion, pancarta: readonly string[]): string[]
 /** Una palabra tal como se cuelga de la pancarta: la primera, con mayúscula. */
 export const enPancarta = (w: string, k: number): string => (k === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w);
 
-/** Lo colgado, para el lector de pantalla. */
-export const textoPancarta = (pancarta: readonly Ficha[]): string => pancarta.map((f, k) => enPancarta(f.palabra, k)).join(' ');
+/** Lo colgado, para el lector de pantalla (con las comas que pone la app: «If it rains, we»). */
+export const textoPancarta = (pancarta: readonly Ficha[]): string => pancarta.map((f, k) => enPancarta(conComa(f), k)).join(' ');
 
-/** La frase escrita para leerla: la primera mayúscula y su marca («He always walks to school.»). */
+/**
+ * La frase escrita para leerla: la primera mayúscula y su marca («He always walks to school.»). Las palabras pueden
+ * llevar ya su coma (`conComa`).
+ */
 export function fraseEscrita(palabras: readonly string[], marca: '.' | '?' | ''): string {
   const t = palabras.join(' ');
   return (t.charAt(0).toUpperCase() + t.slice(1)) + marca;
@@ -130,7 +133,7 @@ export function ordenacionDesde(f: FraseAvion, pancarta: readonly string[]): Fic
 }
 
 /** La frase buena entera (la ordenación principal). */
-export const fraseBuena = (f: FraseAvion): string => fraseEscrita(fichasDe(f.frase).map(x => x.palabra), f.billete.marca);
+export const fraseBuena = (f: FraseAvion): string => fraseEscrita(fichasDe(f.frase).map(conComa), f.billete.marca);
 
 /* ── Los globos y dónde están ── */
 
@@ -654,7 +657,7 @@ function coger(p: PartidaAvion, i: IndiceEquipo, id: string, ahora: number): Par
   const ficha = encaja(e.frase, palabras, g.palabra);
   // La dorada solo vale si se ve (y en su sitio); una buena, si encaja
   if (ficha) {
-    const pancarta = [...e.pancarta, { palabra: g.palabra, funcion: ficha.funcion }];
+    const pancarta = [...e.pancarta, { palabra: g.palabra, funcion: ficha.funcion, ...(ficha.coma ? { coma: true as const } : {}) }];
     const nuevas = pancarta.map(x => x.palabra);
     const { p: p2, ev } = evento(p, g.tipo === 'dorada' ? 'dorada' : 'pop', ahora, g.palabra);
     let globos = conGlobos(x => ({ ...x, estado: 'cogido', desde: ahora }));

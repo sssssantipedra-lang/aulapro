@@ -78,20 +78,35 @@ export const JUEGOS: readonly Juego[] = [
   {
     id: 'saltasilabas', area: 'castellano', nombre: 'Saltasílabas',
     descripcion: 'Cada piedra es una sílaba. Marca la sílaba que suena fuerte antes de que llegue el personaje: allí da el salto grande.',
-    tramos: ['p12', 'p34', 'p56'], color: '#0d9488',
+    // ESO desde el 2-12-2026: «Frases» (la tilde diacrítica y la de los interrogativos), compuestas y -mente
+    tramos: TODOS, color: '#0d9488',
     cargar: () => import('../../components/juegos/Saltasilabas'),
   },
   {
     id: 'encaixa', area: 'valenciano', nombre: 'Encaixa!',
-    descripcion: 'Por el centro pasa una cinta con piezas (el, la, l’, al, de l’…): cada equipo arrastra la que encaja en sus encargos antes que el otro.',
-    tramos: ['p12', 'p34'], color: '#10b981',
+    descripcion: 'Por el centro pasa una cinta con piezas (l’, al, de l’, -la, n’hi…): cada equipo arrastra la que encaja en sus encargos antes que el otro.',
+    // Los pronombres de 5.º, 6.º y ESO desde el 2-12-2026 (tanda 3)
+    tramos: TODOS, color: '#10b981',
     cargar: () => import('../../components/juegos/Encaixa'),
+  },
+  {
+    id: 'caca', area: 'valenciano', nombre: 'Caza el error',
+    descripcion: 'Cada equipo tiene su frase en valenciano: ¿está bien o tiene un error? Apostad bloques de vuestra torre. Cuidado: muchas están bien, y no se sabe cuántas.',
+    tramos: TODOS, color: '#059669',
+    cargar: () => import('../../components/juegos/CacaLError'),
   },
   {
     id: 'puzle', area: 'castellano', otrasAreas: ['valenciano'], nombre: 'Puzlabras',
     descripcion: 'Cada equipo monta la palabra de la pista encajando piezas. Cuidado con las gemelas: se parecen mucho y no van.',
     tramos: ['p12', 'p34', 'p56'], tramosEn: { valenciano: ['p12', 'p34', 'p56'] }, color: '#d97706',
     cargar: () => import('../../components/juegos/Puzlabras'),
+  },
+  {
+    id: 'tren', area: 'castellano', nombre: 'El tren de las frases',
+    descripcion: 'Engancha vagones con palabras y llévalos por el puente. Los enganches que no concuerdan se sueltan: «los perros come» no pasa.',
+    // Los cinco tramos (lib/juegos/trenAjustes.ts, `TRAMOS_TREN`)
+    tramos: TODOS, color: '#0369a1',
+    cargar: () => import('../../components/juegos/ElTrenDeLasFrases'),
   },
   {
     id: 'monstruos', area: 'ingles', nombre: 'Monstruos glotones',
@@ -102,8 +117,8 @@ export const JUEGOS: readonly Juego[] = [
   {
     id: 'avion', area: 'ingles', nombre: 'El avión de las frases',
     descripcion: 'Pilotad la avioneta y coged los globos con palabras en el orden de la frase. Lo colgado ya no se quita: pensad antes de despegar.',
-    // 1.º a 6.º de Primaria (lib/juegos/avionAjustes.ts, `TRAMOS_AVION`); ESO, en la tanda 3
-    tramos: ['p12', 'p34', 'p56'], color: '#0284c7',
+    // Los cinco tramos (lib/juegos/avionAjustes.ts, `TRAMOS_AVION`; ESO desde el 2-12-2026)
+    tramos: TODOS, color: '#0284c7',
     cargar: () => import('../../components/juegos/ElAvionDeLasFrases'),
   },
   {

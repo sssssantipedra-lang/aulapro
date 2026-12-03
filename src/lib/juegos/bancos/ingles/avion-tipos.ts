@@ -30,7 +30,11 @@ export type Prep = 'in' | 'on' | 'under' | 'next to' | 'behind' | 'in front of';
 export interface DibujoBillete { id: string; n?: number; tam?: 'grande' | 'pequeno' }
 
 /** Cuándo pasa lo que dice la frase: un icono en el billete. */
-export type Cuando = 'ayer' | 'ahora' | 'manana' | 'siempre' | 'nunca' | 'normalmente' | 'cada-dia';
+export type Cuando =
+  | 'ayer' | 'ahora' | 'manana' | 'siempre' | 'nunca' | 'normalmente' | 'cada-dia'
+  /** ESO: lo que empezó antes y sigue (presente perfecto), lo que se hacía antes y ya no (used to), lo que puede pasar
+   * (primer condicional) y lo que se imagina (segundo condicional). */
+  | 'hasta-ahora' | 'antes' | 'puede' | 'imagina';
 
 /**
  * El billete: lo que la frase tiene que decir. Decide las trampas que dependen del sentido (cuántos gatos, encima o
@@ -83,9 +87,14 @@ export const T3 = (es: string, ca: string, en: string): Texto3 => ({ es, ca, en 
 
 /* ── Leer el formato de las frases ── */
 
-export interface Ficha { palabra: string; funcion: Funcion }
+/** Una palabra de una ordenación. `coma`: en esta ordenación lleva una coma detrás («If it rains, we…»). */
+export interface Ficha { palabra: string; funcion: Funcion; coma?: true }
 
-/** Las palabras de una ordenación escrita con trozos: «s:the book | v:is» → the (s), book (s), is (v). */
+/**
+ * Las palabras de una ordenación escrita con trozos: «s:the book | v:is» → the (s), book (s), is (v). Una palabra
+ * escrita con una coma detrás («x:if it rains, | s:we…») lleva la coma en esa ordenación: la pone la app en la
+ * pancarta, el globo es la palabra sola (docs/JUEGOS_DISENO.md, apartado 8: «La app pone las comas»).
+ */
 export function fichasDe(orden: string): Ficha[] {
   const out: Ficha[] = [];
   for (const trozo of orden.split('|')) {
@@ -93,13 +102,19 @@ export function fichasDe(orden: string): Ficha[] {
     if (!t) continue;
     const m = /^([svoltx]):\s*(.+)$/.exec(t);
     if (!m) throw new Error(`Avión: trozo sin función: «${t}» en «${orden}»`);
-    for (const w of m[2].trim().split(/\s+/)) out.push({ palabra: w, funcion: m[1] as Funcion });
+    for (const w of m[2].trim().split(/\s+/)) {
+      if (w.length > 1 && w.endsWith(',')) out.push({ palabra: w.slice(0, -1), funcion: m[1] as Funcion, coma: true });
+      else out.push({ palabra: w, funcion: m[1] as Funcion });
+    }
   }
   return out;
 }
 
 /** Las palabras de una ordenación, sin funciones. */
 export const palabrasDe = (orden: string): string[] => fichasDe(orden).map(f => f.palabra);
+
+/** Una palabra con su coma, si la lleva en esa ordenación: así se escribe en la pancarta y en la frase. */
+export const conComa = (f: Ficha): string => f.palabra + (f.coma ? ',' : '');
 
 /** La forma de comparar dos palabras: sin distinguir mayúsculas ni el apóstrofo curvo. */
 export const normal = (w: string): string => w.toLowerCase().replace(/[’`]/g, "'");

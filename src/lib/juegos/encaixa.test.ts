@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { azarConSemilla } from './azar';
 import { itemsDe } from './bancos';
-import { BANC_ENCAIXA } from './bancos/valenciano';
+import { BANC_ENCAIXA, incompleta } from './bancos/valenciano';
 import {
   BLOQUEIG, BLOQUEIG_MAX_EXTRA, CADA_DAURADA, MOTIU, MOTIU_P12, bloqueigDe, FINAL_CAMIONS, GARANTIA_EXPRES, LIMIT_SOLO, MAX_COGIDA, NOU_ENCARREC, PRIMERA_DAURADA, TORNA_CAJO,
   VUELTA, dificilesDePartida, falladesDe, nuevaPartidaEncaixa, obertsDe, pecaDisponible, posicioCinta, reducirEncaixa,
@@ -362,8 +362,62 @@ describe('el final', () => {
   });
 });
 
+/** Los pronombres de 5.º, 6.º y ESO (tanda 3, 2-12-2026). */
+const PRONOMS: [Tramo, string][] = [
+  ['p56', 'pronoms'], ['p56', 'contraccions'], ['p56', 'mezcla'], ['e12', 'pronoms'], ['e12', 'enhiho'], ['e12', 'mezcla'],
+  ['e34', 'combinacions'], ['e34', 'datiu'], ['e34', 'mezcla'],
+];
+
+describe('los pronombres (revisión del 3-12-2026)', () => {
+  it('en una combinación, uno solo de los dos pronombres es «Quasi»: ni caja, ni fallo, ni bloqueo, y dice cuál falta', () => {
+    let p = nova({ tramo: 'e34', foco: 'combinacions' });
+    const enc = obertsDe(p.equips[0]).find(c => c.item.pron && c.item.pron.subs.length === 2)!;
+    expect(enc).toBeDefined();
+    const sola = [...new Set([...enc.item.trampes, 'el', 'la', 'li', 'en', 'hi', 'ho', "'l", '-lo', '-la', '-li', "'n", '-ne', '-hi', '-ho', "l'", "n'"])]
+      .find(f => incompleta(enc.item, f))!;
+    expect(sola, enc.item.id).toBeDefined();
+    const x = enCinta(p)[0];
+    p = { ...p, peces: p.peces.map(y => (y.uid === x.uid ? { ...y, forma: sola } : y)) };
+    p = fer(p, { tipo: 'coger', uid: x.uid }, { tipo: 'colocar', uid: x.uid, equipo: 0, encarrec: enc.uid });
+    const e = p.equips[0];
+    expect(e.evento?.tipo).toBe('incompleta');
+    expect(e.caixes).toBe(0);
+    expect(e.errors).toBe(0);
+    expect(e.bloquejat).toBeLessThanOrEqual(p.ahora);
+    const c = e.encarrecs.find(y => y.uid === enc.uid)!;
+    expect(c.fallos).toBe(0);
+    expect(c.motiu?.info).toBe('incompleta');
+    expect(c.motiu?.text).toMatch(/^Bé, però incomplet: calen /);
+    expect(falladesDe(p, 0)).toHaveLength(0);
+    expect(pecaDisponible(p, x.uid)).toBe(true);
+  });
+
+  it('la cinta de los pronombres no se queda vacía con dos equipos rápidos: se rellena por la entrada', () => {
+    for (const [tramo, foco] of [['p56', 'pronoms'], ['e12', 'enhiho'], ['e34', 'combinacions']] as [Tramo, string][]) {
+      let p = nova({ tramo, foco, meta: { tipo: 'caixes', n: 999 } });
+      let encaixades = 0, lliures = 0, mostres = 0;
+      // Cada equipo pone una pieza buena cada 0,6 s si la encuentra en la cinta, durante un minuto
+      for (let t = 100; t < 60000; t += 100) {
+        p = reducirEncaixa(p, { tipo: 'tick', ahora: t });
+        if (t % 600) continue;
+        for (const i of [0, 1] as IndiceEquipo[]) {
+          const x = busca(p, i, true);
+          if (!x) continue;
+          p = fer(p, { tipo: 'coger', uid: x.peca.uid }, { tipo: 'colocar', uid: x.peca.uid, equipo: i, encarrec: x.enc.uid });
+          encaixades++;
+        }
+        lliures += enCinta(p).length;
+        mostres++;
+      }
+      // Sin rellenar, unas 55 en un minuto y menos de una pieza libre de media
+      expect(encaixades, `${tramo} ${foco}`).toBeGreaterThan(90);
+      expect(lliures / mostres, `${tramo} ${foco}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
 describe('partidas enteras con dos equipos que juegan solos', () => {
-  const casos: [Tramo, string][] = [['p12', 'article'], ['p12', 'digrafs'], ['p34', 'articles'], ['p34', 'contraccions'], ['p34', 'mezcla']];
+  const casos: [Tramo, string][] = [['p12', 'article'], ['p12', 'digrafs'], ['p34', 'articles'], ['p34', 'contraccions'], ['p34', 'mezcla'], ...PRONOMS];
   it.each(casos)('%s %s: se acaba, gana alguien y lo fallado sale en el repaso', (tramo, foco) => {
     let p = nova({ tramo, foco, meta: { tipo: 'caixes', n: 8 } });
     let k = 0;
@@ -422,7 +476,7 @@ describe('soltar piezas al azar no gana a pensar (revisión del 1-12-2026)', () 
     }
     return !!p.ganador && p.ganador.length === 1 && p.ganador[0] === A;
   }
-  const casos: [Tramo, string][] = [['p12', 'article'], ['p12', 'digrafs'], ['p34', 'articles'], ['p34', 'contraccions'], ['p34', 'mezcla']];
+  const casos: [Tramo, string][] = [['p12', 'article'], ['p12', 'digrafs'], ['p34', 'articles'], ['p34', 'contraccions'], ['p34', 'mezcla'], ...PRONOMS];
   it.each(casos)('%s %s: el azar cada 1,5 s casi nunca gana a quien acierta cada 5 s', (tramo, foco) => {
     let gana = 0;
     for (let s = 1; s <= 60; s++) if (partida(tramo, foco, s, 1500, 5000)) gana++;

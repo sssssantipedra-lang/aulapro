@@ -31,6 +31,8 @@ import { EN as TANDA_JUEGOSSALTASILABAS_EN } from './tanda/juegosSaltasilabas';
 import { EN as TANDA_JUEGOSENCAIXA_EN } from './tanda/juegosEncaixa';
 import { EN as TANDA_JUEGOSAVION_EN } from './tanda/juegosAvion';
 import { EN as TANDA_JUEGOSPUZLE_EN } from './tanda/juegosPuzle';
+import { EN as TANDA_JUEGOSTREN_EN } from './tanda/juegosTren';
+import { EN as TANDA_JUEGOSCACA_EN } from './tanda/juegosCaca';
 import { EN as TANDA_NOTIFICACIONES_EN } from './tanda/notificaciones';
 import { COMPARTIR_EN } from './compartir';
 import { WEB_EN } from './web';
@@ -2228,6 +2230,8 @@ const EN: Record<string, string> = {
   ...TANDA_JUEGOSENCAIXA_EN,
   ...TANDA_JUEGOSAVION_EN,
   ...TANDA_JUEGOSPUZLE_EN,
+  ...TANDA_JUEGOSTREN_EN,
+  ...TANDA_JUEGOSCACA_EN,
   ...TANDA_NOTIFICACIONES_EN,
   ...COMPARTIR_EN,
   ...WEB_EN,

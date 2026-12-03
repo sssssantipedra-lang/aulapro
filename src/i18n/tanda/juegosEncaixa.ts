@@ -8,8 +8,8 @@
 export const EN: Record<string, string> = {
   // Catálogo y portada
   'Encaixa!': 'Snap It In!',
-  'Por el centro pasa una cinta con piezas (el, la, l’, al, de l’…): cada equipo arrastra la que encaja en sus encargos antes que el otro.':
-    'A conveyor belt of pieces runs down the middle (el, la, l’, al, de l’…): each team drags the one that fits its orders before the other team does.',
+  'Por el centro pasa una cinta con piezas (l’, al, de l’, -la, n’hi…): cada equipo arrastra la que encaja en sus encargos antes que el otro.':
+    'A conveyor belt of pieces runs down the middle (l’, al, de l’, -la, n’hi…): each team drags the one that fits its orders before the other team does.',
   'Por el centro pasa una cinta con piezas. Arrastrad cada una al hueco donde encaja antes de que se la lleve el otro equipo.':
     'A conveyor belt of pieces runs down the middle. Drag each one to the gap where it fits before the other team takes it.',
   // Ajustes
@@ -52,6 +52,7 @@ export const EN: Record<string, string> = {
   'Solo pasa una: quien la encaje se lleva 2 cajas': 'Only one comes by: whoever fits it gets 2 boxes',
   'Acierto: {frase}. {n} cajas': 'Correct: {frase}. {n} boxes',
   'Fallo: {porque}': 'Wrong: {porque}',
+  'Casi: {porque}': 'Almost: {porque}',
   'Esperad un momento': 'Wait a moment',
   'Aquí va la pieza dorada, y solo aquí': 'The golden piece goes here, and only here',
   'Aquí solo encaja la pieza dorada ★': 'Only the golden piece fits here ★',
@@ -66,8 +67,8 @@ export const EN: Record<string, string> = {
 
 export const CA: Record<string, string> = {
   'Encaixa!': 'Encaixa!',
-  'Por el centro pasa una cinta con piezas (el, la, l’, al, de l’…): cada equipo arrastra la que encaja en sus encargos antes que el otro.':
-    'Pel centre passa una cinta amb peces (el, la, l’, al, de l’…): cada equip arrossega la que encaixa en els seus encàrrecs abans que l’altre.',
+  'Por el centro pasa una cinta con piezas (l’, al, de l’, -la, n’hi…): cada equipo arrastra la que encaja en sus encargos antes que el otro.':
+    'Pel centre passa una cinta amb peces (l’, al, de l’, -la, n’hi…): cada equip arrossega la que encaixa en els seus encàrrecs abans que l’altre.',
   'Por el centro pasa una cinta con piezas. Arrastrad cada una al hueco donde encaja antes de que se la lleve el otro equipo.':
     'Pel centre passa una cinta amb peces. Arrossegueu cada una al buit on encaixa abans que se l’emporte l’altre equip.',
   'Meta': 'Meta',
@@ -108,6 +109,7 @@ export const CA: Record<string, string> = {
   'Solo pasa una: quien la encaje se lleva 2 cajas': 'Només en passa una: qui l’encaixe s’emporta 2 caixes',
   'Acierto: {frase}. {n} cajas': 'Encert: {frase}. {n} caixes',
   'Fallo: {porque}': 'Errada: {porque}',
+  'Casi: {porque}': 'Quasi: {porque}',
   'Esperad un momento': 'Espereu un moment',
   'Aquí va la pieza dorada, y solo aquí': 'Ací va la peça daurada, i només ací',
   'Aquí solo encaja la pieza dorada ★': 'Ací només encaixa la peça daurada ★',

@@ -19,7 +19,7 @@ import {
   DESPEGA, PLANEA, RIZO, disposicion, enPancarta, fraseEscrita, frasesHechas, ordenacionDesde, posicionGlobo,
   type EquipoAvion, type GloboAvion, type IndiceEquipo, type PartidaAvion,
 } from '../../lib/juegos/avion';
-import { textoRegla, type Texto3 } from '../../lib/juegos/bancos/ingles/avion-banco';
+import { conComa, textoRegla, type Texto3 } from '../../lib/juegos/bancos/ingles/avion-banco';
 import type { Efecto } from '../../lib/juegos/efectos';
 import { puntoEnZona } from '../../hooks/useArrastre';
 import { Boton } from './Boton';
@@ -141,7 +141,7 @@ export function PanelAvion(p: PropsPanelAvion) {
   useEffect(() => {
     if (!decir || !ev || (ev.tipo !== 'rizo' && ev.tipo !== 'sinGasolina')) return;
     const fichas = ordenacionDesde(e.frase, e.pancarta.map(x => x.palabra));
-    decir(fraseEscrita(fichas.map(x => x.palabra), e.frase.billete.marca));
+    decir(fraseEscrita(fichas.map(conComa), e.frase.billete.marca));
   }, [ev?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Dónde está cada globo ── */
@@ -178,8 +178,8 @@ export function PanelAvion(p: PropsPanelAvion) {
   const acabada = partida.estado === 'fin';
   const pq = e.porque && !p.oculto && !acabada ? e.porque : null;
   const regla = pq ? textoRegla(pq.regla, p.idioma, { w: pq.palabra, bien: pq.bien, ej: pq.ej }) : '';
-  // Abajo, sobre la pancarta (no tapa globos), y con la letra a la medida del cielo: en la pantalla digital se lee
-  // desde el fondo del aula
+  // Encima de la pancarta, sin taparla (revisión del 2-12-2026: en el móvil tapaba lo colgado), y con la letra a la
+  // medida del cielo: en la pantalla digital se lee desde el fondo del aula
   const pqEstilo = {
     '--pq-w': `${Math.round(Math.max(18, Math.min(44, e.cielo.w * 0.045)))}px`,
     '--pq-r': `${Math.round(Math.max(14, Math.min(28, e.cielo.w * 0.029)))}px`,
@@ -236,7 +236,7 @@ export function PanelAvion(p: PropsPanelAvion) {
           } as CSSProperties}
         >
           <span className="av-avion-in" style={{ '--av-incl': `${avion.mira < 0 ? -inclina : inclina}deg` } as CSSProperties}>
-            <Avioneta equipo={i} personaje={p.personaje} pose={pose} reducir={p.reducirMov} />
+            <Avioneta equipo={i} personaje={p.personaje} pose={pose} reducir={p.reducirMov} eso={eso} />
             {ultima && e.fase === 'vuela' && (
               <span className="av-cola" lang={EN}>{enPancarta(ultima, e.pancarta.length - 1)}</span>
             )}
@@ -261,36 +261,38 @@ export function PanelAvion(p: PropsPanelAvion) {
         )}
       </div>
 
-      {/* ── El porqué: abajo, sobre la pancarta, para no tapar globos ── */}
-      {pq && (
-        <div key={`${pq.desde}`} className={`av-porque ${pq.tipo}`} style={pqEstilo} role="note">
-          {pq.tipo === 'fallo'
-            ? <span className="av-pq-w"><s lang={EN}>{pq.palabra}</s>{pq.bien && <> <span aria-hidden="true">→</span> <b lang={EN}>{pq.bien}</b></>}</span>
-            : <span className="av-pq-w"><b lang={EN}>{pq.palabra}</b> <span aria-hidden="true">✓</span></span>}
-          <span className="av-pq-regla">{regla}</span>
-        </div>
-      )}
-
-      {/* ── La pancarta ── */}
-      <div className={`av-pancarta${e.fase === 'rizo' ? ' entera' : ''}${fantasma ? ' fantasma' : ''}`} lang={EN}>
-        {pancarta.length === 0 && <span className="av-pancarta-vacia">{t('Coged los globos en el orden de la frase')}</span>}
-        {pancarta.map((f, k) => {
-          const colgada = k < e.pancarta.length;
-          const c = p.colores ? COLOR_FUNCION[f.funcion] : null;
-          return (
-            <span key={k} className={`av-ficha jg-contenido${colgada ? '' : ' falta'}${k === e.pancarta.length - 1 && e.fase === 'vuela' ? ' nueva' : ''}`} style={c ? { '--f-c': c } as CSSProperties : undefined}>
-              {c && <i className="av-ficha-forma" aria-hidden="true">{FORMA_FUNCION[f.funcion]}</i>}
-              {enPancarta(f.palabra, k)}
-            </span>
-          );
-        })}
-        {(e.fase === 'rizo' || fantasma) && marca && <span className="av-ficha punto">{marca}</span>}
-        {p.oir && pancarta.length > 0 && (
-          <Boton
-            alSoltar className="av-oir" aria-label={t('Leer en voz alta')} title={t('Leer en voz alta')}
-            onPulsar={() => p.oir?.(fraseEscrita(pancarta.map(x => x.palabra), e.fase === 'rizo' || fantasma ? marca : ''))}
-          ><Volume2 size={20} aria-hidden="true" /></Boton>
+      {/* ── El porqué, justo encima de la pancarta (sin taparla: lo colgado se sigue viendo), y la pancarta ── */}
+      <div className="av-pie">
+        {pq && (
+          <div key={`${pq.desde}`} className={`av-porque ${pq.tipo}`} style={pqEstilo} role="note">
+            {pq.tipo === 'fallo'
+              ? <span className="av-pq-w"><s lang={EN}>{pq.palabra}</s>{pq.bien && <> <span aria-hidden="true">→</span> <b lang={EN}>{pq.bien}</b></>}</span>
+              : <span className="av-pq-w"><b lang={EN}>{pq.palabra}</b> <span aria-hidden="true">✓</span></span>}
+            <span className="av-pq-regla">{regla}</span>
+          </div>
         )}
+
+        {/* ── La pancarta ── */}
+        <div className={`av-pancarta${e.fase === 'rizo' ? ' entera' : ''}${fantasma ? ' fantasma' : ''}`} lang={EN}>
+          {pancarta.length === 0 && <span className="av-pancarta-vacia">{t('Coged los globos en el orden de la frase')}</span>}
+          {pancarta.map((f, k) => {
+            const colgada = k < e.pancarta.length;
+            const c = p.colores ? COLOR_FUNCION[f.funcion] : null;
+            return (
+              <span key={k} className={`av-ficha jg-contenido${colgada ? '' : ' falta'}${k === e.pancarta.length - 1 && e.fase === 'vuela' ? ' nueva' : ''}`} style={c ? { '--f-c': c } as CSSProperties : undefined}>
+                {c && <i className="av-ficha-forma" aria-hidden="true">{FORMA_FUNCION[f.funcion]}</i>}
+                {enPancarta(f.palabra, k)}{f.coma ? ',' : ''}
+              </span>
+            );
+          })}
+          {(e.fase === 'rizo' || fantasma) && marca && <span className="av-ficha punto">{marca}</span>}
+          {p.oir && pancarta.length > 0 && (
+            <Boton
+              alSoltar className="av-oir" aria-label={t('Leer en voz alta')} title={t('Leer en voz alta')}
+              onPulsar={() => p.oir?.(fraseEscrita(pancarta.map(conComa), e.fase === 'rizo' || fantasma ? marca : ''))}
+            ><Volume2 size={20} aria-hidden="true" /></Boton>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -526,6 +526,14 @@
 .jg-encaixa { position:absolute; inset:0; background:linear-gradient(transparent 72%, #78716c 72%), repeating-linear-gradient(0deg, transparent 0 16px, rgba(124,45,18,.3) 16px 18px), linear-gradient(#fed7aa, #fdba74); }
 .jg-encaixa-cinta { position:absolute; left:6%; right:6%; top:26%; height:34%; display:flex; align-items:center; justify-content:space-around; border-radius:10px; background:#374151; border:3px solid #1f2937; }
 .jg-encaixa-p { display:flex; align-items:center; justify-content:center; min-width:22%; height:66%; border-radius:8px; background:linear-gradient(#fffbeb, #fde68a); border:2px solid #92400e; color:#1c1917; font-weight:900; font-size:clamp(13px, 3.6vw, 22px); box-shadow:0 3px 0 #78350f; }
+/* «Caça l'error»: el patio, una frase con el trozo malo bajo la lupa y la torre del rojo */
+.jg-caca { position:absolute; inset:0; background:linear-gradient(#7dd3fc 0 64%, #84cc16 64% 72%, #a16207 72%); }
+.jg-caca-frase { position:absolute; left:6%; top:34%; padding:4px 10px; border-radius:10px; background:#fffbeb; color:#1e293b; font-weight:800; font-size:clamp(14px, 3.4vw, 22px); box-shadow:0 3px 0 rgba(0,0,0,.15); }
+.jg-caca-frase b { background:rgba(250,204,21,.4); box-shadow:inset 0 -3px 0 #ca8a04; padding:0 .2em; border-radius:.3em; }
+.jg-caca-lupa { position:absolute; left:20%; top:4%; font-size:clamp(26px, 6vw, 40px); transform:rotate(-14deg); filter:drop-shadow(0 3px 4px rgba(0,0,0,.3)); }
+.jg-caca-torre { position:absolute; right:12%; bottom:30%; width:16%; display:flex; flex-direction:column-reverse; gap:2px; }
+.jg-caca-b { display:block; height:clamp(8px, 2.2vw, 14px); border-radius:3px; background:hsl(calc(var(--k) * 24) 80% 55%); box-shadow:inset 0 -2px 0 rgba(0,0,0,.25); }
+.jg-caca-pj { position:absolute; right:12%; bottom:calc(30% + 4 * clamp(10px, 2.4vw, 16px)); width:16%; height:28%; display:flex; justify-content:center; }
 .jg-encaixa-p.or { background:linear-gradient(#fef9c3, #facc15); border-color:#a16207; }
 .jg-encaixa-m { position:absolute; left:8%; bottom:2%; height:38%; display:flex; }
 
@@ -560,3 +568,13 @@
 .jg-puzle-p .pzl-carton { fill:#fef3c7; stroke:#92400e; stroke-width:2; vector-effect:non-scaling-stroke; }
 .jg-puzle-p .pzl-brillo { stroke:rgba(255,255,255,.7); stroke-width:2; vector-effect:non-scaling-stroke; fill:none; }
 .jg-puzle-m { position:absolute; right:4%; bottom:6%; height:58%; display:flex; }
+
+/* «El tren de las frases» en la galería: la locomotora del rojo con su maquinista y tres vagones con palabras */
+.jg-tren { position:absolute; inset:0; background:linear-gradient(#7dd3fc, #e0f2fe 62%, #86efac 62%, #22c55e); }
+.jg-tren-via { position:absolute; left:0; right:0; bottom:14%; height:6%; background:repeating-linear-gradient(90deg, #92400e 0 6px, transparent 6px 16px), linear-gradient(transparent 30%, #57534e 30% 45%, transparent 45% 65%, #57534e 65% 80%, transparent 80%); }
+.jg-tren-loco { position:absolute; left:4%; bottom:19%; width:26%; aspect-ratio:1.6; }
+.jg-tren-cuerpo { position:absolute; inset:30% 0 0; border-radius:12px 22px 6px 6px; background:#dc2626; box-shadow:inset 0 -6px 0 rgba(0,0,0,.25), 0 4px 0 #1f2937; }
+.jg-tren-cuerpo::before { content:''; position:absolute; right:22%; top:-34%; width:16%; height:40%; border-radius:3px; background:#1f2937; }
+.jg-tren-pj { position:absolute; left:8%; bottom:58%; height:78%; display:flex; }
+.jg-tren-v { position:absolute; bottom:19%; display:flex; align-items:center; justify-content:center; height:20%; padding:0 2%; border-radius:6px 6px 3px 3px; background:#fff; border-bottom:5px solid #b45309; box-shadow:0 3px 0 rgba(0,0,0,.2); font-size:clamp(11px, 1.6vw, 16px); font-weight:900; color:#0f172a; }
+.jg-tren-v.v0 { left:32%; } .jg-tren-v.v1 { left:47%; } .jg-tren-v.v2 { left:69%; }

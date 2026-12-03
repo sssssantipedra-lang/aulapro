@@ -1,6 +1,7 @@
 /**
  * «Encaixa!» (1-12-2026, docs/JUEGOS_DISENO.md, apartado 6), el primer juego de Valenciano. Por el centro pasa una cinta
- * compartida con piezas (el, la, l', al, de l', pels; en 1.º y 2.º, también ll, ny, ix, tx) y los dos equipos las
+ * compartida con piezas (el, la, l', al, de l', pels; en 1.º y 2.º, también ll, ny, ix, tx; desde 5.º, los pronombres
+ * débiles, -la, 'l, en, hi, ho, me'l, n'hi, con la frase de partida en cada encargo) y los dos equipos las
  * arrastran a la vez a los huecos de sus encargos. Si la forma y el sitio son buenos, la pieza hace clic, el encargo
  * se cierra en una caja y el personaje la lleva al camión; si no, rebota y el encargo enseña por qué. Cada pieza que
  * coge un equipo es una que el otro no tiene. Lo que se aprende es la mecánica: apostrofar y contraer es decidir qué
@@ -364,6 +365,8 @@ export function Encaixa({ onClose, clase }: { onClose: () => void; clase?: Clase
 
   const portada = useHueco(HUECO_ENCAIXA('portada'));
   const majuscules = (partida?.tramo ?? ajustes.tramo) === 'p12' && ajustes.propias.letra !== 'min';
+  // ESO, sobrio (los pronombres de la tanda 3): de la cuenta atrás al final
+  const eso = enLaPartida && (partida!.tramo === 'e12' || partida!.tramo === 'e34');
 
   const barra = (
     <div className="cu-barra" role="toolbar" aria-label={t('Controles del juego')}>
@@ -432,6 +435,7 @@ export function Encaixa({ onClose, clase }: { onClose: () => void; clase?: Clase
     const enc = [...e.encarrecs, e.daurat].find(c => c?.uid === ev.encarrec);
     if (ev.tipo === 'acierto' && enc) return t(e.caixes === 1 ? 'Acierto: {frase}. {n} caja' : 'Acierto: {frase}. {n} cajas', { frase: enc.item.frase, n: e.caixes });
     if (ev.tipo === 'fallo' || ev.tipo === 'rebot') return t('Fallo: {porque}', { porque: ev.texto ?? '' });
+    if (ev.tipo === 'incompleta') return t('Casi: {porque}', { porque: ev.texto ?? '' });
     if (ev.tipo === 'bloqueado') return t('Esperad un momento');
     if (ev.tipo === 'noDaurada') return t('Aquí va la pieza dorada, y solo aquí');
     if (ev.tipo === 'perdida') return t('El otro equipo se ha llevado la pieza dorada');
@@ -444,10 +448,12 @@ export function Encaixa({ onClose, clase }: { onClose: () => void; clase?: Clase
     if (!partida || !terminado) return undefined;
     const de = (i: IndiceEquipo): ItemRepaso[] => falladesDe(partida, i).map(({ item, forma }) => {
       const r = item.decideix;
+      const frase = r ? <>{item.frase.slice(0, r[0])}<mark className="en-decideix">{item.frase.slice(r[0], r[1])}</mark>{item.frase.slice(r[1])}</> : item.frase;
       return {
         id: item.id,
-        texto: r ? <>{item.frase.slice(0, r[0])}<mark className="en-decideix">{item.frase.slice(r[0], r[1])}</mark>{item.frase.slice(r[1])}</> : item.frase,
-        etiqueta: item.frase, regla: item.regla, detalle: t('Pusisteis: {forma}', { forma }),
+        // Los pronombres, con la frase de partida encima (lo que se sustituye, marcado)
+        texto: item.context ? <><small className="en-rp-context">{item.context}</small>{frase}</> : frase,
+        etiqueta: item.context ? `${item.context} ${item.frase}` : item.frase, regla: item.regla, detalle: t('Pusisteis: {forma}', { forma }),
       };
     });
     return [de(0), de(1)];
@@ -513,7 +519,7 @@ export function Encaixa({ onClose, clase }: { onClose: () => void; clase?: Clase
   return (
     <div
       ref={rootRef}
-      className={`cuerda encaixa juego-abierto${reduirMov ? ' quieta' : ''}${ajustes.dislexia ? ' dislexia' : ''}${majuscules ? ' maj' : ''}`}
+      className={`cuerda encaixa juego-abierto${reduirMov ? ' quieta' : ''}${ajustes.dislexia ? ' dislexia' : ''}${majuscules ? ' maj' : ''}${eso ? ' jg-eso' : ''}`}
       role="dialog" aria-modal="true" aria-label={t('Encaixa!')} lang={enLaPartida && i18nJuego.lang !== 'en' ? LANG : undefined}
       data-vista={vista} data-fase={fase} data-tramo={partida?.tramo ?? ajustes.tramo}
       style={{ '--en-c0': COLOR_EQUIPO[0], '--en-c1': COLOR_EQUIPO[1] } as CSSProperties}

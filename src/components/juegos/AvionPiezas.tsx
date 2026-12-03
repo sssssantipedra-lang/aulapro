@@ -18,32 +18,40 @@ export const EN = 'en-GB';
 
 /* ── La avioneta ── */
 
-/** La avioneta de lado, mirando a la derecha, del color del equipo, con el piloto asomando por la cabina. */
-export function Avioneta({ equipo, personaje, pose, reducir }: { equipo: IndiceEquipo; personaje: string; pose: PosePersonaje; reducir: boolean }) {
+/**
+ * La avioneta de lado, mirando a la derecha, del color del equipo, con el piloto asomando por la cabina. En ESO
+ * (`eso`), sobria: una silueta oscura con el borde dorado, la franja del color del equipo y una estela dorada detrás
+ * (docs/JUEGOS_DISENO.md, apartado 8, «Aspecto»).
+ */
+export function Avioneta({ equipo, personaje, pose, reducir, eso = false }: { equipo: IndiceEquipo; personaje: string; pose: PosePersonaje; reducir: boolean; eso?: boolean }) {
   const hueco = useHueco(HUECO_AVION('avioneta'));
   const c = COLOR_EQUIPO[equipo];
+  // En ESO, la silueta: el cuerpo oscuro y el borde dorado; el color del equipo, en la cola y en una franja
+  const cuerpo = eso ? '#0b1220' : c;
+  const borde = eso ? '#fbbf24' : 'rgba(0,0,0,.4)';
   return (
-    <span className="av-avioneta" style={{ '--av-c': c } as CSSProperties}>
+    <span className={`av-avioneta${eso ? ' eso' : ''}`} style={{ '--av-c': c } as CSSProperties}>
+      {eso && <span className="av-estela" aria-hidden="true" />}
       {/* El piloto, detrás del borde de la cabina: solo asoma la parte de arriba */}
       <span className="av-piloto"><Personaje id={personaje} pose={pose} alto="100%" reducir={reducir} /></span>
-      {hueco ? <img className="av-avioneta-img" src={hueco} alt="" draggable={false} /> : (
+      {hueco && !eso ? <img className="av-avioneta-img" src={hueco} alt="" draggable={false} /> : (
         <svg className="av-avioneta-svg" viewBox="0 0 200 100" aria-hidden="true">
           {/* La cola y el timón */}
-          <path d="M18 52 L8 22 L30 22 L48 48 Z" fill={c} stroke="rgba(0,0,0,.35)" strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M20 58 L4 64 L10 72 L40 64 Z" fill={c} opacity=".85" stroke="rgba(0,0,0,.3)" strokeWidth="2" />
+          <path d="M18 52 L8 22 L30 22 L48 48 Z" fill={c} stroke={eso ? borde : 'rgba(0,0,0,.35)'} strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M20 58 L4 64 L10 72 L40 64 Z" fill={cuerpo} opacity=".85" stroke={eso ? borde : 'rgba(0,0,0,.3)'} strokeWidth="2" />
           {/* El cuerpo */}
-          <path d="M16 52 C40 42 70 40 110 40 L150 40 C168 40 178 48 180 58 C178 70 166 76 148 76 L60 76 C40 76 24 66 16 52 Z" fill={c} stroke="rgba(0,0,0,.4)" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M28 60 C60 66 120 68 176 62" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="4" strokeLinecap="round" />
+          <path d="M16 52 C40 42 70 40 110 40 L150 40 C168 40 178 48 180 58 C178 70 166 76 148 76 L60 76 C40 76 24 66 16 52 Z" fill={cuerpo} stroke={borde} strokeWidth="3" strokeLinejoin="round" />
+          <path d="M28 60 C60 66 120 68 176 62" fill="none" stroke={eso ? c : 'rgba(255,255,255,.55)'} strokeWidth="4" strokeLinecap="round" />
           {/* El borde de la cabina, delante del piloto */}
-          <path d="M84 41 L96 30 L128 30 L134 41" fill="none" stroke="rgba(0,0,0,.45)" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M84 41 L96 30 L128 30 L134 41" fill="none" stroke={eso ? borde : 'rgba(0,0,0,.45)'} strokeWidth="3" strokeLinejoin="round" />
           {/* El ala, delante */}
-          <path d="M78 60 L128 60 L118 86 L92 86 Z" fill="#fff" stroke="rgba(0,0,0,.4)" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M78 60 L128 60 L118 86 L92 86 Z" fill={eso ? '#1e293b' : '#fff'} stroke={borde} strokeWidth="2.5" strokeLinejoin="round" />
           <path d="M92 86 L118 86" stroke={c} strokeWidth="5" strokeLinecap="round" />
           {/* El morro y la hélice */}
-          <circle cx="180" cy="58" r="7" fill="#fbbf24" stroke="rgba(0,0,0,.4)" strokeWidth="2.5" />
-          <g className="av-helice"><ellipse cx="187" cy="58" rx="4" ry="26" fill="rgba(30,41,59,.55)" /></g>
+          <circle cx="180" cy="58" r="7" fill="#fbbf24" stroke={eso ? '#fde68a' : 'rgba(0,0,0,.4)'} strokeWidth="2.5" />
+          <g className="av-helice"><ellipse cx="187" cy="58" rx="4" ry="26" fill={eso ? 'rgba(253,230,138,.45)' : 'rgba(30,41,59,.55)'} /></g>
           {/* Las ruedas */}
-          <path d="M120 76 L124 88 M140 76 L138 88" stroke="#334155" strokeWidth="3" />
+          <path d="M120 76 L124 88 M140 76 L138 88" stroke={eso ? '#64748b' : '#334155'} strokeWidth="3" />
           <circle cx="124" cy="90" r="5" fill="#1e293b" /><circle cx="138" cy="90" r="5" fill="#1e293b" />
         </svg>
       )}
@@ -85,9 +93,13 @@ export function Cara({ si }: { si: boolean }) {
 
 /* ── El billete ── */
 
-const ICONO_CUANDO: Readonly<Record<Cuando, string>> = { ayer: '⏪', ahora: '⏺', manana: '⏩', siempre: '∞', nunca: '∅', normalmente: '↻', 'cada-dia': '📅' };
+const ICONO_CUANDO: Readonly<Record<Cuando, string>> = {
+  ayer: '⏪', ahora: '⏺', manana: '⏩', siempre: '∞', nunca: '∅', normalmente: '↻', 'cada-dia': '📅',
+  'hasta-ahora': '⏳', antes: '⌛', puede: '🎲', imagina: '💭',
+};
 const NOMBRE_CUANDO: Readonly<Record<Cuando, string>> = {
   ayer: 'Ya pasó', ahora: 'Ahora mismo', manana: 'Mañana', siempre: 'Siempre', nunca: 'Nunca', normalmente: 'Normalmente', 'cada-dia': 'Cada día',
+  'hasta-ahora': 'Hasta ahora', antes: 'Antes sí, ahora no', puede: 'Puede pasar', imagina: 'Imagina',
 };
 
 function DibujoB({ d, grande }: { d: DibujoBillete; grande?: boolean }) {
@@ -120,8 +132,8 @@ function Escena({ l }: { l: NonNullable<Billete['lugar']> }) {
 /** El billete: lo que la frase tiene que decir. Arriba de cada cielo. */
 export function BilleteVista({ b, oculto }: { b: Billete; oculto?: boolean }) {
   const { t, lang } = useI18n();
-  // Con la interfaz en inglés, «Always», «Never» o «Usually» serían el globo que hay que coger: solo el icono
-  const soloIcono = lang === 'en' && (b.cuando === 'siempre' || b.cuando === 'nunca' || b.cuando === 'normalmente');
+  // Con la interfaz en inglés, «Always», «Never», «Usually» o «Tomorrow» serían el globo que hay que coger: solo el icono
+  const soloIcono = lang === 'en' && (b.cuando === 'siempre' || b.cuando === 'nunca' || b.cuando === 'normalmente' || b.cuando === 'manana');
   if (oculto) return <div className="av-billete oculto" aria-hidden="true"><span className="av-b-marca">?</span></div>;
   const partes: ReactNode[] = [];
   if (b.lugar) partes.push(<Escena key="l" l={b.lugar} />);
@@ -133,8 +145,20 @@ export function BilleteVista({ b, oculto }: { b: Billete; oculto?: boolean }) {
     );
   }
   if (b.cara) partes.push(<span key="c" className="av-b-cara"><Cara si={b.cara === 'si'} /></span>);
+  // ESO: lo que se dijo («“I am tired.”») o la respuesta a la pregunta («Twice a week.»), en el centro y grande
+  const dicho = !!b.pista && /^[“"]/.test(b.pista);
+  const vacio = partes.length === 0;
+  const pistaCentro = !!b.pista && (dicho || vacio);
+  if (pistaCentro) {
+    partes.unshift(
+      <span key="p" className="av-b-dicho jg-contenido" lang={EN}>
+        {dicho && <small className="av-b-dicho-t">{t('Lo que se dijo')}</small>}
+        <span className="av-b-dicho-txt">{b.pista}</span>
+      </span>,
+    );
+  }
   return (
-    <div className={`av-billete${partes.length === 0 ? ' sin-dibujo' : ''}`}>
+    <div className={`av-billete${vacio && !pistaCentro ? ' sin-dibujo' : ''}${pistaCentro ? ' con-dicho' : ''}`}>
       {b.marca && (
         <span className={`av-b-marca${b.marca === '?' ? ' pregunta' : ''}`} title={t(b.marca === '?' ? 'Es una pregunta' : 'Es una frase')}>
           {b.marca === '?' ? <b aria-hidden="true">?</b> : <b className="punto" aria-hidden="true" />}
@@ -142,10 +166,10 @@ export function BilleteVista({ b, oculto }: { b: Billete; oculto?: boolean }) {
         </span>
       )}
       <span className="av-b-centro">{partes}</span>
-      {(b.cuando || b.pista) && (
+      {(b.cuando || (b.pista && !pistaCentro)) && (
         <span className="av-b-lado">
           {b.cuando && <span className="av-b-cuando"><b aria-hidden="true">{ICONO_CUANDO[b.cuando]}</b>{!soloIcono && t(NOMBRE_CUANDO[b.cuando])}</span>}
-          {b.pista && <span className="av-b-pista jg-contenido" lang={EN}>{b.pista}</span>}
+          {b.pista && !pistaCentro && <span className="av-b-pista jg-contenido" lang={EN}>{b.pista}</span>}
         </span>
       )}
     </div>

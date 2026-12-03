@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * «El avión de las frases» (1-12-2026): la portada, los ajustes (Primaria, con ESO «Próximamente»), dos equipos
+ * «El avión de las frases» (1-12-2026; ESO desde el 2-12-2026): la portada, los ajustes con los cinco tramos, dos equipos
  * tocando sus globos a la vez, el fallo con su porqué, el teclado, «Toda la clase» y el final con las frases saltadas.
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
@@ -65,7 +65,7 @@ function hastaLaPartida(tramo = '3.º y 4.º de Primaria', modo = 'Dos equipos')
 const LARGA = 30_000;
 
 describe('El avión de las frases', () => {
-  it('portada; los ajustes proponen el tramo de la clase y ESO sale como «Próximamente en este tramo»', () => {
+  it('portada; los ajustes proponen el tramo de la clase y ESO ya se puede elegir', () => {
     montar({ clase: { name: '5.º B', etapa: 'primaria', curso: 5 } });
     expect(screen.getByRole('dialog', { name: 'El avión de las frases' })).toBeTruthy();
     expect(screen.getByText('Santi Pedra - AulaPro')).toBeTruthy();
@@ -73,8 +73,8 @@ describe('El avión de las frases', () => {
     pulsar(screen.getByRole('button', { name: '¡Listos!' }));
     expect(screen.getByRole('radio', { name: '5.º y 6.º de Primaria' }).getAttribute('aria-checked')).toBe('true');
     const eso = screen.getByRole('radio', { name: /1\.º y 2\.º de ESO/ }) as HTMLButtonElement;
-    expect(eso.disabled).toBe(true);
-    expect(eso.textContent).toMatch(/Próximamente en este tramo/);
+    expect(eso.disabled).toBe(false);
+    expect(eso.textContent).not.toMatch(/Próximamente/);
     const focos = within(screen.getByRole('radiogroup', { name: 'Qué se trabaja' })).getAllByRole('radio').map(r => r.textContent);
     expect(focos.join('|')).toMatch(/Rutinas.*do \/ does.*El pasado.*did, was y were.*Comparar.*Mezcla/);
     expect(screen.getByRole('radiogroup', { name: 'Viento' })).toBeTruthy();
@@ -150,6 +150,22 @@ describe('El avión de las frases', () => {
     expect(screen.getByRole('button', { name: 'Jugar otra vez' })).toBeTruthy();
     // Al acabar, una sola barra (la del final)
     expect(document.querySelectorAll('.cu-barra')).toHaveLength(1);
+  });
+
+  it('ESO: sus focos, sin colores de función y con el cielo de noche', { timeout: LARGA }, () => {
+    montar({ clase: { name: '3.º ESO A', etapa: 'eso', curso: 3 } });
+    pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
+    pulsar(screen.getByRole('button', { name: '¡Listos!' }));
+    expect(screen.getByRole('radio', { name: /3\.º y 4\.º de ESO/ }).getAttribute('aria-checked')).toBe('true');
+    const focos = within(screen.getByRole('radiogroup', { name: 'Qué se trabaja' })).getAllByRole('radio').map(r => r.textContent);
+    expect(focos.join('|')).toMatch(/Presente perfecto.*La pasiva.*Condicionales.*Relativos.*Estilo indirecto.*Phrasal verbs.*used to y be used to.*Mezcla/);
+    expect(within(screen.getByRole('radiogroup', { name: 'Colores de función' })).getByRole('radio', { name: 'No' }).getAttribute('aria-checked')).toBe('true');
+    cleanup();
+    hastaLaPartida('1.º y 2.º de ESO');
+    expect(document.querySelector('.cuerda.avion.jg-eso')).toBeTruthy();
+    expect(document.querySelector('.av-panel.eso')).toBeTruthy();
+    expect(document.querySelector('.av-panel.con-colores')).toBeNull();
+    expect(FRASES_AVION.find(f => f.id === panelDe(0).dataset.frase)!.tramos).toEqual(['e12']);
   });
 
   it('«Toda la clase»: un solo cielo grande, sin viento y contra el reloj', { timeout: LARGA }, () => {

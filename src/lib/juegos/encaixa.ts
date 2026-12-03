@@ -8,6 +8,7 @@
  *   por el **suministro**: la pieza buena de cada encargo abierto de los dos equipos pasa al menos una vez por vuelta,
  *   y las demás son, casi siempre, piezas buenas de otro encargo o sus trampas (todo lo que pasa sirve a alguien).
  *   Acelera un 10 % cada minuto, hasta 1,4 veces. Con «cinta parada», las bandejas no se mueven y se rellenan.
+ *   Con los pronombres, una bandeja vacía de la primera mitad se rellena si hay pocas piezas libres (`recarregaPronoms`).
  * - **Cualquiera coge cualquier pieza** (`coger`; si dos dedos la tocan a la vez, se la queda el primero: eso lo hace
  *   `useArrastre`, y aquí una pieza cogida no se puede volver a coger). Soltarla fuera de un hueco la devuelve
  *   (`soltar`); en un hueco (`colocar`), encaja o rebota; en el cajón (`guardar`), se la guarda el equipo 20 s.
@@ -20,6 +21,8 @@
  *   mala que un dedo del otro lado suelta en un encargo no le cuenta como fallo a ese equipo: rebota y el encargo
  *   enseña el porqué, sin bloqueo, sin error y sin repaso. Una buena encaja igual (no frena a nadie). Al cajón de un
  *   equipo solo van piezas cogidas desde su lado.
+ * - **La mitad buena** de un encargo de dos pronombres («Sí, ho he dit» por «li ho he dit») tampoco es un fallo: la
+ *   frase es correcta, aunque no diga todo. Vuelve con «Bé, però incomplet» y sin bloqueo (`incompleta`).
  * - **Pieza dorada** (desde 3.º, cada 40 s): un encargo dorado a la vez en los dos talleres, con la misma pieza buena
  *   y frases distintas; por la cinta pasa una sola pieza dorada (dos veces como mucho) y la caja vale 2.
  * - **Encàrrec exprés**: el equipo que va 3 cajas por detrás recibe un encargo que vale 2, con su pieza en los 4 s
@@ -29,7 +32,7 @@
  */
 import { azarConSemilla, barajar } from './azar';
 import { nuevoReparto, siguienteItem, type Reparto } from './bancos';
-import { explica, pesFirma, type EncarrecEncaixa } from './bancos/valenciano';
+import { explica, incompleta, pesFirma, type EncarrecEncaixa } from './bancos/valenciano';
 import type { IndiceEquipo } from './equipos';
 import type { Tramo } from './tramos';
 
@@ -38,7 +41,9 @@ export type { IndiceEquipo } from './equipos';
 /* ── Los tiempos ── */
 
 /** Una vuelta de la cinta en cada tramo (lo que tarda una pieza en cruzarla), con la velocidad normal. */
-export const VUELTA: Record<Tramo, number> = { p12: 14000, p34: 12000, p56: 10000, e12: 9000, e34: 9000 };
+/** En 5.º, 6.º y ESO (los pronombres, tanda 3), un segundo más que en la especificación (10 y 9 s): cada encargo tiene
+ * dos frases que leer (la de partida y la respuesta). */
+export const VUELTA: Record<Tramo, number> = { p12: 14000, p34: 12000, p56: 11000, e12: 10000, e34: 10000 };
 export type VelocitatCinta = 'lenta' | 'normal' | 'rapida' | 'parada';
 /** Lo que se multiplica la vuelta con cada velocidad. */
 export const VELOCITATS: Record<VelocitatCinta, number> = { lenta: 1.4, normal: 1, rapida: 0.8, parada: 1 };
@@ -47,6 +52,8 @@ export const ACCEL_MAX = 1.4;
 /** Lo que el encargo enseña el porqué tras un fallo (en 1.º y 2.º, un poco más): el taller queda bloqueado lo mismo. */
 export const MOTIU = 2000;
 export const MOTIU_P12 = 2600;
+/** Con los pronombres (5.º, 6.º y ESO) el porqué es más largo (el verbo, la forma y el ejemplo): se ve 2,8 s. */
+export const MOTIU_PRONOMS = 2800;
 /** El bloqueo tras un fallo, sin fallos seguidos (el del porqué de 3.º y 4.º). */
 export const BLOQUEIG = MOTIU;
 /** Lo que se alarga el bloqueo con cada fallo más del mismo equipo en los últimos 20 s, y lo más que se alarga. */
@@ -111,13 +118,14 @@ export interface Encarrec {
   desde: number;
   /** Cerrado: cuándo y con qué pieza. */
   fet?: { en: number; forma: string };
-  /** El último porqué de un fallo, hasta `fins`; `info`: no es un fallo, solo que ahí va la pieza dorada. */
-  motiu?: { text: string; forma: string; fins: number; n: number; info?: 'daurada' };
+  /** El último porqué de un fallo, hasta `fins`; `info`: no es un fallo, solo que ahí va la pieza dorada o que la pieza
+   * era buena pero falta el otro pronombre (`incompleta`). */
+  motiu?: { text: string; forma: string; fins: number; n: number; info?: 'daurada' | 'incompleta' };
   /** El dorado que se ha llevado el otro equipo (o se ha acabado). */
   perdut?: number;
 }
 
-export type TipusEvento = 'acierto' | 'fallo' | 'rebot' | 'bloqueado' | 'noDaurada' | 'perdida' | 'guardar' | 'expres' | 'daurada';
+export type TipusEvento = 'acierto' | 'fallo' | 'rebot' | 'incompleta' | 'bloqueado' | 'noDaurada' | 'perdida' | 'guardar' | 'expres' | 'daurada';
 
 export interface EventoEncaixa {
   n: number;
@@ -256,7 +264,7 @@ export function restante(p: PartidaEncaixa): number | null {
 }
 
 /** El porqué de un fallo en cada tramo. */
-export const motiuDe = (tramo: Tramo): number => (tramo === 'p12' ? MOTIU_P12 : MOTIU);
+export const motiuDe = (tramo: Tramo): number => (tramo === 'p12' ? MOTIU_P12 : tramo === 'p34' ? MOTIU : MOTIU_PRONOMS);
 /** El bloqueo tras un fallo, si es el n.º `seguits` de los últimos 20 s (1, el único): el porqué y, con cada fallo
  * más, un poco más. Quien piensa casi nunca pasa del primero; quien suelta piezas al azar, sí. */
 export const bloqueigDe = (tramo: Tramo, seguits: number): number => motiuDe(tramo) + Math.min(BLOQUEIG_MAX_EXTRA, BLOQUEIG_PAS * Math.max(0, seguits - 1));
@@ -384,6 +392,13 @@ function colocar(p: PartidaEncaixa, uid: number, i: IndiceEquipo, encUid: number
 
   const q = deixar(p, uid);
   const text = explica(enc.item, x.forma);
+  // La mitad buena de un encargo de dos pronombres («Sí, ho he dit»): la frase es correcta, aunque incompleta; vuelve
+  // con su porqué, sin fallo ni bloqueo (revisión del 3-12-2026: en la «Mescla» de 3.º y 4.º de ESO pasan piezas
+  // de un pronombre que son buenas en el otro taller o en otro encargo)
+  if (incompleta(enc.item, x.forma)) {
+    const motiu = { text, forma: x.forma, fins: p.ahora + motiuDe(p.tramo), n: p.n, info: 'incompleta' as const };
+    return conEvento(q, i, { tipo: 'incompleta', encarrec: enc.uid, forma: x.forma, texto: text }, ambMotiu(q, motiu, false));
+  }
   // Del otro lado: rebota con su porqué, sin fallo, sin bloqueo y sin repaso (nadie frena al otro)
   if (alie) {
     const motiu = { text, forma: x.forma, fins: p.ahora + motiuDe(p.tramo), n: p.n };
@@ -483,6 +498,7 @@ function tick(p0: PartidaEncaixa, ahora: number): PartidaEncaixa {
   // Bandejas nuevas
   if (!parada) {
     while (p.ultimaSafata < Math.floor(p.avance)) p = entraSafata(p);
+    if (PRONOMS.has(p.tramo) && ahora - p.ultimaRecarrega >= RECARREGA_PARADA) p = recarregaPronoms(p);
   } else if (ahora - p.ultimaRecarrega >= RECARREGA_PARADA) {
     p = recarregaParada(p);
   }
@@ -683,6 +699,34 @@ function entraSafata(p0: PartidaEncaixa): PartidaEncaixa {
     ...p, ultimaSafata: safata,
     peces: [...p.peces, { uid, forma, lloc: { tipo: 'cinta', safata }, cogida: null, passades: 0 }],
     darrera: { ...p.darrera, [forma]: safata }, ultimes: [...p.ultimes, forma].slice(-3),
+  };
+}
+
+/** Los tramos de los pronombres (5.º, 6.º y ESO), con las piezas más largas y menos bandejas. */
+const PRONOMS: ReadonlySet<Tramo> = new Set(['p56', 'e12', 'e34']);
+
+/**
+ * Con los pronombres, la cinta no se queda medio vacía (revisión del 3-12-2026: en ESO, con 4 o 5 bandejas, un
+ * equipo esperaba la pieza que necesitaba): si en la cinta hay menos piezas libres que encargos abiertos más dos, una
+ * bandeja vacía de la primera mitad (la que acaba de entrar) recibe la siguiente pieza del suministro.
+ */
+function recarregaPronoms(p0: PartidaEncaixa): PartidaEncaixa {
+  const p = { ...p0, ultimaRecarrega: p0.ahora };
+  const lliures = p.peces.filter(x => x.lloc.tipo === 'cinta' && x.cogida === null && !x.daurada && safataVisible(p, x.lloc.safata)).length;
+  const oberts = p.equips.reduce((s, e, i) => s + (p.solo && i === 1 ? 0 : e.encarrecs.filter(c => !c.fet).length), 0);
+  if (lliures >= oberts + 2) return p;
+  const ocupades = new Set(p.peces.filter(x => x.lloc.tipo === 'cinta').map(x => (x.lloc as { safata: number }).safata));
+  let buida: number | undefined;
+  for (let s = Math.floor(p.avance); s >= 0 && p.avance - s < p.safates / 2; s--) if (!ocupades.has(s)) { buida = s; break; }
+  if (buida === undefined) return p;
+  const cua = p.peces.filter(x => x.lloc.tipo === 'cua' && x.cogida === null);
+  const torna = cua.find(x => x.daurada) ?? cua[0];
+  if (torna) return { ...p, peces: p.peces.map(x => (x.uid === torna.uid ? { ...x, lloc: { tipo: 'cinta' as const, safata: buida! } } : x)) };
+  const { forma, semilla } = triarForma(p);
+  const [uid, q] = nouUid({ ...p, semilla });
+  return {
+    ...q, peces: [...q.peces, { uid, forma, lloc: { tipo: 'cinta', safata: buida }, cogida: null, passades: 0 }],
+    darrera: { ...q.darrera, [forma]: buida }, ultimes: [...q.ultimes, forma].slice(-3),
   };
 }
 

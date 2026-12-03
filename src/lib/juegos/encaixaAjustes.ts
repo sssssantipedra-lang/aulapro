@@ -1,8 +1,10 @@
 /**
  * Los ajustes de «Encaixa!» (1-12-2026, docs/JUEGOS_DISENO.md, apartado 6, «Pantallas propias»), con el esqueleto
- * común de `ajustes.ts` (`aulapro_encaixa`): tramo (1.º a 4.º de Primaria; 5.º, 6.º y ESO, los pronombres, «Próximamente
- * en este tramo»), qué se trabaja (1.º y 2.º: «Article» o «Dígrafs», sin mezcla; 3.º y 4.º: «Mescla», «Articles» o
- * «Contraccions»), la meta (6, 8 o 10 cajas, o 3, 4 o 5 minutos), la velocidad de la cinta (lenta, normal, rápida o
+ * común de `ajustes.ts` (`aulapro_encaixa`): tramo (los cinco; los pronombres de 5.º, 6.º y ESO, desde la tanda 3),
+ * qué se trabaja (1.º y 2.º: «Article» o «Dígrafs», sin mezcla; 3.º y 4.º: «Mescla», «Articles» o «Contraccions»;
+ * 5.º y 6.º: «Mescla», «Contraccions» o «Pronoms»; 1.º y 2.º de ESO: «Mescla», «Pronoms» o «En, hi, ho»; 3.º y 4.º de
+ * ESO: «Mescla», «Combinacions» o «Li, ho, en, hi»: el datiu, el atributo y el régimen; hasta el 3-12-2026 se llamaba «Datiu i
+ * atribut», pero también lleva «hi he pensat», «n'he parlat» y «fes-ho»), la meta (6, 8 o 10 cajas, o 3, 4 o 5 minutos), la velocidad de la cinta (lenta, normal, rápida o
  * parada), el cajón (desde 3.º), la letra en 1.º y 2.º (MAYÚSCULAS o minúsculas) y quién juega. Los nombres de lo que
  * se trabaja son contenido en valenciano (`langFocos`). Y el récord de «Toda la clase», en el dispositivo.
  */
@@ -11,8 +13,8 @@ import type { Tramo } from './tramos';
 
 export const ID_ENCAIXA = 'encaixa';
 
-/** Los tramos con banco (los pronombres de 5.º, 6.º y ESO, en la tanda 3). */
-export const TRAMOS_ENCAIXA: readonly Tramo[] = ['p12', 'p34'];
+/** Los tramos con banco: los cinco desde la tanda 3 (2-12-2026), con los pronombres de 5.º, 6.º y ESO. */
+export const TRAMOS_ENCAIXA: readonly Tramo[] = ['p12', 'p34', 'p56', 'e12', 'e34'];
 
 /** La duración: positiva, cajas; negativa, minutos. */
 export const metaDe = (d: number): { tipo: 'caixes'; n: number } | { tipo: 'temps'; ms: number } =>
@@ -30,8 +32,21 @@ export const DEF_ENCAIXA: DefinicionAjustes = {
       { id: 'articles', nombre: 'Articles', ejemplo: 'la història' },
       { id: 'contraccions', nombre: 'Contraccions', ejemplo: 'al cinema' },
     ],
+    // Los pronombres débiles (tanda 3): la forma y el sitio, en, hi, ho, las combinaciones y el datiu
+    p56: [
+      { id: 'contraccions', nombre: 'Contraccions', ejemplo: 'al cinema' },
+      { id: 'pronoms', nombre: 'Pronoms', ejemplo: 'agafa-la' },
+    ],
+    e12: [
+      { id: 'pronoms', nombre: 'Pronoms', ejemplo: "menja'l" },
+      { id: 'enhiho', nombre: 'En, hi, ho', ejemplo: 'hi vaig' },
+    ],
+    e34: [
+      { id: 'combinacions', nombre: 'Combinacions', ejemplo: "porta-me'l" },
+      { id: 'datiu', nombre: 'Li, ho, en, hi', ejemplo: 'li he escrit' },
+    ],
   },
-  mezclaEn: ['p34'],
+  mezclaEn: ['p34', 'p56', 'e12', 'e34'],
   langFocos: 'ca-ES-valencia',
   duracion: {
     titulo: 'Meta',

@@ -24,14 +24,12 @@ import { posicioCinta, safataVisible, type IndiceEquipo, type PartidaEncaixa, ty
 import { FORMA_EQUIPO } from '../../lib/juegos/equipos';
 import { destiEn, equipDelDit, type Desti } from '../../lib/juegos/encaixaPantalla';
 
-/** El texto de una pieza: el apóstrofo, naranja y grande («muerde» la vocal). */
+/** El texto de una pieza: el apóstrofo, naranja y grande («muerde» la vocal), y el guion de los pronombres, morado. */
 export function TextPeca({ forma }: { forma: string }) {
-  const parts = forma.split("'");
+  const parts = forma.split(/(['-])/);
   return (
     <span className="en-peca-t" lang="ca-ES-valencia">
-      {parts.map((x, k) => (
-        <span key={k}>{x}{k < parts.length - 1 && <span className="en-apos">&rsquo;</span>}</span>
-      ))}
+      {parts.map((x, k) => (x === "'" ? <span key={k} className="en-apos">&rsquo;</span> : x === '-' ? <span key={k} className="en-guio">-</span> : x ? <span key={k}>{x}</span> : null))}
     </span>
   );
 }
@@ -49,8 +47,10 @@ export function PecaQuieta({ forma, daurada, className }: { forma: string; daura
 interface Rect { x: number; y: number; w: number; h: number }
 
 /** Una pieza de la capa: en la cinta, en un dedo o en un cajón. */
-const PecaMobil = memo(function PecaMobil({ peca, x, y, doble, enMa, tornant, marques, seleccio, entrada, asas, etiqueta }: {
+const PecaMobil = memo(function PecaMobil({ peca, x, y, doble, enMa, tornant, marques, seleccio, entrada, asas, etiqueta, llarga }: {
   peca: Peca; x: number; y: number; doble: boolean; enMa: boolean; tornant: boolean;
+  /** Los pronombres (5.º, 6.º y ESO): las piezas largas (-nos-les) encogen la letra para caber en su bandeja. */
+  llarga?: boolean;
   /** Los equipos que la necesitan tras dos fallos (la marca de ayuda). */
   marques: readonly IndiceEquipo[];
   /** Los equipos que la tienen elegida con el teclado. */
@@ -65,7 +65,7 @@ const PecaMobil = memo(function PecaMobil({ peca, x, y, doble, enMa, tornant, ma
       {...asas}
       role="button" aria-label={etiqueta} tabIndex={-1}
       className={`en-peca${peca.daurada ? ' daurada' : ''}${enMa ? ' en-ma' : ''}${tornant ? ' tornant' : ''}${marques.length ? ' marcada' : ''}${seleccio.length ? ' triada' : ''}`}
-      style={{ '--x': `${x}px`, '--y': `${y}px`, opacity: entrada, pointerEvents: entrada < 0.5 ? 'none' : undefined } as CSSProperties}
+      style={{ '--x': `${x}px`, '--y': `${y}px`, opacity: entrada, pointerEvents: entrada < 0.5 ? 'none' : undefined, ...(llarga ? { '--ll': peca.forma.length } : {}) } as CSSProperties}
       data-peca={peca.uid}
     >
       {peca.daurada && <span className="en-estrella" aria-hidden="true">★</span>}
@@ -223,6 +223,7 @@ export function CapaPeces(p: PropsCapaPeces) {
         key={x.uid} peca={x} x={pos.x} y={pos.y} doble={p.doble} enMa={!!ma} tornant={tornant.has(x.uid)} entrada={entrada}
         marques={marques} seleccio={seleccio} asas={asas({ uid: x.uid, solta: x.solta ?? 0 }, `${x.uid}.${x.solta ?? 0}`)}
         etiqueta={x.daurada ? t('Pieza dorada: {forma}', { forma: x.forma }) : t('Pieza: {forma}', { forma: x.forma })}
+        llarga={p.partida.tramo !== 'p12' && p.partida.tramo !== 'p34'}
       />,
     );
   }

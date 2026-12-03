@@ -18,10 +18,13 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
 import { Feather, SkipForward, Volume2, Zap } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import {
-  HUECO_SALTA, MAX_PIEDRAS, PIENSA_TILDE, POR_SILABA, figuraDe, previaDe, fijada, sanearPalabra, silabasSinTilde, vocalesSinTilde,
+  HUECO_SALTA, MAX_PIEDRAS, PIENSA_TILDE, POR_SILABA, analisisDe, erroresOrdenados, figuraDe, previaDe, fijada, reglaDeItem, reglaFrase,
+  sanearPalabra, silabasSinTilde, vocalesSinTilde,
   type AccionSalta, type Figura, type IndiceEquipo, type ItemSalta, type PartidaSalta,
 } from '../../lib/juegos/saltasilabas';
-import { CARTEL_TIPO, analizar, reglaDe } from '../../lib/juegos/silabas';
+import { CARTEL_TIPO } from '../../lib/juegos/silabas';
+import { esEso } from '../../lib/juegos/tramos';
+import { EscenaFrase, FraseOro } from './SaltasilabasFrase';
 import { rutaDibujo } from '../../lib/juegos/dibujos';
 import type { Efecto } from '../../lib/juegos/efectos';
 import { Boton } from './Boton';
@@ -48,6 +51,7 @@ function xPersonaje(x: number, n: number, llegada: number): number {
 
 /** La palabra con la sílaba fuerte en negrita, más grande y subrayada: «ca-MIÓN». */
 export function PalabraTonica({ item, conGuiones = true, mayus }: { item: ItemSalta; conGuiones?: boolean; mayus?: boolean }) {
+  if (item.frase) return <FraseOro item={item} />;
   return (
     <span className="ss-tonica-palabra jg-contenido" lang="es">
       {item.silabas.map((s, k) => (
@@ -56,6 +60,8 @@ export function PalabraTonica({ item, conGuiones = true, mayus }: { item: ItemSa
           {k === item.tonica ? <b className="ss-fuerte">{s.toLocaleUpperCase('es')}</b> : <span>{mayus ? s.toLocaleUpperCase('es') : s}</span>}
         </span>
       ))}
+      {/* Un adverbio en -mente: el adjetivo y su cola */}
+      {item.base && <span className="ss-mente">{conGuiones && <span className="ss-guion" aria-hidden="true">-</span>}mente</span>}
     </span>
   );
 }
@@ -104,6 +110,8 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
   const e = p.equipos[i];
   const item = e.item;
   const contar = p.modo === 'contar';
+  const frase = !!item?.frase;
+  const eso = esEso(p.tramo);
   const n = item?.silabas.length ?? 1;
   const tiempoFase = p.ahora - e.desde;
 
@@ -130,13 +138,16 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
         case 'cae':
           window.clearTimeout(salpicadura.current);
           salpicadura.current = window.setTimeout(() => efecto('salpicadura'), e.motivo === 'muchas' ? 0 : 420);
-          tiembla = ev.n; salpica = { n: ev.n, x: (e.dondeCae ?? -1) + (e.motivo === 'piedra' ? 0.75 : e.motivo === 'muchas' ? 0 : 0.5) }; break;
+          tiembla = ev.n; salpica = e.item?.frase ? null : { n: ev.n, x: (e.dondeCae ?? -1) + (e.motivo === 'piedra' ? 0.75 : e.motivo === 'muchas' ? 0 : 0.5) }; break;
         case 'fallo': if (!nuevos.some(x => x.tipo === 'cae')) { efecto('fallo'); tiembla = ev.n; } break;
         case 'bien': efecto('acierto'); chispas = ev.n; break;
         case 'turbo': efecto('turbo'); break;
         case 'marca': efecto('fijar'); break;
         case 'gigante': efecto('campana'); break;
         case 'pasa': efecto('pop'); break;
+        case 'pluma': efecto('fijar'); break;
+        case 'oro': efecto('arpegio'); break;
+        case 'resbala': case 'tropieza': efecto('caer'); tiembla = ev.n; break;
         default: break;
       }
     }
@@ -185,10 +196,24 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
   const hundida = contar && e.motivo === 'muchas' && (e.fase === 'cae' || e.fase === 'explica') ? e.pisadas - 1 : -1;
   const jugando = !quieta && !oculta;
 
+  const errores = frase && item ? erroresOrdenados(item, e.plumas) : [];
   const pista = (() => {
     if (!item || oculta) return '';
+    if (frase) {
+      const w = errores.length ? item.frase!.palabras[errores[0]] : null;
+      switch (e.fase) {
+        case 'previa': return t('Leed la frase: ¿qué palabras llevan tilde?');
+        case 'carrera': return t('¡Poned la plumita en las que llevan tilde!');
+        case 'bien': return e.turbo ? t('¡Frase perfecta! +2 orillas con el Turbo') : t('¡Frase perfecta! +1 orilla');
+        case 'cae': case 'explica':
+          if (e.motivo !== 'frase' || !w) return '';
+          return w.tilde ? t('A «{p}» le faltaba la tilde', { p: w.limpia }) : t('«{p}» no lleva tilde', { p: w.sinTilde.replace(/[¿?¡!,.;:]/g, '') });
+        case 'espera': return p.fase === 'desempate' ? t('Esperad al otro equipo') : '';
+        default: return '';
+      }
+    }
     switch (e.fase) {
-      case 'previa': return t('¿Qué sílaba suena fuerte?');
+      case 'previa': return item.base ? t('En -mente manda el adjetivo: ¿qué sílaba suena fuerte?') : t('¿Qué sílaba suena fuerte?');
       case 'carrera': return t('¡Toca la piedra del salto grande!');
       case 'tilde': return t('¿Lleva tilde?');
       case 'vocal': return t('¿En qué vocal va la tilde?');
@@ -227,7 +252,7 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
         </span>,
       );
     }
-  } else if (item) {
+  } else if (item && !frase) {
     for (let j = 0; j < n; j++) {
       const marcada = e.marca === j;
       const tonica = mostrarTonica && j === item.tonica;
@@ -256,8 +281,9 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
     }
   }
 
-  const regla = item && (e.fase === 'explica' || e.fase === 'bien') ? reglaDe(analizar(item.palabra), item.singular) : null;
-  const cartel = item && !contar && ['tilde', 'vocal', 'bien'].includes(e.fase) ? CARTEL_TIPO[item.tipo] : null;
+  const regla = item && (e.fase === 'explica' || e.fase === 'bien')
+    ? (frase ? reglaFrase(item, e.fase === 'explica' && errores.length ? errores[0] : undefined) : reglaDeItem(item)) : null;
+  const cartel = item && !contar && !frase && ['tilde', 'vocal', 'bien'].includes(e.fase) ? CARTEL_TIPO[item.tipo] : null;
   const restaTilde = e.fase === 'tilde' || e.fase === 'vocal' ? Math.max(0, e.hasta - p.ahora) : 0;
   const totalTilde = e.fase === 'vocal' ? Math.max(1, e.hasta - e.desde) : PIENSA_TILDE;
 
@@ -291,13 +317,25 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
         )}
       </div>
 
-      <div className={`ss-escena${contar ? ' contar' : ''}`}>
-        <Fondo tramo={p.tramo} forma={forma} />
-        <span className="ss-orilla salida" aria-hidden="true" />
-        <span className="ss-orilla llegada" aria-hidden="true" style={{ '--x': `${llegadaX}%` } as CSSProperties} />
-        <span className="ss-rio" aria-hidden="true"><span className="ss-olas" /></span>
+      <div className={`ss-escena${contar ? ' contar' : ''}${frase ? ' frase' : ''}`}>
+        {!eso && <Fondo tramo={p.tramo} forma={forma} />}
+        {!frase && (
+          <>
+            <span className="ss-orilla salida" aria-hidden="true" />
+            <span className="ss-orilla llegada" aria-hidden="true" style={{ '--x': `${llegadaX}%` } as CSSProperties} />
+            <span className="ss-rio" aria-hidden="true"><span className="ss-olas" /></span>
+          </>
+        )}
+        {/* Un adverbio en -mente: «-mente» espera en la orilla de llegada */}
+        {item?.base && !oculta && <span className="ss-cola-mente jg-contenido" lang="es" aria-hidden="true">-mente</span>}
 
-        {e.gigante && !oculta && e.fase !== 'espera' && <span className="ss-gigante">{t('¡Palabra gigante!')}</span>}
+        {e.gigante && !oculta && e.fase !== 'espera' && <span className="ss-gigante">{frase ? t('¡Frase gigante!') : t('¡Palabra gigante!')}</span>}
+        {frase && item && (
+          <EscenaFrase
+            equipo={i} e={e} item={item} figura={fig} personaje={personaje} reducirMov={reducirMov} jugando={jugando}
+            oculta={oculta} cursor={cursor} on={on}
+          />
+        )}
 
         {/* «Contar sílabas»: el dibujo con su palabra */}
         {contar && item?.dibujo && !oculta && (
@@ -320,16 +358,16 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
 
         {/* «Palabras»: la vista previa, con su barra */}
         {!contar && e.fase === 'previa' && !oculta && (
-          <span className="ss-barra-previa" aria-hidden="true" style={{ '--f': `${Math.min(1, tiempoFase / previaDe(p))}` } as CSSProperties} />
+          <span className="ss-barra-previa" aria-hidden="true" style={{ '--f': `${Math.min(1, tiempoFase / previaDe(p, item))}` } as CSSProperties} />
         )}
 
         {piedras}
 
-        {/* El personaje, con su estela en el salto grande */}
-        {estela.map((f, k) => (
+        {/* El personaje, con su estela en el salto grande (en una frase lo pone la escena de la frase) */}
+        {!frase && estela.map((f, k) => (
           <span key={k} className="ss-estela" aria-hidden="true" style={{ left: `${xFigura(f.x)}%`, bottom: `calc(var(--ss-suelo) + var(--ss-salto) * ${f.alto})`, opacity: 0.5 - k * 0.1 } as CSSProperties} />
         ))}
-        <span
+        {!frase && <span
           className={`ss-pj${fig.agua ? ' agua' : ''}`}
           style={{
             left: `${xFigura(fig.x)}%`, bottom: `calc(var(--ss-suelo) + var(--ss-salto) * ${fig.alto})`, '--giro': `${fig.giro}deg`,
@@ -341,9 +379,9 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
           <span className="ss-pj-giro">
             <Personaje id={personaje} pose={fig.pose} alto="var(--ss-pj)" reducir={reducirMov} />
           </span>
-        </span>
-        <span className="ss-agua-frente" aria-hidden="true" />
-        <span className="ss-nenufar n1" aria-hidden="true" /><span className="ss-nenufar n2" aria-hidden="true" />
+        </span>}
+        {!frase && <span className="ss-agua-frente" aria-hidden="true" />}
+        {!frase && !eso && <><span className="ss-nenufar n1" aria-hidden="true" /><span className="ss-nenufar n2" aria-hidden="true" /></>}
         {fx.salpica && e.fase === 'cae' && fig.agua && !reducirMov && (
           <span key={fx.salpica.n} className="ss-salpica" aria-hidden="true" style={{ left: `${xFigura(fx.salpica.x)}%` } as CSSProperties}>
             <i className="ss-onda" />
@@ -355,7 +393,7 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
         {cartel && (
           <span className="ss-cartel" key={`${item!.id}-cartel`}>
             <Sello color="#15803d">{cartel.titulo}</Sello>
-            <small className="jg-contenido" lang="es">{cartel.sub}</small>
+            <small className="jg-contenido" lang="es">{item?.base ? `${cartel.sub} de «${item.base}»` : cartel.sub}</small>
           </span>
         )}
         {e.fase === 'bien' && fx.chispas > 0 && !reducirMov && (
@@ -364,9 +402,12 @@ export const PanelSalta = memo(function PanelSalta(props: PropsPanelSalta) {
 
         {/* Bien escrita, en dorado: tras acertar y tras fallar, con la regla */}
         {item && !contar && (e.fase === 'bien' || e.fase === 'explica') && (
-          <span className={`ss-explica${e.fase === 'bien' ? ' bien' : ''}`}>
-            <span className="ss-oro"><PalabraTonica item={item} /></span>
+          <span className={`ss-explica${e.fase === 'bien' ? ' bien' : ''}${frase ? ' de-frase' : ''}`}>
+            <span className="ss-oro">{frase ? <FraseOro item={item} mal={e.fase === 'explica' ? errores : []} /> : <PalabraTonica item={item} />}</span>
             {e.fase === 'explica' && regla && <span className="ss-regla jg-contenido" lang="es">{regla.texto}</span>}
+            {e.fase === 'explica' && frase && errores.length > 1 && (
+              <span className="ss-regla mas">{errores.length === 2 ? t('Y una palabra más') : t('Y {n} palabras más', { n: errores.length - 1 })}</span>
+            )}
             {e.fase === 'bien' && item.trampa && regla && <span className="ss-regla trampa jg-contenido" lang="es">{t('¡Bien!')} {regla.texto}</span>}
           </span>
         )}
@@ -419,7 +460,7 @@ function ElegirVocal({ item, equipo, cursor, activo, on }: {
   item: ItemSalta; equipo: IndiceEquipo; cursor: number | null; activo: boolean; on: (a: AccionSalta) => void;
 }) {
   const { t } = useI18n();
-  const a = analizar(item.palabra);
+  const a = analisisDe(item);
   const sil = silabasSinTilde(item)[a.tonica];
   const vocales = new Set(vocalesSinTilde(sil));
   let k = -1;
