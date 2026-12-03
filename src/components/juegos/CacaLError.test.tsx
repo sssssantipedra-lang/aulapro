@@ -131,7 +131,8 @@ describe('Caça l’error', () => {
     expect(p.getByText('Llest!')).toBeTruthy();
   });
 
-  it('una partida entera hasta el final, con el «Repàs» de lo fallado', () => {
+  // Una partida entera: en la máquina de GitHub pasa de los 5 s de partida (3-12-2026), como las de los otros juegos
+  it('una partida entera hasta el final, con el «Repàs» de lo fallado', { timeout: 30_000 }, () => {
     hastaLaPartida('5.º y 6.º de Primaria');
     for (let k = 0; k < 7 + 3; k++) {
       if (document.querySelector('.fp')) break;
