@@ -120,11 +120,10 @@ describe('Saltasílabas', () => {
     expect(screen.queryByRole('region', { name: 'Equipo azul' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Toda la clase' })).toBeNull();
     expect(document.querySelectorAll('.ss-panel')).toHaveLength(1);
-    // Un solo nombre, el del personaje (no «Toda la clase»), en el panel y para el lector de pantalla
+    // Sin nombre (decisión del dueño, 3-12-2026): el panel no lleva ninguno y el lector de pantalla oye «Individual»
     const region = document.querySelector('.ss-solo .de-equipo')!;
-    expect(region.getAttribute('aria-label')).toBeTruthy();
-    expect(region.getAttribute('aria-label')).not.toBe('Toda la clase');
-    expect(region.textContent!.toLocaleLowerCase('es')).toContain(region.getAttribute('aria-label')!.toLocaleLowerCase('es'));
+    expect(region.getAttribute('aria-label')).toBe('Individual');
+    expect(region.querySelector('.ss-equipo')!.textContent).toBe('');
     const guardado = JSON.parse(localStorage.getItem('aulapro_saltasilabas')!);
     expect(guardado.propias).toMatchObject({ modo: 'clase', piensa: 0, lectura: 'normal', ritmo: 'muylenta' });
   });

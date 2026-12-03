@@ -99,8 +99,8 @@ function Carrera({ partida, personajes, solo, reducirMov }: { partida: PartidaSa
 }
 
 /* ── El final de «Individual»: la racha de orillas seguidas contra el récord ── */
-function FinSolo({ partida, personaje, nombre, record, barra, reducir, repaso, onOtraVez, onCambiarNivel }: {
-  partida: PartidaSalta; personaje: string; nombre: string; record: { antes: number; ahora: number } | null; barra: ReactNode; reducir: boolean;
+function FinSolo({ partida, personaje, record, barra, reducir, repaso, onOtraVez, onCambiarNivel }: {
+  partida: PartidaSalta; personaje: string; record: { antes: number; ahora: number } | null; barra: ReactNode; reducir: boolean;
   repaso: readonly ItemRepaso[]; onOtraVez: () => void; onCambiarNivel: () => void;
 }) {
   const { t } = useI18n();
@@ -123,7 +123,7 @@ function FinSolo({ partida, personaje, nombre, record, barra, reducir, repaso, o
           <Boton alSoltar disabled={!listo} className="cu-jugar" onPulsar={onOtraVez}><RotateCcw size={22} aria-hidden="true" />{t('Jugar otra vez')}</Boton>
           <Boton alSoltar disabled={!listo} className="cu-secundario" onPulsar={onCambiarNivel}><SlidersHorizontal size={20} aria-hidden="true" />{t('Cambiar el nivel')}</Boton>
         </div>
-        <Repaso items={[repaso, []]} nombres={[nombre, '']} idioma="es" />
+        <Repaso items={[repaso, []]} nombres={['', '']} idioma="es" />
       </div>
     </div>
   );
@@ -154,11 +154,11 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
   const nombreDe = useCallback((i: IndiceEquipo) => nombres[i] ?? t(i === 0 ? 'Equipo rojo' : 'Equipo azul'), [nombres, t]);
   const nombresAmbos: [string, string] = [nombreDe(0), nombreDe(1)];
   /**
-   * En «Individual», un solo nombre en el panel, el repaso, el final y para el lector de pantalla (revisión del
-   * 2-12-2026): el que se le haya puesto o, de partida, el del personaje elegido, que vale igual para un alumno que para
-   * toda la clase («Toda la clase» no encajaba con un alumno solo).
+   * En «Individual» no hay nombre (decisión del dueño, 3-12-2026: «si es individual no hace falta nombre»): ni en la
+   * portada, ni en el panel, ni en el repaso. Para elegir el personaje y para el lector de pantalla se usa el nombre
+   * del personaje elegido.
    */
-  const nombreSolo = nombres[0] ?? t(personajePorId(personajes[0])?.nombre ?? 'Toda la clase');
+  const nombreSolo = t(personajePorId(personajes[0])?.nombre ?? 'Individual@@salta');
   const [editando, setEditando] = useState<IndiceEquipo | null>(null);
 
   const [fase, setFase] = useState<Fase>('inicio');
@@ -413,7 +413,7 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
       )}
       {terminado && partida.ganador && partida.solo && (
         <FinSolo
-          partida={partida} personaje={personajes[0]} nombre={nombreSolo} record={record} barra={barra} reducir={reducirMov} repaso={repaso?.[0] ?? []}
+          partida={partida} personaje={personajes[0]} record={record} barra={barra} reducir={reducirMov} repaso={repaso?.[0] ?? []}
           onOtraVez={() => empezar()} onCambiarNivel={() => { setAviso(null); setFase('ajustes'); }}
         />
       )}
@@ -431,7 +431,7 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
 
   const panel = (i: IndiceEquipo, girado: boolean) => partida && (
     <PanelSalta
-      equipo={i} partida={partida} girada={girado} forma={solo ? 'ancho' : forma} personaje={personajes[i]} nombre={solo ? nombreSolo : nombreDe(i)}
+      equipo={i} partida={partida} girada={girado} forma={solo ? 'ancho' : forma} personaje={personajes[i]} nombre={solo ? '' : nombreDe(i)}
       reducirMov={reducirMov} quieta={quieta} oculta={enCuenta} cursor={cursorDe(i)} letra={letra}
       efecto={efecto} decir={decir} on={on} teclas={TECLAS[i].texto}
     />
@@ -451,20 +451,19 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
       {fase === 'inicio' && (
         <div className="cu-inicio ss-inicio">
           <h1 className="cu-titulo ss-titulo">{t('Saltasílabas')}</h1>
-          <p className="cu-sub">{t('Toca el nombre de un equipo para cambiarlo')}</p>
+          {!solo && <p className="cu-sub">{t('Toca el nombre de un equipo para cambiarlo')}</p>}
           {portada
             ? <img className="ss-portada" src={portada} alt="" draggable={false} />
             : <PortadaCodigo personajes={personajes} reducir={reducirMov} />}
-          <div className="ss-equipos">
-            {(solo ? [0] as const : [0, 1] as const).map(i => {
-              const nombre = solo ? nombreSolo : nombreDe(i);
-              return (
-                <Boton key={i} alSoltar className={`cu-equipo-nombre ss-eq e${i}${solo ? ' solo' : ''}`} aria-label={t('Cambiar el nombre: {nombre}', { nombre })} onPulsar={() => setEditando(i)}>
-                  <span>{nombre}</span><Pencil size={16} aria-hidden="true" />
+          {!solo && (
+            <div className="ss-equipos">
+              {([0, 1] as const).map(i => (
+                <Boton key={i} alSoltar className={`cu-equipo-nombre ss-eq e${i}`} aria-label={t('Cambiar el nombre: {nombre}', { nombre: nombreDe(i) })} onPulsar={() => setEditando(i)}>
+                  <span>{nombreDe(i)}</span><Pencil size={16} aria-hidden="true" />
                 </Boton>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
           <p className="ss-como">{t('Cada piedra es una sílaba. Marcad la que suena fuerte antes de que llegue vuestro personaje: ¡allí da el salto grande!')}</p>
           <Boton alSoltar data-foco className="cu-jugar" onPulsar={() => setFase('personajes')}>{t('¡A jugar!')}</Boton>
           <p className="cu-credito">Santi Pedra - AulaPro</p>
@@ -508,7 +507,7 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
       )}
       {enJuego && solo && (
         <div className={`de ss-juego ss-solo${terminado ? ' terminado' : ''}${pausa ? ' en-pausa' : ''}`} data-vista="columnas" data-disposicion="solo">
-          <section className="de-equipo e0" aria-label={nombreSolo} style={{ '--eq-c': '#7c3aed' } as CSSProperties}>
+          <section className="de-equipo e0" aria-label={t('Individual@@salta')} style={{ '--eq-c': '#7c3aed' } as CSSProperties}>
             {panel(0, false)}
             <span className="sr-only" role="status" aria-live="polite">{avisos[0]}</span>
           </section>
@@ -521,7 +520,7 @@ export function Saltasilabas({ onClose, clase }: { onClose: () => void; clase?: 
         <EditorNombre
           inicial={nombres[editando] ?? ''}
           color={editando === 0 ? '#dc2626' : '#2563eb'}
-          titulo={t(solo ? 'Nombre de quien juega' : editando === 0 ? 'Nombre del equipo rojo' : 'Nombre del equipo azul')}
+          titulo={t(editando === 0 ? 'Nombre del equipo rojo' : 'Nombre del equipo azul')}
           ancho={tam.w}
           onListo={x => {
             const i = editando;

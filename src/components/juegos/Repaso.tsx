@@ -66,7 +66,8 @@ export function Repaso({ items, nombres, idioma = null, idiomaRegla, conVoz = tr
           {/* «Toda la clase» (un solo equipo, sin nombre ni nada en el segundo): una sola columna */}
           {([0, 1] as const).filter(i => i === 0 || nombres[1] !== '' || items[1].length > 0).map(i => (
             <div key={i} className={`rp-equipo e${i}`}>
-              <span className="rp-nombre"><MarcaEquipo equipo={i} />{nombres[i]}</span>
+              {/* Sin nombre («Individual» de «Saltasílabas»), sin cabecera de columna */}
+              {nombres[i] !== '' && <span className="rp-nombre"><MarcaEquipo equipo={i} />{nombres[i]}</span>}
               {items[i].length === 0
                 ? <span className="rp-nada">{t('Sin fallos')}</span>
                 : (
@@ -118,9 +119,9 @@ function Ampliado({ item, equipo, nombre, lang, langRegla, onVoz, onCerrar }: {
   }, []);
   return (
     <div className="rp-fondo" onClick={e => { if (e.target === e.currentTarget) onCerrar(); }}>
-      <div ref={caja} className={`rp-ampliado e${equipo}`} role="dialog" aria-modal="true" aria-label={t('Repaso de {nombre}', { nombre })}>
+      <div ref={caja} className={`rp-ampliado e${equipo}`} role="dialog" aria-modal="true" aria-label={nombre ? t('Repaso de {nombre}', { nombre }) : t('Repaso')}>
         <div className="rp-amp-cab">
-          <span className="rp-nombre"><MarcaEquipo equipo={equipo} />{nombre}</span>
+          {nombre && <span className="rp-nombre"><MarcaEquipo equipo={equipo} />{nombre}</span>}
           {onVoz && (
             <Boton alSoltar className="cu-ico rp-voz" aria-label={t('Leer en voz alta')} title={t('Leer en voz alta')} onPulsar={onVoz}><Volume2 size={24} /></Boton>
           )}
