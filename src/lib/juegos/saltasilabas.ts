@@ -418,7 +418,9 @@ export const DEF_SALTASILABAS: DefinicionAjustes = {
       clave: 'ritmo', titulo: 'Velocidad', grupo: 'tiempos',
       ayuda: t => (t === 'p12'
         ? 'Aquí no hay prisa: solo cambia lo rápido que salta el personaje.'
-        : 'Lo rápido que corre el personaje de piedra en piedra: con más lenta, hay más tiempo para marcar la sílaba fuerte.'),
+        : esEso(t)
+          ? 'Lo rápido que corre el personaje de piedra en piedra: con más lenta, hay más tiempo para marcar la sílaba fuerte o poner la plumita.'
+          : 'Lo rápido que corre el personaje de piedra en piedra: con más lenta, hay más tiempo para marcar la sílaba fuerte.'),
       opciones: [
         { id: 'muylenta', nombre: 'Muy lenta', ejemplo: '🐌' }, { id: 'lenta', nombre: 'Lenta', ejemplo: '🐢' },
         { id: 'normal', nombre: 'Normal@@salta', ejemplo: '🚶' }, { id: 'rapida', nombre: 'Rápida', ejemplo: '🐇' },
@@ -428,9 +430,12 @@ export const DEF_SALTASILABAS: DefinicionAjustes = {
     {
       // Donde hay tilde que decidir (todos menos «Contar sílabas»): no depende del tramo, así que se conserva al cambiarlo
       clave: 'piensa', titulo: 'Tiempo para decidir la tilde', grupo: 'tiempos',
+      // En ESO, solo con palabras sueltas: en una frase la tilde se decide con la plumita, durante la carrera
       ayuda: t => (t === 'p34'
         ? 'Cuánto tiempo hay, ya en la orilla, para decidir si la palabra lleva tilde.'
-        : 'Cuánto tiempo hay, ya en la orilla, para decidir si la palabra lleva tilde y en qué vocal.'),
+        : esEso(t)
+          ? 'Con palabras sueltas, cuánto tiempo hay, ya en la orilla, para decidir si llevan tilde y en qué vocal. En las frases no cuenta: la plumita se pone durante la carrera.'
+          : 'Cuánto tiempo hay, ya en la orilla, para decidir si la palabra lleva tilde y en qué vocal.'),
       opciones: SEGUNDOS_TILDE.map(s => ({ id: s, nombre: s ? `${s} s` : 'Sin prisa' })),
       dePartida: PIENSA_TILDE / 1000,
       soloEn: ['p34', 'p56', 'e12', 'e34'],
