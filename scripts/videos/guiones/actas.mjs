@@ -2,7 +2,7 @@
  * Vídeo: actas de calificaciones.
  * Puesto al día el 23-11-2026: el selector de evaluación común («1.ª · 2.ª · 3.ª · Curso», antes un desplegable),
  * el acta cuenta solo las notas de esas fechas y «Curso» usa la nota final elegida en el cuaderno; la escala de
- * las competencias clave y la segunda página, y la vista previa, el PDF y el CSV en una sola escena.
+ * las competencias clave y la segunda página, y la vista previa, el PDF y el Excel en una sola escena.
  */
 import { menu, mover, clicar, esperar, rapido } from '../lib.mjs';
 import { pestana, por, cerrar } from './_comun.mjs';
@@ -31,12 +31,12 @@ export default {
         await mover(p, sel, rapido); await sel.selectOption('nota'); await esperar(p, 500);
         await mover(p, p.locator('main .acta-comp-title').first(), { pasos: 16, espera: 1500 });
       } },
-    { texto: 'Mira la vista previa tal como saldrá y guárdala en PDF. También puedes sacar los datos en CSV.',
+    { texto: 'Mira la vista previa tal como saldrá y guárdala en PDF. También puedes sacar los datos en Excel.',
       hacer: async p => {
         await p.evaluate(() => scrollTo({ top: 0 }));
         await clicar(p, por(p, 'Vista previa'), rapido); await esperar(p, 2000); await cerrar(p);
         await mover(p, por(p, 'Imprimir o guardar en PDF'), { pasos: 14, espera: 700 });
-        await mover(p, por(p, 'Datos en CSV'), { pasos: 14, espera: 900 });
+        await mover(p, por(p, 'Datos en Excel'), { pasos: 14, espera: 900 });
       } },
   ],
 };

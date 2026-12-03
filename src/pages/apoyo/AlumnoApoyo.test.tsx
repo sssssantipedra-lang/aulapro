@@ -70,7 +70,7 @@ describe('Página de un alumno de apoyo', () => {
     requestAlumno('demo-a1');
     render(<Harness onNav={onNav} />);
     await user.click(screen.getByRole('button', { name: /Ficha adaptada/ }));
-    expect(onNav).toHaveBeenLastCalledWith('resources');
+    expect(onNav).toHaveBeenLastCalledWith('recursos-fichas');
     expect(takeFichaPara()).toBe('demo-a1');
     await user.click(screen.getByRole('button', { name: /Agenda visual/ }));
     expect(onNav).toHaveBeenLastCalledWith('apoyo-agenda-visual');

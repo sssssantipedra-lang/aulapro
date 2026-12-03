@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Printer, FileSpreadsheet, FileDown, ArrowRight, Users, Eye } from 'lucide-react';
 import { AyudaVideo } from '../components/AyudaVideo';
 import type { Class, Student, GradeCategory, GradeItem, GradeMap, Evaluation, ClassMark, MarksBlockConfig } from '../types';
-import { PERIODS, LOMLOE_COMPETENCES, fromIsoDate } from '../lib/utils';
+import { PERIODS, LOMLOE_COMPETENCES, fromIsoDate, isoDate } from '../lib/utils';
 import { CURSO_ENTERO } from '../lib/periodos';
 import { blockActive, blockConfig, blockKey, isMarksCategory, sumaDePesos } from '../services/classMarks';
 import { aUnDecimal, categoriasDe, cuadernoDe, notasDeCurso, porcentajesDeEvaluaciones, reglaFinal } from '../lib/cuadernoEvaluacion';
@@ -11,7 +11,9 @@ import { SelectorEvaluacion } from '../components/SelectorEvaluacion';
 import { useToast } from '../components/ui/Toast';
 import { ClassChips } from '../components/ui/ClassChips';
 import { useI18n, monthLabel, type Lang } from '../i18n';
-import { downloadFile } from '../lib/download';
+import { descargarLibro } from '../lib/hojaCalculo';
+import { useExportando } from '../hooks/useExportando';
+import { archivoDelActa, libroDelActa, type DatosActa } from '../lib/exportarActa';
 import { compararAlumnos } from '../lib/alumnado';
 import { CARPETAS } from '../lib/carpetas';
 import { DocPreview } from '../components/DocPreview';
@@ -160,16 +162,16 @@ export function Records({
   const columnas = useMemo(() => {
     if (porMedia) {
       const pct = porcentajesDeEvaluaciones(regla);
-      return PERIODS.slice(0, 3).map((p, k) => ({ id: p, nombre: t(p), peso: `${(Math.round(pct[k] * 10) / 10).toLocaleString(locale)}%` }));
+      return PERIODS.slice(0, 3).map((p, k) => ({ id: p, nombre: t(p), pct: pct[k], peso: `${(Math.round(pct[k] * 10) / 10).toLocaleString(locale)}%` }));
     }
     const total = cats.reduce((a, c) => a + c.weight, 0);
     // El bloque de anotaciones del aula se da en % de la nota final, como las categorías: con él, cada
     // columna muestra lo que pesa de verdad en la nota
     const hayBloque = cats.some(c => isMarksCategory(c.id));
-    return cats.map(c => ({
-      id: c.id, nombre: c.name,
-      peso: hayBloque ? `${(Math.round((c.weight / (total || 1)) * 1000) / 10).toLocaleString(locale)}%` : `${c.weight}%`,
-    }));
+    return cats.map(c => {
+      const pct = hayBloque ? (c.weight / (total || 1)) * 100 : c.weight;
+      return { id: c.id, nombre: c.name, pct, peso: hayBloque ? `${(Math.round(pct * 10) / 10).toLocaleString(locale)}%` : `${c.weight}%` };
+    });
   }, [porMedia, regla, cats, t, locale]);
 
   /** Lo que va en cada columna del desglose para un alumno. */
@@ -299,25 +301,42 @@ export function Records({
     if (res.error) toast(t('No se pudo imprimir: {error}', { error: res.error }));
   }
 
-  function downloadCsv() {
-    if (rows.length === 0) { toast(t('Esta clase no tiene alumnos')); return; }
-    const esc = (s: string | number) => `"${String(s ?? '').replace(/"/g, '""')}"`;
-    const header = [t('Nº'), t('Alumno/a'), ...columnas.map(c => `${c.nombre} (${c.peso})`), t('Nota final'), t('Calificación')];
-    const lines = [
-      header.map(esc).join(';'),
-      ...rows.map(r => [
-        r.n,
-        r.student.name,
-        ...r.cells.map(v => (v === null ? '' : num(v, locale))),
-        r.final === null ? '' : num(r.final, locale),
-        r.label?.long ?? '',
-      ].map(esc).join(';')),
-    ];
-    // BOM + punto y coma: así Excel en España lo abre en columnas sin tocar nada
-    const csv = '﻿' + lines.join('\r\n');
-    const slug = (s: string) => s.replace(/\s+/g, '-');
-    void downloadFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `acta-${slug(cls?.name ?? 'clase')}-${slug(activeSubject || 'materia')}-${slug(period)}.csv`, CARPETAS.actas);
-    toast(t('✅ Datos descargados'));
+  /**
+   * «Datos en Excel» (1-12-2026; antes, un CSV): el acta en una hoja con los mismos números que el documento y, si
+   * hay notas por competencias, sus dos tablas en otras dos (`lib/exportarActa.ts`).
+   */
+  const [exportando, conExportando] = useExportando();
+  async function descargarExcel() {
+    if (rows.length === 0 || !cls) { toast(t('Esta clase no tiene alumnos')); return; }
+    const escala = escalaClave === 'nota' ? 10 : maxNivel;
+    const d: DatosActa = {
+      cls, subject: activeSubject, periodo: period, rango, docente: teacherName, curso: course, exportado: isoDate(), t,
+      columnas: columnas.map(c => ({ nombre: c.nombre, pct: c.pct })),
+      filas: rows.map(r => ({
+        n: r.n, nombre: r.student.name, celdas: r.cells, final: r.final,
+        calificacion: r.label ? `${r.label.long} (${r.label.short})` : null,
+      })),
+      textoRegla,
+      // Las tablas de competencias, solo si el acta las enseña (como el documento)
+      claves: showCompetencias && hayClave ? {
+        titulo: t('Competencias clave'), detalle: t('sobre {n}', { n: escala }),
+        columnas: LOMLOE_COMPETENCES.map(c => ({ clave: c.key, texto: t(c.label) })),
+        filas: rows.map(r => { const cl = claveDe(r.student.id); return { n: r.n, nombre: r.student.name, valores: LOMLOE_COMPETENCES.map(c => cl[c.key] ?? null) }; }),
+      } : null,
+      especificas: showCompetencias && hayEspecificas && materiaDeLaClase ? {
+        titulo: t('Competencias específicas'), detalle: materiaDeLaClase.entry.nombre,
+        columnas: columnasEspecificas.map(c => ({ clave: `CE${c.n}`, texto: c.texto })),
+        filas: rows.map(r => { const esp = especificasDe(r.student.id); return { n: r.n, nombre: r.student.name, valores: columnasEspecificas.map(c => esp[c.n] ?? null) }; }),
+      } : null,
+    };
+    await conExportando(async () => {
+      try {
+        await descargarLibro(libroDelActa(d), archivoDelActa(d), CARPETAS.actas);
+        toast(t('✅ Datos descargados'));
+      } catch {
+        toast(t('No se ha podido crear el Excel.'));
+      }
+    });
   }
 
   if (classes.length === 0) {
@@ -359,8 +378,8 @@ export function Records({
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn-ghost" onClick={downloadCsv} disabled={rows.length === 0}>
-            <FileSpreadsheet size={14} />{t('Datos en CSV')}
+          <button className="btn-ghost" onClick={() => void descargarExcel()} disabled={rows.length === 0 || exportando} aria-busy={exportando}>
+            <FileSpreadsheet size={14} />{exportando ? t('Preparando el Excel…') : t('Datos en Excel')}
           </button>
 
           <button className="btn-ghost" onClick={abrirPreview} disabled={rows.length === 0}>

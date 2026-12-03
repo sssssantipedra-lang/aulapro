@@ -1,0 +1,372 @@
+/*
+ * «El avión de las frases» (1-12-2026, components/juegos/ElAvionDeLasFrases.tsx, AvionPanel.tsx y AvionPiezas.tsx):
+ * se importa desde el juego, no desde main.tsx. Usa la base de `cuerda.css` (`.cuerda`, `.cu-*`) y lo común de
+ * `juegos.css` (`.de`, `.jg-*`). En Primaria, un cielo de día con nubes, colinas y una pista de aeródromo de juguete,
+ * globos de colores y una avioneta del color del equipo con el piloto en la cabina. Igual en claro y en oscuro: el
+ * juego lleva su propio escenario. Medidas en vmin; nada de juego por debajo de 44 px en el móvil (los globos, 64 o
+ * más, y 88 en 1.º y 2.º, los da el código).
+ */
+.cuerda.avion {
+  --av-oro:#fbbf24;
+  background:radial-gradient(circle at 20% 10%, rgba(125,211,252,.35), transparent 50%), radial-gradient(circle at 85% 90%, rgba(251,191,36,.18), transparent 45%), #0c2340;
+}
+.cuerda.avion .cu-ajustes-lista {
+  background:
+    linear-gradient(#0c2340 30%, rgba(12,35,64,0)) top / 100% 36px no-repeat local,
+    linear-gradient(rgba(12,35,64,0), #0c2340 70%) bottom / 100% 36px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(253,224,71,.45), transparent) top / 100% 14px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(253,224,71,.45), transparent) bottom / 100% 14px no-repeat scroll;
+}
+.av-titulo { text-shadow:0 4px 0 #1e3a8a, 0 8px 24px rgba(0,0,0,.5); }
+.av-como { margin:0; max-width:820px; font-size:clamp(14px, 2.3vmin, 26px); line-height:1.35; color:rgba(255,255,255,.9); }
+.av-equipos { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(13px, 3vmin, 40px); }
+.av-eq.e0 { --cu-c:#dc2626; }
+.av-eq.e1 { --cu-c:#2563eb; }
+.av-teclas { margin:8px 0 0; font-size:clamp(13px, 1.7vmin, 18px); color:rgba(255,255,255,.65); }
+.av-portada { max-width:min(640px, 90vw); max-height:34vh; border-radius:22px; object-fit:cover; box-shadow:0 14px 36px rgba(0,0,0,.4); }
+
+/* ── El cielo de fondo (también el de la portada de código) ── */
+.av-fondo, .av-fondo-img { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.av-fondo-img { object-fit:cover; }
+.av-fondo { background:linear-gradient(#38bdf8, #7dd3fc 45%, #e0f2fe 78%); overflow:hidden; }
+.av-sol { position:absolute; top:6%; right:7%; width:clamp(28px, 9%, 90px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle, #fef9c3 0 35%, #fde047 36% 62%, rgba(253,224,71,0) 63%); box-shadow:0 0 30px 8px rgba(254,240,138,.6); }
+.av-nube { position:absolute; width:clamp(60px, 20%, 220px); aspect-ratio:3 / 1; border-radius:999px; background:#fff; opacity:.85; filter:drop-shadow(0 4px 0 rgba(148,163,184,.3)); animation:av-nube 38s linear infinite; }
+.av-nube::before, .av-nube::after { content:''; position:absolute; bottom:35%; border-radius:50%; background:#fff; }
+.av-nube::before { left:18%; width:38%; aspect-ratio:1; }
+.av-nube::after { left:46%; width:30%; aspect-ratio:1; }
+.av-nube.n1 { top:10%; left:4%; }
+.av-nube.n2 { top:38%; left:58%; width:clamp(44px, 14%, 160px); opacity:.7; animation-duration:52s; animation-delay:-20s; }
+.av-nube.n3 { top:62%; left:22%; width:clamp(50px, 16%, 180px); opacity:.6; animation-duration:46s; animation-delay:-8s; }
+@keyframes av-nube { from { transform:translateX(-10%); } 50% { transform:translateX(18%); } to { transform:translateX(-10%); } }
+.av-colinas { position:absolute; left:-5%; right:-5%; bottom:0; height:22%; background:radial-gradient(ellipse 40% 90% at 20% 100%, #4ade80 0 98%, transparent 100%), radial-gradient(ellipse 45% 80% at 75% 100%, #22c55e 0 98%, transparent 100%), linear-gradient(transparent 55%, #16a34a 55%); }
+.av-pista { position:absolute; left:3%; width:30%; bottom:4%; height:5%; border-radius:4px; background:repeating-linear-gradient(90deg, #475569 0 14px, #f8fafc 14px 22px, #475569 22px 36px); box-shadow:0 3px 0 rgba(0,0,0,.2); }
+.av-fondo.eso { background:linear-gradient(#020617, #0f172a 70%, #1e293b); }
+.av-fondo.eso .av-sol { background:radial-gradient(circle, #f8fafc 0 45%, rgba(248,250,252,0) 50%); box-shadow:0 0 22px 4px rgba(248,250,252,.25); }
+.av-fondo.eso .av-nube { opacity:.08; }
+.av-fondo.eso .av-colinas { background:linear-gradient(transparent 55%, #0f172a 55%); }
+
+/* ── La portada de código ── */
+.av-portada-codigo { position:relative; width:min(640px, 92vw); height:clamp(170px, 34vh, 360px); border-radius:24px; overflow:hidden; box-shadow:0 14px 36px rgba(0,0,0,.4); }
+.av-portada-globo { position:absolute; width:clamp(54px, 15%, 110px); height:clamp(54px, 22%, 100px); display:flex; flex-direction:column; align-items:center; font-size:clamp(13px, 2.6vmin, 22px); animation:av-mece 2.4s ease-in-out infinite alternate; }
+.av-portada-globo.g0 { left:10%; top:10%; } .av-portada-globo.g1 { left:34%; top:22%; animation-delay:-.6s; } .av-portada-globo.g2 { left:56%; top:6%; animation-delay:-1.2s; }
+.av-portada-globo.g3 { left:78%; top:16%; animation-delay:-.3s; }
+.av-portada-avion { --av-w:clamp(110px, 28%, 200px); position:absolute; width:var(--av-w); aspect-ratio:2; }
+.av-portada-avion.a0 { left:34%; bottom:18%; animation:av-mece 2.8s ease-in-out infinite alternate; }
+.av-portada-avion.a1 { right:4%; bottom:30%; transform:scaleX(-1); }
+.av-portada-avion .av-cola { top:30%; }
+.av-portada-globo { color:#0f172a; }
+@keyframes av-mece { from { transform:translateY(-4%) rotate(-3deg); } to { transform:translateY(4%) rotate(3deg); } }
+
+/* ── La partida: el marcador del centro, con los controles ── */
+.av-centro { position:relative; display:flex; align-items:center; justify-content:center; gap:clamp(13px, 2vmin, 28px); min-height:48px; }
+.av-centro .cu-barra { position:absolute; right:0; top:50%; transform:translateY(-50%); }
+.av-marcador { display:inline-flex; align-items:center; gap:4px; min-width:clamp(64px, 10vmin, 130px); justify-content:center; padding:4px clamp(13px, 1.6vmin, 20px); border-radius:999px; color:#fff; font-size:clamp(20px, 4.2vmin, 54px); font-weight:900; font-variant-numeric:tabular-nums; box-shadow:0 4px 0 rgba(0,0,0,.25); }
+.av-marcador b { color:#fde047; font-size:.8em; }
+.av-marcador .eq-forma { color:#fff !important; font-size:.6em; }
+.av-marcador.e0 { background:#dc2626; }
+.av-marcador.e1 { background:#2563eb; }
+.av-reloj { font-size:clamp(18px, 3.6vmin, 46px); font-weight:900; font-variant-numeric:tabular-nums; color:#fff; padding:2px 12px; border-radius:12px; background:rgba(255,255,255,.12); }
+.av-reloj.limite { background:#fde047; color:#1e1b4b; animation:av-latido 1s ease-in-out infinite; }
+@keyframes av-latido { 50% { transform:scale(1.08); } }
+.de[data-vista="cara"] .av-centro { min-height:44px; }
+.de[data-vista="cara"] .av-centro .cu-barra { position:static; transform:none; }
+.de[data-vista="cara"] .av-marcador { font-size:clamp(16px, 3.2vmin, 30px); min-width:56px; padding:2px 10px; }
+@media (max-width: 560px) {
+  .av-centro { flex-wrap:wrap; gap:6px; }
+  .av-centro .cu-barra { position:static; transform:none; }
+  .av-centro .cu-ico { width:44px; height:44px; }
+}
+
+/* ── El panel de cada equipo ── */
+.av-panel { position:relative; min-width:0; min-height:0; display:flex; flex-direction:column; gap:clamp(13px, .6vmin, 8px); padding:clamp(13px, .8vmin, 10px); border-radius:clamp(16px, 2.2vmin, 28px); background:#f0f9ff; color:#0f172a; border:clamp(13px, .5vmin, 6px) solid var(--eq-c); box-shadow:0 10px 30px rgba(0,0,0,.4); }
+.de-equipo.e1 .av-panel { border-style:double; border-width:clamp(13px, .8vmin, 9px); }
+.av-solo .av-panel { border-color:#7c3aed; }
+.av-cab { display:flex; align-items:center; gap:clamp(13px, 1.2vmin, 16px); min-height:32px; font-weight:900; font-size:clamp(14px, 2.1vmin, 26px); }
+.av-nombre { display:inline-flex; align-items:center; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--eq-c); }
+.av-estrellas { display:inline-flex; align-items:center; gap:3px; padding:2px 10px; border-radius:999px; background:#fef3c7; color:#92400e; font-variant-numeric:tabular-nums; }
+.av-estrellas b { color:#f59e0b; }
+.av-gotas { display:inline-flex; gap:2px; }
+.av-gotas svg { width:clamp(14px, 2vmin, 24px); height:auto; }
+.av-gotas .llena path { fill:#0ea5e9; stroke:#0369a1; stroke-width:1.6; }
+.av-gotas .vacia path { fill:none; stroke:#94a3b8; stroke-width:1.6; stroke-dasharray:3 2; }
+.av-mapa { margin-left:auto; display:inline-flex; align-items:center; gap:clamp(13px, .5vmin, 6px); }
+.av-mapa i { width:clamp(13px, 1.2vmin, 14px); aspect-ratio:1; border-radius:50%; background:#cbd5e1; box-shadow:inset 0 0 0 2px #94a3b8; }
+.av-mapa i.hecha { background:#22c55e; box-shadow:none; }
+.av-mapa i.cero { background:#f87171; box-shadow:none; }
+.av-mapa i.ahora { background:#fde047; box-shadow:0 0 0 3px rgba(250,204,21,.5); }
+.av-mapa-n { font-size:max(13px, .8em); color:#475569; }
+/* «Saltar una frase», del docente, en la barra común: con dos equipos, «¿De qué equipo?» */
+.av-saltar-caja { position:relative; display:inline-flex; }
+.av-saltar-menu { position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%); z-index:40; display:flex; flex-direction:column; gap:6px; width:max-content; max-width:min(320px, 90vw); padding:8px; border-radius:14px; background:#fff; color:#0f172a; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+.av-saltar-t { font-size:14px; font-weight:800; color:#475569; }
+.av-saltar-eq { display:flex; align-items:center; gap:8px; min-height:44px; padding:6px 12px; border-radius:10px; border:2px solid #dc2626; background:#fff; color:#0f172a; font-size:15px; font-weight:800; text-align:left; }
+.av-saltar-eq.e1 { border-color:#2563eb; border-style:double; border-width:4px; }
+.av-saltar-eq:disabled { opacity:.45; }
+
+/* ── El billete ── */
+.av-billete { position:relative; flex:0 0 auto; display:flex; align-items:center; gap:clamp(13px, 1.4vmin, 18px); min-height:54px; height:clamp(58px, 16vmin, 190px); padding:4px clamp(13px, 1.4vmin, 18px); border-radius:12px; background:#fffbeb; border:2px dashed #f59e0b; box-shadow:0 3px 0 rgba(180,83,9,.25); }
+.av-panel.p12 .av-billete { height:clamp(66px, 18vmin, 210px); }
+.av-billete::before, .av-billete::after { content:''; position:absolute; top:50%; width:14px; height:14px; margin-top:-7px; border-radius:50%; background:#f0f9ff; border:2px dashed #f59e0b; }
+.av-billete::before { left:-9px; clip-path:inset(0 0 0 50%); }
+.av-billete::after { right:-9px; clip-path:inset(0 50% 0 0); }
+.av-billete.oculto { justify-content:center; }
+.av-billete.oculto .av-b-marca { font-size:clamp(28px, 5vmin, 64px); font-weight:900; }
+/* Sin dibujos (lo decide la gramática): solo el tipo de frase y, si lo hay, el tiempo; más sitio para el cielo */
+.av-billete.sin-dibujo, .av-panel.p12 .av-billete.sin-dibujo, .de[data-vista="cara"] .av-billete.sin-dibujo { height:auto; min-height:44px; padding-top:2px; padding-bottom:2px; }
+.av-billete.sin-dibujo .av-b-marca { flex-direction:row; gap:8px; }
+.av-billete.sin-dibujo .av-b-marca b { font-size:clamp(22px, 3.4vmin, 40px); }
+.av-billete.sin-dibujo .av-b-marca b.punto { margin:0; width:clamp(13px, 1.6vmin, 18px); }
+.av-billete.sin-dibujo .av-b-lado { flex-direction:row; margin-left:auto; }
+.av-b-marca { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:clamp(40px, 6vmin, 70px); color:#92400e; line-height:1; }
+.av-b-marca b { font-size:clamp(26px, 5vmin, 64px); font-weight:900; line-height:.8; }
+.av-b-marca b.punto { display:block; width:clamp(13px, 2vmin, 24px); aspect-ratio:1; margin:6px 0 4px; border-radius:50%; background:currentColor; }
+.av-b-marca small { font-size:clamp(13px, 1.3vmin, 15px); font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
+.av-b-marca.pregunta { color:#b45309; }
+.av-b-centro { flex:1; min-width:0; height:100%; display:flex; align-items:center; justify-content:center; gap:clamp(13px, 1.4vmin, 18px); }
+.av-b-fila { height:100%; display:flex; align-items:center; justify-content:center; gap:clamp(13px, 1.2vmin, 16px); }
+.av-b-fila.compara > :first-child::after { content:'>'; position:absolute; right:-24%; top:50%; transform:translateY(-50%); font-size:clamp(18px, 3.4vmin, 40px); font-weight:900; color:#92400e; }
+.av-b-fila.compara > * { position:relative; }
+.av-b-dibujos { height:92%; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:2px; max-width:100%; }
+.av-b-dibujos img { height:100%; width:auto; object-fit:contain; }
+.av-b-dibujos.n2 img, .av-b-dibujos.n3 img { height:80%; }
+.av-b-dibujos.n4, .av-b-dibujos.n5, .av-b-dibujos.n6 { display:grid; grid-template-columns:repeat(3, auto); grid-auto-rows:46%; height:96%; }
+.av-b-dibujos.n4 { grid-template-columns:repeat(2, auto); }
+.av-b-dibujos.n4 img, .av-b-dibujos.n5 img, .av-b-dibujos.n6 img { height:100%; }
+.av-b-marco { position:relative; height:92%; aspect-ratio:1; display:flex; align-items:flex-end; justify-content:center; border-radius:10px; border:2px solid #cbd5e1; background:linear-gradient(transparent 85%, rgba(148,163,184,.25) 85%); }
+.av-b-marco img { object-fit:contain; }
+.av-b-marco.grande img { width:100%; height:100%; }
+.av-b-marco.pequeno img { width:32%; height:32%; margin-bottom:6%; }
+.av-b-cara { height:80%; aspect-ratio:1; display:flex; }
+.av-b-cara svg { width:100%; height:100%; }
+.av-b-lado { display:flex; flex-direction:column; align-items:flex-end; gap:4px; max-width:40%; }
+.av-b-cuando { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; background:#ede9fe; color:#5b21b6; font-size:clamp(13px, 1.7vmin, 20px); font-weight:800; white-space:nowrap; }
+.av-b-cuando b { font-size:1.15em; }
+.av-b-pista { font-size:clamp(13px, 1.8vmin, 22px); font-weight:700; color:#334155; text-align:right; }
+/* La escena de lugar: la cosa (con su anillo) y dónde está */
+.av-b-escena { position:relative; height:100%; aspect-ratio:1.7; display:block; }
+.av-b-sitio { position:absolute; left:18%; bottom:2%; width:64%; height:78%; object-fit:contain; }
+.av-b-cosa { position:absolute; display:flex; gap:2px; height:40%; z-index:2; filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #f59e0b) drop-shadow(0 0 1px #f59e0b); }
+.av-b-cosa img { height:100%; width:auto; object-fit:contain; }
+.av-b-escena.p-on .av-b-cosa { left:50%; top:0; transform:translateX(-50%); }
+.av-b-escena.p-under .av-b-cosa { left:50%; bottom:0; transform:translateX(-50%); height:30%; }
+.av-b-escena.p-under .av-b-sitio { bottom:22%; height:70%; }
+.av-b-escena.p-in .av-b-cosa { left:50%; top:46%; transform:translate(-50%, -50%); height:30%; }
+.av-b-escena.p-next-to .av-b-cosa { right:0; bottom:2%; }
+.av-b-escena.p-next-to .av-b-sitio { left:2%; }
+.av-b-escena.p-behind .av-b-cosa { left:50%; top:4%; transform:translateX(-10%); z-index:0; height:42%; opacity:.9; }
+.av-b-escena.p-behind .av-b-sitio { z-index:1; }
+.av-b-escena.p-in-front-of .av-b-cosa { left:50%; bottom:0; transform:translateX(-50%); height:46%; z-index:3; }
+
+/* ── El cielo de juego ── */
+.av-cielo { position:relative; flex:1 1 auto; min-height:0; border-radius:14px; overflow:hidden; touch-action:none; cursor:crosshair; }
+.av-cielo.quieto { cursor:default; }
+
+/* Los globos: el cuerpo de goma, la palabra y el hilo */
+.av-globo, .av-portada-globo { --g-c:#f87171; }
+.av-globo { position:absolute; left:0; top:0; padding:0; border:0; background:none; color:#0f172a; display:flex; flex-direction:column; align-items:center; z-index:2; will-change:transform; touch-action:none; }
+.av-globo:disabled { pointer-events:none; }
+.av-globo-cuerpo { position:relative; flex:1 1 auto; min-height:0; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2%; border-radius:50% / 46%;
+  background:radial-gradient(circle at 30% 26%, rgba(255,255,255,.75), rgba(255,255,255,0) 32%), radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--g-c) 80%, #fff), var(--g-c) 70%, color-mix(in srgb, var(--g-c) 70%, #000));
+  box-shadow:inset -4px -6px 0 rgba(0,0,0,.12), 0 4px 6px rgba(15,23,42,.18); }
+.av-globo-cuerpo::after { content:''; position:absolute; bottom:-5%; left:50%; width:12%; aspect-ratio:1; transform:translateX(-50%) rotate(45deg); background:color-mix(in srgb, var(--g-c) 75%, #000); border-radius:2px; }
+.av-globo-hilo { width:2px; height:16%; flex:0 0 auto; background:rgba(51,65,85,.55); }
+.av-globo-w { position:relative; z-index:1; padding:0 .2em; font-weight:900; line-height:1.05; letter-spacing:.01em; white-space:nowrap; text-shadow:0 1px 0 rgba(255,255,255,.65); }
+.av-globo.con-senal .av-globo-w { font-size:.92em; }
+.av-globo.trampa, .av-globo.buena { /* iguales a la vista: una trampa no se delata */ }
+.av-globo.dorada .av-globo-cuerpo { background:radial-gradient(circle at 30% 26%, rgba(255,255,255,.9), rgba(255,255,255,0) 32%), radial-gradient(circle, #fde68a, #fbbf24 65%, #b45309); box-shadow:0 0 0 3px #fff, 0 0 18px 4px rgba(251,191,36,.8); animation:av-oro 1.6s ease-in-out infinite; }
+@keyframes av-oro { 50% { box-shadow:0 0 0 3px #fff, 0 0 30px 10px rgba(251,191,36,.95); } }
+.av-globo.punto .av-globo-cuerpo { background:radial-gradient(circle at 30% 26%, #fff, #f1f5f9 40%, #cbd5e1); box-shadow:0 0 0 4px #22c55e, 0 0 24px 6px rgba(34,197,94,.7); }
+.av-globo.punto .av-globo-w { font-size:1.8em; color:#15803d; }
+.av-globo.punto.aparece { animation:av-aparece .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes av-aparece { from { scale:.2; opacity:0; } to { scale:1; opacity:1; } }
+.av-globo.infla { animation:av-infla .7s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes av-infla { from { scale:.15; opacity:0; } to { scale:1; opacity:1; } }
+.av-globo.vuelve { animation:av-vuelve .4s ease-out both; }
+@keyframes av-vuelve { from { opacity:0; scale:.6; } to { opacity:1; scale:1; } }
+.av-globo.cogido { animation:av-pop .45s ease-out forwards; }
+@keyframes av-pop { 0% { scale:1; opacity:1; } 40% { scale:1.35; opacity:.9; } 100% { scale:.2; opacity:0; } }
+.av-globo.tachado { animation:av-revienta .65s ease-out forwards; z-index:3; }
+@keyframes av-revienta { 0% { scale:1; } 20% { scale:1.25; } 35% { scale:.9; opacity:1; } 100% { scale:.8; opacity:0; } }
+.av-tacha { position:absolute; inset:30% 6%; border-radius:4px; background:linear-gradient(to top right, transparent calc(50% - 3px), #dc2626 calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)); }
+.av-globo.huye { animation:av-huye 1.5s ease-in forwards; z-index:3; }
+@keyframes av-huye { 0% { translate:0 0; opacity:1; } 15% { translate:0 -6%; } 55% { translate:12% -140%; opacity:0; } 100% { translate:12% -140%; opacity:0; } }
+.av-globo.fuera { animation:av-sefue .6s ease-in forwards; }
+@keyframes av-sefue { to { translate:0 -40%; scale:.6; opacity:0; } }
+.av-globo.brilla .av-globo-cuerpo { box-shadow:0 0 0 4px #fde047, 0 0 26px 10px rgba(253,224,71,.9); animation:av-brilla .6s ease-in-out infinite alternate; }
+@keyframes av-brilla { to { box-shadow:0 0 0 6px #fde047, 0 0 36px 16px rgba(253,224,71,1); } }
+.av-globo.cursor .av-globo-cuerpo, .av-globo:focus-visible .av-globo-cuerpo { outline:4px dashed var(--eq-c, #fde047); outline-offset:4px; }
+.av-globo:focus-visible { outline:none; }
+
+/* Las señales de 1.º y 2.º, encima de la palabra */
+.av-senal { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; height:calc(var(--g-h, 88px) * .4); max-width:86%; gap:1px; flex:0 0 auto; }
+.av-senal.dib img { height:100%; width:auto; object-fit:contain; }
+.av-senal.dib.n2 img { height:78%; }
+.av-senal.puntos { flex-wrap:wrap; height:calc(var(--g-h, 88px) * .34); max-width:70%; gap:3px; align-content:center; }
+.av-senal.puntos i { width:clamp(13px, 1.4vmin, 16px); aspect-ratio:1; border-radius:50%; background:#0f172a; box-shadow:0 0 0 2px #fff; }
+.av-senal.color i { display:block; height:100%; aspect-ratio:1.3; border-radius:40% 55% 45% 60%; border:2px solid #fff; box-shadow:0 0 0 1.5px rgba(15,23,42,.5); }
+.av-senal.cara { height:calc(var(--g-h, 88px) * .38); }
+.av-senal.cara svg { height:100%; width:auto; }
+.av-senal.tam { height:calc(var(--g-h, 88px) * .36); aspect-ratio:1; border:2px solid rgba(15,23,42,.45); border-radius:6px; background:#fff; align-items:flex-end; justify-content:flex-start; }
+.av-senal.tam i { display:block; width:34%; height:34%; margin:6%; border-radius:3px; background:#0f172a; }
+.av-senal.tam.grande i { width:88%; height:88%; }
+
+/* El destello de un pop y el estallido de un globo que no iba */
+.av-destello { position:absolute; width:0; height:0; z-index:5; pointer-events:none; }
+.av-destello .jg-chispa, .av-destello > span { }
+.av-estallido { position:absolute; left:-40px; top:-40px; width:80px; height:80px; border-radius:50%; background:radial-gradient(circle, rgba(254,202,202,.95), rgba(239,68,68,.55) 45%, transparent 70%); animation:av-estalla .5s ease-out forwards; }
+@keyframes av-estalla { from { scale:.3; opacity:1; } to { scale:1.6; opacity:0; } }
+
+/* ── La avioneta ── */
+.av-avion { position:absolute; left:0; top:0; z-index:4; width:0; height:0; pointer-events:none; will-change:transform; }
+.av-avion-in { position:absolute; left:0; top:0; width:var(--av-w); height:calc(var(--av-w) * .5); transform:translate(-50%, -55%) rotate(var(--av-incl, 0deg)); transition:transform .18s ease-out; }
+.av-avioneta { position:absolute; inset:0; display:block; }
+.av-avion.izq .av-avioneta { transform:scaleX(-1); }
+.av-avioneta-svg, .av-avioneta-img { position:absolute; inset:0; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 6px 4px rgba(15,23,42,.25)); }
+.av-piloto { position:absolute; left:43%; top:-6%; height:66%; width:26%; display:flex; justify-content:center; }
+.av-piloto .pj { filter:none; }
+.av-helice { transform-box:fill-box; transform-origin:center; animation:av-helice .12s linear infinite; }
+@keyframes av-helice { 50% { transform:scaleY(.15); } }
+/* Lo último colgado, en una banderola detrás del avión */
+.av-cola { position:absolute; right:96%; top:28%; padding:2px 10px 2px 8px; border-radius:6px 2px 2px 6px; background:#fff; border:2px solid var(--eq-c, #334155); color:#0f172a; font-weight:900; font-size:clamp(13px, calc(var(--av-w) * .14), 26px); white-space:nowrap; box-shadow:0 3px 0 rgba(0,0,0,.15); }
+.av-cola::after { content:''; position:absolute; left:100%; top:50%; width:10px; height:2px; background:#334155; }
+.av-avion.izq .av-cola { right:auto; left:96%; border-radius:2px 6px 6px 2px; }
+.av-avion.izq .av-cola::after { left:auto; right:100%; }
+/* Las fases: el despegue, el mareo, el rizo (y se va al aeródromo siguiente), el planeo sin combustible */
+.av-avion.f-despega .av-avion-in { animation:av-despega .9s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes av-despega { from { translate:-160% 10%; } to { translate:0 0; } }
+.av-avion.f-mareo .av-avion-in { animation:av-mareo 1.2s ease-in-out both; }
+@keyframes av-mareo { 0% { rotate:0deg; } 70% { rotate:720deg; } 85% { rotate:700deg; } 100% { rotate:720deg; } }
+.av-avion.f-rizo .av-avion-in { animation:av-rizo 2.6s ease-in-out both; transform-origin:50% -60%; }
+@keyframes av-rizo { 0% { rotate:0deg; translate:0 0; } 45% { rotate:-360deg; translate:0 0; } 55% { rotate:-360deg; translate:0 0; } 100% { rotate:-370deg; translate:900% -40%; } }
+.av-avion.f-planea .av-avion-in { animation:av-planea 2.2s ease-in both; }
+@keyframes av-planea { 0% { translate:0 0; rotate:0deg; } 100% { translate:60% 260%; rotate:18deg; } }
+.av-avion.f-listo .av-avion-in { transition:none; }
+
+/* El porqué, abajo, sobre la pancarta (no tapa globos); la letra sale del ancho del cielo (--pq-w, --pq-r) */
+/* El pie: la pancarta y, encima, el porqué, que no la tapa */
+.av-pie { position:relative; flex:0 0 auto; display:flex; flex-direction:column; }
+.av-porque { position:absolute; left:50%; bottom:calc(100% + 4px); z-index:7; transform:translateX(-50%); width:max-content; max-width:calc(100% - 12px); display:flex; flex-direction:column; gap:2px; padding:6px 14px; border-radius:14px; background:#fff; border:3px solid #dc2626; color:#0f172a; box-shadow:0 -6px 20px rgba(15,23,42,.3); animation:av-sale .25s ease-out both; text-align:center; pointer-events:none; }
+.av-porque.acierto { border-color:#16a34a; background:#f0fdf4; }
+@keyframes av-sale { from { opacity:0; translate:0 8px; } to { opacity:1; translate:0 0; } }
+.av-pq-w { font-size:var(--pq-w, clamp(16px, 2.6vmin, 32px)); font-weight:900; line-height:1.1; }
+.av-pq-w s { color:#dc2626; text-decoration-thickness:3px; }
+.av-pq-w b { color:#15803d; }
+.av-pq-regla { font-size:var(--pq-r, clamp(13px, 1.9vmin, 22px)); font-weight:700; line-height:1.25; color:#334155; }
+
+/* Los avisos: el vuelo final, el recorrido terminado y el sello de estrellas */
+.av-aviso { position:absolute; left:50%; top:42%; z-index:6; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 22px; border-radius:16px; background:rgba(15,23,42,.88); color:#fff; font-weight:900; font-size:clamp(18px, 3.4vmin, 44px); text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.4); }
+.av-aviso small { font-size:max(13px, .5em); font-weight:800; color:#fde68a; }
+.av-aviso.oro { background:linear-gradient(#f59e0b, #b45309); animation:av-aparece .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.av-aviso.honor { top:36%; background:linear-gradient(#16a34a, #166534); }
+.av-sello { position:absolute; left:50%; top:30%; z-index:6; transform:translate(-50%, -50%) rotate(-8deg); font-size:clamp(22px, 4.6vmin, 60px); }
+.av-sello.quieto { color:#f59e0b; font-weight:900; text-shadow:0 2px 0 #fff; }
+
+/* ── La pancarta ── */
+.av-pancarta { flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:clamp(13px, .6vmin, 8px); min-height:clamp(40px, 7vmin, 84px); padding:4px clamp(13px, 1vmin, 12px); border-radius:10px; background:#fff; border:2px solid #cbd5e1; box-shadow:inset 0 -3px 0 rgba(148,163,184,.35); }
+.av-pancarta-vacia { font-size:clamp(13px, 1.7vmin, 20px); font-weight:700; color:#64748b; }
+.av-ficha { --f-c:#334155; display:inline-flex; align-items:center; gap:4px; padding:2px clamp(13px, 1vmin, 12px); border-radius:8px; background:#f1f5f9; border-bottom:3px solid #94a3b8; font-weight:900; font-size:clamp(16px, 2.8vmin, 36px); line-height:1.15; color:#0f172a; }
+.av-panel.con-colores .av-ficha[style] { background:color-mix(in srgb, var(--f-c) 20%, #fff); border-bottom-color:var(--f-c); color:color-mix(in srgb, var(--f-c) 62%, #000); }
+.av-ficha-forma { font-style:normal; font-size:.6em; color:var(--f-c); }
+.av-ficha.nueva { animation:av-cuelga .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes av-cuelga { from { translate:0 -14px; opacity:0; } to { translate:0 0; opacity:1; } }
+.av-ficha.falta { background:transparent; border:2px dashed #94a3b8; color:#64748b; opacity:.85; }
+.av-ficha.punto { background:transparent; border:0; padding:0; color:#15803d; }
+.av-oir { margin-left:auto; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:12px; border:1.5px solid #cbd5e1; background:#f8fafc; color:#0369a1; }
+.av-pancarta.entera { border-color:#16a34a; background:#f0fdf4; box-shadow:0 0 0 3px rgba(34,197,94,.3); }
+.av-pancarta.fantasma { border-style:dashed; }
+
+/* ── ESO (2-12-2026, tanda 3): sobrio, de noche. Los globos son luces con la palabra y el avión, una silueta con estela
+ * dorada; sin temblores. Contraste comprobado en claro y en oscuro: el juego lleva su propio escenario. ── */
+.jg-eso .av-panel { background:#0f172a; color:#e2e8f0; box-shadow:0 10px 30px rgba(0,0,0,.55); }
+.jg-eso .av-estrellas { background:#422006; color:#fde68a; }
+.jg-eso .av-mapa i { background:#334155; box-shadow:inset 0 0 0 2px #64748b; }
+.jg-eso .av-mapa i.hecha { background:#fbbf24; box-shadow:0 0 6px rgba(251,191,36,.7); }
+.jg-eso .av-mapa i.ahora { background:#e2e8f0; box-shadow:0 0 0 3px rgba(226,232,240,.35); }
+.jg-eso .av-mapa-n { color:#cbd5e1; }
+.jg-eso .av-billete { background:#1e293b; border:1.5px solid #475569; box-shadow:none; }
+.jg-eso .av-billete::before, .jg-eso .av-billete::after { background:#0f172a; border:1.5px solid #475569; }
+.jg-eso .av-b-marca, .jg-eso .av-b-marca.pregunta { color:#fcd34d; }
+.jg-eso .av-b-cuando { background:#312e81; color:#e0e7ff; }
+.jg-eso .av-b-pista { color:#e2e8f0; }
+.jg-eso .av-b-fila.compara > :first-child::after { color:#fcd34d; }
+.jg-eso .av-b-marco { border-color:#475569; }
+.jg-eso .av-b-dibujos img, .jg-eso .av-b-sitio, .jg-eso .av-b-cosa img { filter:drop-shadow(0 0 1px rgba(255,255,255,.55)); }
+.jg-eso .av-pancarta { background:#1e293b; border:1.5px solid #475569; box-shadow:none; }
+.jg-eso .av-pancarta-vacia { color:#cbd5e1; }
+.jg-eso .av-ficha { background:#334155; color:#f8fafc; border-bottom-color:#fbbf24; }
+.jg-eso .av-ficha.falta { background:transparent; border:2px dashed #64748b; color:#cbd5e1; }
+.jg-eso .av-ficha.punto { color:#fcd34d; background:transparent; }
+.jg-eso .av-pancarta.entera { background:#14321f; border-color:#4ade80; box-shadow:0 0 0 3px rgba(74,222,128,.25); }
+.jg-eso .av-oir { background:#334155; border-color:#475569; color:#fde68a; }
+/* Lo que se dijo (estilo indirecto) y la respuesta a la pregunta: en el centro del billete y grande */
+.av-billete.con-dicho { height:auto; min-height:54px; padding-top:4px; padding-bottom:4px; }
+.av-b-dicho { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:0; text-align:center; }
+.av-b-dicho-t { font-size:clamp(13px, 1.3vmin, 15px); font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:#64748b; }
+.jg-eso .av-b-dicho-t { color:#94a3b8; }
+.av-b-dicho-txt { font-size:clamp(17px, 3vmin, 40px); font-weight:800; line-height:1.15; font-style:italic; color:#0f172a; overflow-wrap:anywhere; }
+.jg-eso .av-b-dicho-txt { color:#f8fafc; }
+.av-billete.con-dicho .av-b-centro { height:auto; gap:clamp(13px, 1.6vmin, 22px); }
+.av-billete.con-dicho .av-b-dibujos { height:clamp(36px, 8vmin, 110px); }
+/* El cielo de noche: estrellas quietas, la luna y las luces de la pista */
+.av-fondo.eso { background:
+  radial-gradient(1.5px 1.5px at 12% 18%, rgba(248,250,252,.85) 50%, transparent 51%),
+  radial-gradient(1px 1px at 27% 42%, rgba(248,250,252,.7) 50%, transparent 51%),
+  radial-gradient(1.5px 1.5px at 44% 12%, rgba(248,250,252,.8) 50%, transparent 51%),
+  radial-gradient(1px 1px at 58% 33%, rgba(248,250,252,.6) 50%, transparent 51%),
+  radial-gradient(1.5px 1.5px at 71% 22%, rgba(248,250,252,.75) 50%, transparent 51%),
+  radial-gradient(1px 1px at 86% 48%, rgba(248,250,252,.6) 50%, transparent 51%),
+  radial-gradient(1px 1px at 36% 64%, rgba(248,250,252,.5) 50%, transparent 51%),
+  radial-gradient(1px 1px at 92% 70%, rgba(248,250,252,.5) 50%, transparent 51%),
+  linear-gradient(#020617, #0b1530 62%, #172036); }
+/* La luna, una media luna pequeña y apagada en la esquina: un disco blanco se confundiría con el globo del punto */
+.av-fondo.eso .av-sol { top:3%; right:3%; width:clamp(16px, 4%, 40px); background:transparent; box-shadow:inset -7px 5px 0 0 rgba(226,232,240,.5); }
+.av-fondo.eso .av-nube { opacity:.06; }
+.av-fondo.eso .av-colinas { background:radial-gradient(ellipse 40% 90% at 20% 100%, #111a2e 0 98%, transparent 100%), radial-gradient(ellipse 45% 80% at 75% 100%, #0d1526 0 98%, transparent 100%), linear-gradient(transparent 55%, #0b1220 55%); }
+.av-fondo.eso .av-pista { background:repeating-linear-gradient(90deg, #1e293b 0 14px, #fbbf24 14px 18px, #1e293b 18px 36px); box-shadow:0 0 10px rgba(251,191,36,.35); }
+/* Los globos, luces con la palabra: un disco oscuro que brilla del color del globo, sin nudo ni hilo de goma */
+.av-panel.eso .av-globo { color:#f8fafc; }
+.av-panel.eso .av-globo-cuerpo { border-radius:999px;
+  background:radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--g-c) 30%, #0f172a), #0f172a 78%);
+  border:2px solid color-mix(in srgb, var(--g-c) 75%, #fff);
+  box-shadow:0 0 14px 3px color-mix(in srgb, var(--g-c) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--g-c) 35%, transparent); }
+.av-panel.eso .av-globo-cuerpo::after { display:none; }
+.av-panel.eso .av-globo-hilo { width:1px; height:10%; background:linear-gradient(color-mix(in srgb, var(--g-c) 70%, #fff), transparent); }
+.av-panel.eso .av-globo-w { text-shadow:0 1px 2px #000, 0 0 8px rgba(0,0,0,.6); }
+.av-panel.eso .av-globo.dorada .av-globo-cuerpo { background:radial-gradient(circle at 50% 45%, #78350f, #0f172a 80%); border-color:#fde68a; box-shadow:0 0 18px 5px rgba(251,191,36,.7); }
+.av-panel.eso .av-globo.punto .av-globo-cuerpo { background:radial-gradient(circle, #14321f, #0f172a 80%); border-color:#4ade80; box-shadow:0 0 18px 5px rgba(74,222,128,.55); }
+.av-panel.eso .av-globo.punto .av-globo-w { color:#86efac; }
+.av-panel.eso .av-globo.brilla .av-globo-cuerpo { border-color:#fde047; box-shadow:0 0 0 4px #fde047, 0 0 30px 12px rgba(253,224,71,.8); }
+/* La avioneta: silueta oscura con borde dorado y una estela dorada que se pierde detrás */
+.av-avioneta.eso .av-avioneta-svg { filter:drop-shadow(0 0 6px rgba(251,191,36,.35)); }
+.av-estela { position:absolute; right:88%; top:50%; width:140%; height:9%; border-radius:999px; transform:translateY(-50%);
+  background:linear-gradient(90deg, rgba(251,191,36,0), rgba(251,191,36,.25) 45%, rgba(253,230,138,.85)); filter:blur(1px); }
+.av-avion.f-despega .av-estela, .av-avion.f-planea .av-estela, .av-avion.f-mareo .av-estela { opacity:.25; }
+.jg-eso .av-cola { background:#1e293b; color:#f8fafc; }
+.jg-eso .av-cola::after { background:#fbbf24; }
+
+/* ── Pausa ── */
+.av-capa { position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; }
+.av-capa.pausa { background:rgba(5,10,25,.6); }
+.av-pausa { display:flex; flex-direction:column; align-items:center; gap:16px; padding:24px 36px; border-radius:20px; background:#0c2340; box-shadow:0 14px 36px rgba(0,0,0,.5); }
+.av-pausa-t { font-size:clamp(26px, 5vmin, 60px); font-weight:900; }
+.av-fin .cu-trofeo, .av-trofeo-img { width:clamp(64px, 12vmin, 150px); height:auto; }
+
+/* ── Un móvil cara a cara: lo justo ── */
+.de[data-vista="cara"] .av-panel { gap:3px; padding:4px; }
+.de[data-vista="cara"] .av-cab { min-height:28px; font-size:clamp(13px, 1.8vmin, 20px); gap:6px; }
+.de[data-vista="cara"] .av-billete { height:clamp(50px, 9vh, 110px); min-height:50px; }
+.de[data-vista="cara"] .av-panel.p12 .av-billete { height:clamp(56px, 10vh, 120px); }
+.de[data-vista="cara"] .av-pancarta { min-height:38px; }
+.de[data-vista="cara"] .av-ficha { font-size:clamp(14px, 2.2vh, 26px); }
+
+/* ── Reducir movimiento: sin vuelos, arcos ni temblores ── */
+.cuerda.avion.quieta .av-nube, .cuerda.avion.quieta .av-helice, .cuerda.avion.quieta .av-globo, .cuerda.avion.quieta .av-avion-in,
+.cuerda.avion.quieta .av-ficha, .cuerda.avion.quieta .av-aviso, .cuerda.avion.quieta .av-porque, .cuerda.avion.quieta .av-reloj,
+.cuerda.avion.quieta .av-globo-cuerpo, .cuerda.avion.quieta .av-portada-globo { animation:none !important; transition:none !important; }
+.cuerda.avion.quieta .av-globo:not(.libre) { opacity:0; }
+.cuerda.avion.quieta .av-globo.cogido, .cuerda.avion.quieta .av-globo.huye, .cuerda.avion.quieta .av-globo.fuera { visibility:hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .av-nube, .av-helice, .av-portada-globo, .av-reloj.limite { animation:none !important; }
+}
+/* «Toda la clase»: el marcador, del morado del panel */
+.av-solo .av-marcador.e0 { background:#7c3aed; }

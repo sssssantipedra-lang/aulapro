@@ -24,7 +24,22 @@ import { CA as TANDA_INFORMEREGLAS_CA } from './tanda/informeReglas';
 import { CA as TANDA_RUBRICASMODELO_CA } from './tanda/rubricasModelo';
 import { CA as TANDA_PERIODOCOMPETENCIAS_CA } from './tanda/periodoCompetencias';
 import { CA as TANDA_PEGARNOTAS_CA } from './tanda/pegarNotas';
+import { CA as TANDA_EXPORTAREXCEL_CA } from './tanda/exportarExcel';
 import { CA as TANDA_REPARTOMESAS_CA } from './tanda/repartoMesas';
+import { CA as TANDA_CUERDA_CA } from './tanda/cuerda';
+import { CA as TANDA_JUEGOS_CA } from './tanda/juegos';
+import { CA as TANDA_JUEGOSCOMUNES_CA } from './tanda/juegosComunes';
+import { CA as TANDA_JUEGOSMONSTRUOS_CA } from './tanda/juegosMonstruos';
+import { CA as TANDA_JUEGOSCAJON_CA } from './tanda/juegosCajon';
+import { CA as TANDA_JUEGOSDOMINO_CA } from './tanda/juegosDomino';
+import { CA as TANDA_JUEGOSSALTASILABAS_CA } from './tanda/juegosSaltasilabas';
+import { CA as TANDA_JUEGOSENCAIXA_CA } from './tanda/juegosEncaixa';
+import { CA as TANDA_JUEGOSAVION_CA } from './tanda/juegosAvion';
+import { CA as TANDA_JUEGOSPUZLE_CA } from './tanda/juegosPuzle';
+import { CA as TANDA_JUEGOSTREN_CA } from './tanda/juegosTren';
+import { CA as TANDA_JUEGOSCACA_CA } from './tanda/juegosCaca';
+import { CA as TANDA_NOTIFICACIONES_CA } from './tanda/notificaciones';
+import { CA as TANDA_RECURSOSPORTADA_CA } from './tanda/recursosPortada';
 import { COMPARTIR_CA } from './compartir';
 import { WEB_CA } from './web';
 import { IMAGENES_CA } from './imagenes';
@@ -961,7 +976,6 @@ export const CA: Record<string, string> = {
   "3ª evaluación": "3a avaluació",
   "Documento oficial listo para imprimir o firmar": "Document oficial a punt per imprimir o signar",
   "{n}/{total} calificados": "{n}/{total} qualificats",
-  "Datos en CSV": "Dades en CSV",
   "Preparando…": "Preparant…",
   "Imprimir o guardar en PDF": "Imprimir o desar en PDF",
   "Desglose por categorías": "Desglossament per categories",
@@ -1043,7 +1057,6 @@ export const CA: Record<string, string> = {
   "Se borrará todo el registro de cambios.\n\nLos datos (notas, alumnos, evaluaciones) NO se tocan: solo desaparece el historial de quién cambió qué. Esta acción no se puede deshacer.": "S'esborrarà tot el registre de canvis.\n\nLes dades (notes, alumnes, avaluacions) NO es toquen: només desapareix l'historial de qui va canviar què. Aquesta acció no es pot desfer.",
   "Registro vaciado": "Registre buidat",
   "Quién cambió qué, y cuándo": "Qui va canviar què, i quan",
-  "Descargar CSV": "Baixar CSV",
   "Vaciar": "Buidar",
   "Todavía no hay nada anotado": "Encara no hi ha res anotat",
   "A partir de ahora, cada nota que pongas, cada alumno que añadas y cada evaluación que guardes dejará constancia aquí: qué era antes, qué es ahora y quién lo hizo.": "A partir d'ara, cada nota que posis, cada alumne que afegeixis i cada avaluació que desis en deixarà constància aquí: què era abans, què és ara i qui ho va fer.",
@@ -2037,7 +2050,22 @@ export const CA: Record<string, string> = {
   ...TANDA_RUBRICASMODELO_CA,
   ...TANDA_PERIODOCOMPETENCIAS_CA,
   ...TANDA_PEGARNOTAS_CA,
+  ...TANDA_EXPORTAREXCEL_CA,
   ...TANDA_REPARTOMESAS_CA,
+  ...TANDA_CUERDA_CA,
+  ...TANDA_JUEGOS_CA,
+  ...TANDA_JUEGOSCOMUNES_CA,
+  ...TANDA_JUEGOSMONSTRUOS_CA,
+  ...TANDA_JUEGOSCAJON_CA,
+  ...TANDA_JUEGOSDOMINO_CA,
+  ...TANDA_JUEGOSSALTASILABAS_CA,
+  ...TANDA_JUEGOSENCAIXA_CA,
+  ...TANDA_JUEGOSAVION_CA,
+  ...TANDA_JUEGOSPUZLE_CA,
+  ...TANDA_JUEGOSTREN_CA,
+  ...TANDA_JUEGOSCACA_CA,
+  ...TANDA_NOTIFICACIONES_CA,
+  ...TANDA_RECURSOSPORTADA_CA,
   ...COMPARTIR_CA,
   ...WEB_CA,
   ...IMAGENES_CA,

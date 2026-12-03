@@ -19,7 +19,22 @@ import { EN as TANDA_INFORMEREGLAS_EN } from './tanda/informeReglas';
 import { EN as TANDA_RUBRICASMODELO_EN } from './tanda/rubricasModelo';
 import { EN as TANDA_PERIODOCOMPETENCIAS_EN } from './tanda/periodoCompetencias';
 import { EN as TANDA_PEGARNOTAS_EN } from './tanda/pegarNotas';
+import { EN as TANDA_EXPORTAREXCEL_EN } from './tanda/exportarExcel';
 import { EN as TANDA_REPARTOMESAS_EN } from './tanda/repartoMesas';
+import { EN as TANDA_CUERDA_EN } from './tanda/cuerda';
+import { EN as TANDA_JUEGOS_EN } from './tanda/juegos';
+import { EN as TANDA_JUEGOSCOMUNES_EN } from './tanda/juegosComunes';
+import { EN as TANDA_JUEGOSMONSTRUOS_EN } from './tanda/juegosMonstruos';
+import { EN as TANDA_JUEGOSCAJON_EN } from './tanda/juegosCajon';
+import { EN as TANDA_JUEGOSDOMINO_EN } from './tanda/juegosDomino';
+import { EN as TANDA_JUEGOSSALTASILABAS_EN } from './tanda/juegosSaltasilabas';
+import { EN as TANDA_JUEGOSENCAIXA_EN } from './tanda/juegosEncaixa';
+import { EN as TANDA_JUEGOSAVION_EN } from './tanda/juegosAvion';
+import { EN as TANDA_JUEGOSPUZLE_EN } from './tanda/juegosPuzle';
+import { EN as TANDA_JUEGOSTREN_EN } from './tanda/juegosTren';
+import { EN as TANDA_JUEGOSCACA_EN } from './tanda/juegosCaca';
+import { EN as TANDA_NOTIFICACIONES_EN } from './tanda/notificaciones';
+import { EN as TANDA_RECURSOSPORTADA_EN } from './tanda/recursosPortada';
 import { COMPARTIR_EN } from './compartir';
 import { WEB_EN } from './web';
 import { IMAGENES_EN } from './imagenes';
@@ -860,7 +875,6 @@ const EN: Record<string, string> = {
   /* ── Actas ── */
   'Documento oficial listo para imprimir o firmar': 'Official document ready to print or sign',
   '{n}/{total} calificados': '{n}/{total} graded',
-  'Datos en CSV': 'Data as CSV',
   'Preparando…': 'Preparing…',
   'Imprimir o guardar en PDF': 'Print or save as PDF',
   'Desglose por categorías': 'Breakdown by category',
@@ -955,7 +969,6 @@ const EN: Record<string, string> = {
     'The entire change log will be deleted.\n\nThe data (grades, students, assessments) is NOT touched: only the record of who changed what disappears. This can’t be undone.',
   'Registro vaciado': 'Log cleared',
   'Quién cambió qué, y cuándo': 'Who changed what, and when',
-  'Descargar CSV': 'Download CSV',
   'Vaciar': 'Clear',
   'Todavía no hay nada anotado': 'Nothing recorded yet',
   'A partir de ahora, cada nota que pongas, cada alumno que añadas y cada evaluación que guardes dejará constancia aquí: qué era antes, qué es ahora y quién lo hizo.':
@@ -2206,7 +2219,22 @@ const EN: Record<string, string> = {
   ...TANDA_RUBRICASMODELO_EN,
   ...TANDA_PERIODOCOMPETENCIAS_EN,
   ...TANDA_PEGARNOTAS_EN,
+  ...TANDA_EXPORTAREXCEL_EN,
   ...TANDA_REPARTOMESAS_EN,
+  ...TANDA_CUERDA_EN,
+  ...TANDA_JUEGOS_EN,
+  ...TANDA_JUEGOSCOMUNES_EN,
+  ...TANDA_JUEGOSMONSTRUOS_EN,
+  ...TANDA_JUEGOSCAJON_EN,
+  ...TANDA_JUEGOSDOMINO_EN,
+  ...TANDA_JUEGOSSALTASILABAS_EN,
+  ...TANDA_JUEGOSENCAIXA_EN,
+  ...TANDA_JUEGOSAVION_EN,
+  ...TANDA_JUEGOSPUZLE_EN,
+  ...TANDA_JUEGOSTREN_EN,
+  ...TANDA_JUEGOSCACA_EN,
+  ...TANDA_NOTIFICACIONES_EN,
+  ...TANDA_RECURSOSPORTADA_EN,
   ...COMPARTIR_EN,
   ...WEB_EN,
   ...IMAGENES_EN,

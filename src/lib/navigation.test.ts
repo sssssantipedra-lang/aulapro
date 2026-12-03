@@ -116,3 +116,38 @@ describe('lo que necesita la dirección de cada pantalla (lib/ruta.ts)', () => {
     expect(nombreDePantalla('notebook', 'apoyo')).toBeUndefined();
   });
 });
+
+describe('Recursos con portada y dos partes (2-12-2026)', () => {
+  it('las partes cuelgan de Recursos: marcan su entrada del menú y su pestaña, y tienen su nombre', async () => {
+    const { enMenu, madreDe, nombreDePantalla, pestanaDe, PARTES } = await import('./navigation');
+    for (const parte of ['recursos-fichas', 'recursos-juegos'] as const) {
+      expect(madreDe(parte)).toBe('resources');
+      expect(pestanaDe(parte)).toBe('resources');
+      expect(hubOf(parte)?.id).toBe('documents');
+      expect(hubEnMenu(parte, 'aula')?.id).toBe('documents');
+      // En PT y AL, Recursos va suelto en el menú, sin las pestañas de Documentos
+      expect(hubEnMenu(parte, 'apoyo')).toBeUndefined();
+      for (const tipo of ['aula', 'ef', 'apoyo'] as const) expect(enMenu(parte, tipo)).toBe(true);
+      const documentos = NAV_GROUPS.flatMap(g => g.items).find(e => e.id === 'documents')!;
+      expect(isCurrent(documentos, parte)).toBe(true);
+      const recursosApoyo = NAV_APOYO.flatMap(g => g.items).find(e => e.id === 'resources')!;
+      expect(isCurrent(recursosApoyo, parte)).toBe(true);
+    }
+    expect(nombreDePantalla('resources', 'aula')).toBe('Recursos');
+    expect(nombreDePantalla('recursos-fichas', 'aula')).toBe('Fichas');
+    expect(nombreDePantalla('recursos-juegos', 'apoyo')).toBe('Juegos para la clase');
+    expect(PARTES.resources?.map(p => p.id)).toEqual(['recursos-fichas', 'recursos-juegos']);
+    expect(pestanaDe('records')).toBe('records');
+  });
+});
+
+describe('las partes de Recursos y sus pantallas (lib/vistaRecursos.ts)', () => {
+  it('cada parte es una pantalla, y solo esas tres son de Recursos', async () => {
+    const { vistaDeSeccion, SECCION_DE_VISTA } = await import('./vistaRecursos');
+    expect(vistaDeSeccion('resources')).toBe('portada');
+    expect(vistaDeSeccion('recursos-fichas')).toBe('fichas');
+    expect(vistaDeSeccion('recursos-juegos')).toBe('juegos');
+    expect(vistaDeSeccion('documentos')).toBeNull();
+    for (const [v, s] of Object.entries(SECCION_DE_VISTA)) expect(vistaDeSeccion(s)).toBe(v);
+  });
+});

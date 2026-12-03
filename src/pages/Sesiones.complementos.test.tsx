@@ -144,7 +144,9 @@ describe('Sesiones de EF · evaluación y circuito', () => {
     expect(onNav).not.toHaveBeenCalled();
   });
 
-  it('también se evalúa con una rúbrica desde la sesión', async () => {
+  // La ventana de evaluar con rúbrica se carga aparte (`lazy` de Rubrics): en la máquina de GitHub, la primera vez,
+  // tarda más del segundo que espera `waitFor` (3-12-2026)
+  it('también se evalúa con una rúbrica desde la sesión', { timeout: 30_000 }, async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<Harness />);
     await nuevaSesion(user);
@@ -152,7 +154,7 @@ describe('Sesiones de EF · evaluación y circuito', () => {
     await user.selectOptions(screen.getByLabelText('Instrumento que ya tienes'), 'rubrica:r1');
     await user.click(screen.getByRole('button', { name: /^Adjuntar$/ }));
     await user.click(screen.getByRole('button', { name: 'Evaluar' }));
-    await waitFor(() => expect(screen.getByText('Haz clic en el nivel para cada criterio')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Haz clic en el nivel para cada criterio')).toBeTruthy(), { timeout: 15_000 });
     expect(onNav).not.toHaveBeenCalled();
   });
 });

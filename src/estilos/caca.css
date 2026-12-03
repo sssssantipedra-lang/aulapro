@@ -1,0 +1,301 @@
+/*
+ * «Caça l'error» (1-12-2026, components/juegos/CacaLError.tsx, CacaPanel.tsx y CacaPiezas.tsx): se importa desde el
+ * juego, no desde main.tsx. Usa la base de `cuerda.css` (`.cuerda`, `.cu-*`) y lo común de `juegos.css` (`.de`,
+ * `.jg-*`). En Primaria, un patio soleado: cielo, suelo de tierra, torres de bloques de madera de colores y un pozo de
+ * piedra en medio; la frase, en una tarjeta de papel. En ESO (`.jg-eso`), la cuadrícula oscura, columnas de cuadraditos
+ * con su número y el pozo como un depósito, y el dorado al revelar. Igual en claro y en oscuro: el juego lleva su
+ * propio escenario. Los tamaños, en vmin; nada por debajo de 13 px.
+ */
+.cuerda.caca {
+  --ce-cw:clamp(150px, 15vw, 260px);
+  --ce-tw:clamp(54px, 10vmin, 150px);
+  --ce-pj:clamp(44px, 12vmin, 150px);
+  --ce-lletra:clamp(17px, 3.1vmin, 44px);
+  --ce-paper:#fffbeb;
+  --ce-tinta:#1e293b;
+  background:linear-gradient(#7dd3fc 0%, #bae6fd 55%, #a3e635 55.2%, #65a30d 62%, #a16207 62.5%, #92400e 100%);
+}
+.cuerda.caca.eso { background:#0b1220; }
+.cuerda.caca[data-fase="inicio"], .cuerda.caca[data-fase="ajustes"], .cuerda.caca[data-fase="personajes"] {
+  background:radial-gradient(circle at 50% 115%, rgba(16,185,129,.32), transparent 55%), linear-gradient(#1f2937, #111827);
+}
+
+/* ── Portada ── */
+.ce-titol { text-shadow:0 4px 0 #065f46, 0 8px 24px rgba(0,0,0,.5); }
+.ce-com { margin:0; max-width:820px; font-size:clamp(14px, 2.3vmin, 26px); line-height:1.35; color:rgba(255,255,255,.9); }
+.ce-equips { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(13px, 3vmin, 40px); }
+.ce-eq.e0 { --cu-c:#dc2626; }
+.ce-eq.e1 { --cu-c:#2563eb; }
+.ce-ajuda-tecles { margin:4px 0 0; font-size:max(13px, clamp(13px, 1.8vmin, 18px)); color:rgba(255,255,255,.7); }
+.ce-portada-img { width:min(92vw, 720px); max-height:34vh; object-fit:contain; border-radius:18px; }
+.ce-portada {
+  position:relative; width:min(88vw, 640px); height:clamp(150px, 30vh, 300px); flex:0 0 auto;
+  border-radius:22px; overflow:hidden; background:linear-gradient(#7dd3fc 0 74%, #84cc16 74% 82%, #a16207 82%);
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:end; padding:0 10% 18%;
+}
+.ce-portada .ce-torre { --bh:clamp(13px, 2.4vh, 22px); --ce-pj:clamp(40px, 9vh, 90px); }
+.ce-portada-t.t0 { justify-self:start; }
+.ce-portada-t.t1 { justify-self:end; }
+.ce-portada-pou { align-self:end; }
+.ce-portada-lupa { position:absolute; top:6%; left:50%; transform:translateX(-50%) rotate(-12deg); font-size:clamp(34px, 7vh, 70px); filter:drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
+
+/* ── La pantalla de juego: tres columnas (rojo, centro, azul) o cara a cara ── */
+.ce-joc.de[data-vista="columnas"] { grid-template-columns:minmax(0, 1fr) var(--ce-cw) minmax(0, 1fr); }
+.ce-joc.de[data-disposicion="solo-caca"] { grid-template-columns:minmax(0, 1fr) var(--ce-cw); grid-template-rows:minmax(0, 1fr); grid-template-areas:"e0 centro"; }
+.ce-joc.de[data-disposicion="solo-caca"][data-vista="cara"] { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto; grid-template-areas:"e0" "centro"; }
+.ce-joc.jg-eso { background:transparent; }
+
+/* El panel de un equipo: la cabecera, la torre y el lote */
+.ce-panel {
+  position:relative; display:flex; flex-direction:column; min-height:0; height:100%;
+  border-radius:clamp(13px, 2vmin, 24px); padding:clamp(13px, 1vmin, 14px);
+  background:rgba(255,255,255,.18); border:3px solid var(--eq-c); box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+.ce-panel.jg-eso { background:rgba(15,23,42,.92); border-width:1.5px; box-shadow:0 0 0 1px rgba(148,163,184,.15); }
+.ce-cap { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:clamp(13px, .8vmin, 10px); }
+.ce-nom {
+  display:inline-flex; align-items:center; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  padding:4px 14px; border-radius:999px; background:var(--eq-c); color:#fff; font-weight:900; font-size:max(14px, clamp(14px, 2.8vmin, 34px));
+}
+.ce-nom .eq-forma { color:#fff; }
+.ce-compte { display:inline-flex; align-items:center; gap:6px; font-weight:900; font-size:max(16px, clamp(16px, 3vmin, 40px)); color:#1e293b; background:rgba(255,255,255,.85); border-radius:12px; padding:2px 10px; }
+.ce-panel.jg-eso .ce-compte { background:transparent; color:#facc15; border:1px solid rgba(250,204,21,.4); }
+.ce-compte .ce-bloc { width:.8em; height:.6em; }
+.ce-cos { flex:1; min-height:0; display:flex; gap:clamp(13px, 1.2vmin, 16px); }
+.ce-panel.e1 .ce-cos { flex-direction:row-reverse; }
+.de[data-vista="cara"] .ce-panel.e1 .ce-cos { flex-direction:row; }
+.ce-lot { position:relative; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; container-type:inline-size; }
+.ce-zona { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:clamp(13px, 3cqi, 28px); }
+.ce-rev-cos { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:clamp(13px, 2.4cqi, 22px); }
+
+/* ── La torre ── */
+.ce-torre { position:relative; flex:0 0 var(--ce-tw); display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+.ce-pila { position:relative; display:flex; flex-direction:column-reverse; align-items:center; width:100%; }
+.ce-pis { display:block; width:78%; height:var(--bh); margin-top:1px; }
+.ce-pis:nth-child(odd) { transform:translateX(-4%); }
+.ce-pis:nth-child(even) { transform:translateX(4%); }
+.ce-pis.nou { animation:ce-cau-dalt .5s cubic-bezier(.3, 1.4, .6, 1) both; animation-delay:var(--d, 0ms); }
+@keyframes ce-cau-dalt { from { transform:translateY(-120px); opacity:0; } to { opacity:1; } }
+.ce-bloc {
+  position:relative; display:block; width:100%; height:100%; border-radius:4px;
+  background:linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 45%, rgba(0,0,0,.14)), var(--c);
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.25), 0 1px 1px rgba(0,0,0,.2);
+}
+.ce-bloc img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+.ce-bloc.fusta { background:repeating-linear-gradient(90deg, #b45309 0 6px, #92400e 6px 8px); border:1px dashed #fde68a; }
+.ce-pj { display:flex; justify-content:center; margin-bottom:-2px; }
+.ce-pj.salta { animation:ce-salta .55s ease-in-out 2; }
+@keyframes ce-salta { 0%, 100% { transform:translateY(0); } 45% { transform:translateY(-22%); } }
+.ce-torre .pj { --pj-h:var(--ce-pj); }
+.ce-torre.eso .ce-bloc { border-radius:2px; background:var(--c); box-shadow:none; opacity:.85; }
+.ce-torre.eso .ce-pis { width:56%; transform:none; }
+.ce-torre-num { font-weight:900; color:#facc15; font-size:max(14px, clamp(14px, 2.4vmin, 30px)); margin-bottom:4px; }
+.ce-torre.ex .ce-pis { width:70%; }
+/* Los bloques que se pierden ruedan hacia el pozo */
+.ce-cauen { position:absolute; left:0; right:0; bottom:20%; height:0; pointer-events:none; }
+.ce-cau { position:absolute; left:30%; width:40%; height:var(--bh); animation:ce-roda 1s ease-in both; animation-delay:var(--d, 0ms); }
+.ce-cauen.dre .ce-cau { --dir:1; }
+.ce-cauen.esq .ce-cau { --dir:-1; }
+@keyframes ce-roda { 0% { transform:translate(0, -40px) rotate(0); opacity:1; } 100% { transform:translate(calc(var(--dir) * 260px), 30px) rotate(calc(var(--dir) * 540deg)); opacity:0; } }
+
+/* ── El lote: la tarjeta de papel con la frase ── */
+.ce-decidir, .ce-rev, .ce-p12, .ce-tapa {
+  flex:1; min-height:0; display:flex; flex-direction:column; gap:clamp(13px, 1.2vmin, 14px); overflow:auto;
+  padding:clamp(13px, 1.6vmin, 22px); border-radius:clamp(13px, 1.6vmin, 20px);
+  background:var(--ce-paper); color:var(--ce-tinta); box-shadow:0 6px 0 rgba(0,0,0,.12), 0 10px 24px rgba(0,0,0,.18);
+}
+.ce-panel.jg-eso .ce-decidir, .ce-panel.jg-eso .ce-rev, .ce-panel.jg-eso .ce-tapa { background:#1e293b; color:#e2e8f0; box-shadow:none; border:1px solid rgba(148,163,184,.25); }
+.ce-frase { margin:0; font-size:clamp(17px, 7cqi, 64px); line-height:1.6; font-weight:700; }
+.ce-tros {
+  display:inline; padding:.05em .3em; margin:0 .05em; min-height:44px; border:none; border-radius:.35em;
+  background:rgba(250,204,21,.28); color:inherit; font:inherit; box-shadow:inset 0 -3px 0 rgba(202,138,4,.55);
+  -webkit-box-decoration-break:clone; box-decoration-break:clone;
+}
+.ce-tros.ap { margin-left:0; padding-left:.08em; }
+.ce-tros:not(:disabled):hover { background:rgba(250,204,21,.45); }
+.ce-tros.triat { background:color-mix(in srgb, var(--eq-c) 22%, transparent); box-shadow:inset 0 -4px 0 var(--eq-c); outline:2px solid var(--eq-c); }
+.ce-tros.canviat { color:var(--eq-c); text-decoration:underline wavy; text-underline-offset:.2em; }
+.ce-panel.jg-eso .ce-tros { background:rgba(148,163,184,.16); box-shadow:inset 0 -2px 0 rgba(250,204,21,.6); }
+.ce-panel.jg-eso .ce-tros.canviat { color:#fde047; }
+.ce-tros.cursor, .ce-totbe.cursor, .ce-si.cursor, .ce-no.cursor { outline:3px dashed #7c3aed; outline-offset:2px; }
+.ce-fila { display:flex; justify-content:flex-start; }
+.ce-totbe {
+  display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:6px 16px; border-radius:999px;
+  border:3px solid #15803d; background:#fff; color:#15803d; font-weight:900; font-size:clamp(15px, 4.2cqi, 40px); transform:rotate(-2deg);
+}
+.ce-totbe.sel { background:#15803d; color:#fff; }
+.ce-panel.jg-eso .ce-totbe { background:transparent; color:#86efac; border-color:#22c55e; transform:none; }
+.ce-panel.jg-eso .ce-totbe.sel { background:#166534; color:#fff; }
+.ce-fitxes { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:clamp(13px, .8vmin, 10px); min-height:48px; }
+.ce-fitxes.buides { display:flex; align-items:center; }
+.ce-pista { font-size:clamp(14px, 3.4cqi, 30px); opacity:.75; font-style:italic; }
+.ce-fitxa {
+  position:relative; min-height:48px; padding:6px 8px; border-radius:12px; border:2px solid #94a3b8; background:#fff; color:#0f172a;
+  font-weight:800; line-height:1.15;
+  /* Una ficha nunca parte una palabra (se leería como otra forma): la letra baja con la palabra más larga (`--llarg`) */
+  font-size:max(13px, min(clamp(15px, 4.6cqi, 44px), calc(27cqi / (var(--llarg, 8) * .6))));
+  overflow-wrap:normal; word-break:keep-all; hyphens:manual;
+}
+.ce-fitxa small { position:absolute; top:2px; left:6px; font-size:13px; line-height:1; opacity:.55; }
+.ce-fitxa.sel { border-color:var(--eq-c); background:color-mix(in srgb, var(--eq-c) 16%, #fff); box-shadow:0 0 0 2px var(--eq-c); }
+.ce-panel.jg-eso .ce-fitxa { background:#0f172a; color:#e2e8f0; border-color:rgba(148,163,184,.4); }
+.ce-aposta { display:flex; align-items:center; gap:clamp(13px, 1vmin, 12px); margin-top:auto; flex-wrap:wrap; }
+.ce-aposta-t { font-weight:900; font-size:clamp(14px, 3.6cqi, 34px); margin-right:auto; }
+.ce-apostar {
+  display:inline-flex; align-items:center; gap:6px; min-width:56px; min-height:56px; padding:6px 12px; border-radius:14px;
+  border:3px solid var(--eq-c); background:#fff; color:var(--eq-c); font-weight:900; font-size:clamp(18px, 4.6cqi, 44px); min-width:clamp(56px, 13cqi, 120px); min-height:clamp(56px, 10cqi, 96px); justify-content:center;
+}
+.ce-apostar:not(:disabled) { box-shadow:0 4px 0 color-mix(in srgb, var(--eq-c) 60%, #000); }
+.ce-apostar:not(:disabled):active, .ce-apostar.pulsada { transform:translateY(3px); box-shadow:none; }
+.ce-apostar:disabled { opacity:.35; }
+.ce-apostar-blocs { display:inline-flex; flex-direction:column-reverse; gap:1px; width:clamp(20px, 4cqi, 40px); }
+.ce-apostar-blocs .ce-bloc { height:clamp(13px, 1.4cqi, 13px); }
+.ce-panel.jg-eso .ce-apostar { background:transparent; }
+
+/* «Llest!»: la respuesta, tapada */
+.ce-tapa { align-items:center; justify-content:center; text-align:center; gap:6px; background:repeating-linear-gradient(-45deg, color-mix(in srgb, var(--eq-c) 14%, #fff) 0 14px, #fff 14px 28px); }
+.ce-tapa b { font-size:clamp(26px, 10cqi, 96px); color:var(--eq-c); font-weight:900; }
+.ce-tapa span { font-size:clamp(14px, 4cqi, 36px); opacity:.75; }
+.ce-tapa svg { color:var(--eq-c); }
+.ce-tapa.cortina b { color:#7c3aed; animation:jg-latido .5s ease-in-out infinite; }
+.ce-panel.jg-eso .ce-tapa { background:repeating-linear-gradient(-45deg, rgba(148,163,184,.08) 0 14px, transparent 14px 28px), #1e293b; }
+
+/* La cortinilla: las dos tarjetas se tapan medio segundo antes de revelar */
+.ce-cortina { position:absolute; inset:0; z-index:4; pointer-events:none; background:linear-gradient(90deg, rgba(124,58,237,.0), rgba(124,58,237,.18), rgba(124,58,237,0)); animation:ce-cortina var(--dura, 500ms) ease-in-out both; }
+@keyframes ce-cortina { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
+
+/* ── 1.º y 2.º: el dibujo y la palabra ── */
+.ce-p12 { align-items:center; text-align:center; }
+.ce-dibuix { flex:1; min-height:60px; display:flex; align-items:center; justify-content:center; }
+.ce-dibuix img { max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 4px 6px rgba(0,0,0,.2)); }
+.ce-paraula { margin:0; display:inline-flex; align-items:center; gap:10px; font-size:clamp(24px, 10cqi, 96px); font-weight:900; letter-spacing:.04em; }
+.ce-veu { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; border:2px solid currentColor; background:transparent; color:inherit; flex:0 0 auto; }
+.ce-sino { display:grid; grid-template-columns:1fr 1fr; gap:clamp(13px, 1.2vmin, 16px); width:100%; }
+.ce-si, .ce-no {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:88px; border-radius:20px;
+  border:4px solid; background:#fff; font-weight:900; font-size:clamp(15px, 4.6cqi, 40px); min-height:clamp(88px, 18cqi, 160px);
+}
+.ce-si { border-color:#16a34a; color:#15803d; }
+.ce-no { border-color:#dc2626; color:#b91c1c; }
+.ce-si.sel { background:#16a34a; color:#fff; }
+.ce-no.sel { background:#dc2626; color:#fff; }
+.ce-llest { min-height:clamp(64px, 12cqi, 110px); width:100%; border-radius:18px; border:none; background:var(--eq-c); color:#fff; font-weight:900; font-size:max(20px, clamp(20px, 4vmin, 48px)); box-shadow:0 5px 0 color-mix(in srgb, var(--eq-c) 55%, #000); }
+.ce-llest:disabled { opacity:.35; box-shadow:none; }
+
+/* ── La revelación ── */
+.ce-rev { animation:jg-rebota .45s ease-out both; }
+.ce-rev-cap { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.ce-rev .jg-sello { font-size:clamp(20px, 6.5cqi, 64px); }
+.ce-xifra { font-weight:900; font-size:clamp(20px, 6.5cqi, 64px); color:#475569; }
+.ce-xifra.mes { color:#15803d; }
+.ce-xifra.menys { color:#b91c1c; }
+.ce-xifra.pou { font-size:clamp(16px, 4.4cqi, 44px); }
+.ce-panel.jg-eso .ce-xifra.mes { color:#facc15; text-shadow:0 0 12px rgba(250,204,21,.45); }
+.ce-panel.jg-eso .ce-xifra.menys { color:#fca5a5; }
+.ce-frase.rev { font-weight:700; }
+.ce-arreglat del { color:#b91c1c; text-decoration-thickness:3px; opacity:.8; }
+.ce-arreglat ins { text-decoration:none; color:#15803d; background:rgba(34,197,94,.16); border-radius:.3em; padding:0 .2em; box-shadow:inset 0 -3px 0 #22c55e; }
+.ce-panel.jg-eso .ce-arreglat ins { color:#facc15; background:rgba(250,204,21,.12); box-shadow:inset 0 -2px 0 #facc15; }
+.ce-panel.jg-eso .ce-arreglat del { color:#fca5a5; }
+.ce-genui { background:rgba(34,197,94,.16); border-radius:.3em; padding:0 .2em; box-shadow:inset 0 -3px 0 #16a34a; }
+.ce-genui-l, .ce-regla, .ce-tambe, .ce-posat { margin:0; font-size:clamp(14px, 4.2cqi, 40px); line-height:1.35; }
+.ce-genui-l { font-weight:800; color:#166534; display:flex; align-items:flex-start; gap:8px; }
+.ce-panel.jg-eso .ce-genui-l { color:#86efac; }
+.ce-segell { flex:0 0 auto; width:1.6em; height:1.6em; border-radius:50%; border:3px double #16a34a; background:radial-gradient(circle, rgba(34,197,94,.25), transparent 70%); }
+.ce-regla { font-weight:800; }
+.ce-tambe { color:#1d4ed8; font-weight:700; }
+.ce-panel.jg-eso .ce-tambe { color:#93c5fd; }
+.ce-posat { opacity:.8; font-style:italic; }
+.ce-panel.jg-eso .ce-posat { opacity:1; font-style:normal; color:#cbd5e1; font-weight:700; }
+.ce-rev .ce-veu { align-self:flex-end; margin-top:auto; }
+.ce-rev-p12 { display:flex; align-items:center; gap:12px; justify-content:center; flex-wrap:wrap; }
+/* En 1.º y 2.º, el dibujo, la palabra y la regla, en el centro de la tarjeta */
+.ce-rev.p12 .ce-rev-cos { align-items:center; text-align:center; }
+.ce-rev-p12 img { width:clamp(60px, 14vmin, 180px); height:auto; }
+.ce-rev-p12 .ce-paraula { flex-direction:column; gap:0; }
+.ce-rev-p12 del { color:#b91c1c; font-size:max(13px, .6em); }
+.ce-bona { color:#15803d; }
+.ce-rev.r-perfecte { box-shadow:0 0 0 4px #22c55e, 0 10px 24px rgba(0,0,0,.18); }
+.ce-rev.r-fallo { box-shadow:0 0 0 4px #ef4444, 0 10px 24px rgba(0,0,0,.18); }
+.ce-rev.r-gairebe { box-shadow:0 0 0 4px #f59e0b, 0 10px 24px rgba(0,0,0,.18); }
+.ce-panel.jg-eso .ce-rev.r-perfecte { box-shadow:0 0 0 2px #facc15; }
+
+/* ── El centro: la ronda, el pozo, el tiempo y «Següent» ── */
+.ce-centre { display:flex; flex-direction:column; align-items:center; gap:clamp(13px, 1.4vmin, 16px); padding:6px 4px; min-height:0; }
+.ce-centre.jg-eso { background:transparent; }
+/* Al acabar, la barra pasa arriba del todo: el rótulo de la ronda baja por debajo de ella */
+.de:not([data-vista="cara"]) .ce-centre.fi { padding-top:calc(74px + env(safe-area-inset-top, 0px)); }
+.ce-centre > .cu-barra { justify-content:center; padding:6px; border-radius:16px; background:rgba(15,23,42,.62); }
+.ce-ronda { display:flex; flex-direction:column; align-items:center; text-align:center; padding:6px 12px; border-radius:14px; background:rgba(255,255,255,.88); color:#1e293b; font-weight:900; font-size:max(15px, clamp(15px, 2.3vmin, 30px)); }
+.ce-ronda small { font-size:max(13px, clamp(13px, 1.6vmin, 18px)); font-weight:700; }
+.ce-ronda.or { background:linear-gradient(135deg, #fde047, #f59e0b); color:#451a03; box-shadow:0 0 24px rgba(250,204,21,.7); }
+.ce-ronda.desempat { background:#7c3aed; color:#fff; }
+.ce-centre.jg-eso .ce-ronda { background:transparent; color:#e2e8f0; border:1px solid rgba(148,163,184,.35); }
+.ce-error-torre { flex-direction:column-reverse; }
+.ce-pou-caixa, .ce-error-torre { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; min-height:0; justify-content:flex-end; }
+.ce-pou-t, .ce-error-t { font-weight:900; font-size:max(14px, clamp(14px, 2vmin, 24px)); color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.35); }
+.ce-pou-ajuda { max-width:22ch; text-align:center; font-size:max(13px, clamp(13px, 1.5vmin, 17px)); color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.6); }
+.ce-error-torre .ce-torre { flex:1 1 auto; width:clamp(50px, 8vmin, 110px); }
+.ce-pou { position:relative; display:flex; flex-direction:column; align-items:center; width:clamp(80px, 11vmin, 170px); }
+.ce-pou-img { width:100%; height:auto; }
+.ce-pou-pedra {
+  display:block; width:100%; aspect-ratio:4 / 3; border-radius:12px 12px 40% 40%;
+  background:radial-gradient(ellipse at 50% 12%, #1e293b 0 30%, transparent 31%), repeating-linear-gradient(0deg, #9ca3af 0 14px, #6b7280 14px 16px), #9ca3af;
+  box-shadow:inset 0 -8px 0 rgba(0,0,0,.2), 0 6px 14px rgba(0,0,0,.3);
+}
+.ce-pou-blocs { position:absolute; top:4%; left:20%; right:20%; height:30%; display:flex; flex-wrap:wrap-reverse; justify-content:center; gap:2px; }
+.ce-pou-bloc { width:20%; height:8px; border-radius:2px; background:#f59e0b; box-shadow:inset 0 -2px 0 rgba(0,0,0,.25); }
+.ce-pou-n { position:absolute; bottom:12%; font-size:max(20px, clamp(20px, 4vmin, 48px)); color:#fff; font-weight:900; text-shadow:0 2px 0 #1f2937; }
+.ce-pou.buidat .ce-pou-blocs { animation:ce-buida .8s ease-in both; }
+@keyframes ce-buida { to { transform:translateY(-60px) scale(.5); opacity:0; } }
+.ce-pou.eso .ce-pou-pedra { border-radius:6px; background:linear-gradient(transparent 50%, rgba(250,204,21,.25) 50%), #1e293b; border:1.5px solid rgba(250,204,21,.6); box-shadow:none; }
+.ce-pou.eso .ce-pou-n { color:#facc15; text-shadow:none; }
+.ce-temps { position:relative; width:100%; max-width:240px; height:30px; border-radius:999px; background:rgba(15,23,42,.55); overflow:hidden; display:flex; align-items:center; justify-content:center; }
+.ce-temps-barra { position:absolute; left:0; top:0; bottom:0; width:calc(var(--f) * 100%); background:linear-gradient(90deg, #ef4444, #f59e0b 30%, #22c55e 70%); background-size:calc(100% / max(var(--f), .01)) 100%; transition:width .2s linear; }
+.ce-temps b { position:relative; color:#fff; font-weight:900; font-size:max(16px, clamp(16px, 2.4vmin, 26px)); text-shadow:0 1px 2px rgba(0,0,0,.7); }
+.ce-temps.poc { animation:jg-latido .5s ease-in-out infinite; }
+.ce-seguent { position:relative; overflow:hidden; font-size:max(18px, clamp(18px, 3vmin, 36px)); min-height:56px; padding:8px 22px; }
+.ce-seguent-barra { position:absolute; left:0; bottom:0; height:5px; width:calc(var(--f) * 100%); background:rgba(255,255,255,.75); }
+.ce-pausa { z-index:6; }
+.ce-cartell {
+  position:absolute; left:0; right:0; top:34%; margin:0 auto; width:max-content; max-width:92%; z-index:5; pointer-events:none;
+  display:flex; flex-direction:column; align-items:center; gap:4px; padding:clamp(13px, 2.4vmin, 28px) clamp(20px, 4vmin, 56px);
+  border-radius:24px; background:#7c3aed; color:#fff; text-align:center; box-shadow:0 14px 40px rgba(0,0,0,.4); animation:jg-rebota .5s ease-out both;
+}
+.ce-cartell.or { background:linear-gradient(135deg, #fde047, #f59e0b); color:#451a03; box-shadow:0 0 60px rgba(250,204,21,.8); }
+.ce-cartell b { font-size:max(26px, clamp(26px, 7vmin, 90px)); font-weight:900; line-height:1; }
+.ce-cartell span { font-size:max(15px, clamp(15px, 2.6vmin, 32px)); font-weight:800; }
+
+/* Cara a cara: el centro, en una franja horizontal */
+.ce-centre.h { flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; padding:4px 6px; gap:6px; border-radius:14px; background:rgba(15,23,42,.55); }
+.ce-centre.h > .cu-barra { order:9; }
+.ce-centre.h .ce-pou-caixa, .ce-centre.h .ce-error-torre { flex:0 0 auto; flex-direction:row; }
+.ce-centre.h .ce-pou { width:56px; }
+.ce-centre.h .ce-pou-ajuda { display:none; }
+.ce-centre.h .ce-temps { width:120px; }
+.ce-centre.h .ce-seguent { min-height:48px; padding:6px 14px; }
+.ce-centre.h .ce-error-torre .ce-torre { height:60px; width:40px; }
+.ce-centre.h .cu-ico { width:40px; height:40px; }
+
+/* Un móvil cara a cara: la torre más fina, la letra a su medida */
+.ce-panel.estret { --ce-tw:clamp(44px, 13vw, 70px); --ce-pj:clamp(34px, 10vw, 54px); --ce-lletra:max(16px, clamp(16px, 4.4vw, 22px)); }
+.ce-panel.estret .ce-cap { margin-bottom:2px; }
+.ce-panel.estret .ce-nom { font-size:14px; padding:2px 10px; }
+.ce-panel.estret .ce-decidir, .ce-panel.estret .ce-rev, .ce-panel.estret .ce-p12 { padding:6px 8px; gap:5px; }
+.ce-panel.estret .ce-frase { line-height:1.45; }
+.ce-panel.estret .ce-tros { min-height:36px; }
+.ce-panel.estret .ce-si, .ce-panel.estret .ce-no { min-height:72px; }
+.ce-panel.estret .ce-apostar { min-width:48px; min-height:48px; padding:4px 8px; }
+.ce-panel.estret .ce-fitxa { min-height:44px; }
+.de[data-vista="cara"] .ce-panel { padding:4px 6px; }
+
+/* El final */
+.ce-rp-dibuix { width:1.6em; height:1.6em; object-fit:contain; vertical-align:middle; margin-right:.3em; }
+
+/* «Reducir movimiento»: sin caídas, saltos ni latidos */
+.cuerda.caca.quieta .ce-pis.nou, .cuerda.caca.quieta .ce-pj.salta, .cuerda.caca.quieta .ce-cau, .cuerda.caca.quieta .ce-rev,
+.cuerda.caca.quieta .ce-temps.poc, .cuerda.caca.quieta .ce-cartell, .cuerda.caca.quieta .ce-tapa.cortina b, .cuerda.caca.quieta .ce-pou.buidat .ce-pou-blocs { animation:none; }
+@media (prefers-reduced-motion:reduce) {
+  .ce-pis.nou, .ce-pj.salta, .ce-cau, .ce-rev, .ce-temps.poc, .ce-tapa.cortina b, .ce-pou.buidat .ce-pou-blocs, .ce-cortina { animation:none; }
+}

@@ -1,0 +1,365 @@
+/*
+ * «Encaixa!» (1-12-2026, components/juegos/Encaixa.tsx, EncaixaTaller.tsx y EncaixaPeces.tsx): se importa desde el
+ * juego, no desde main.tsx. Usa la base de `cuerda.css` (`.cuerda`, `.cu-*`) y lo común de `juegos.css` (`.de`,
+ * `.jg-*`). En Primaria, una fábrica de juguetes: dos talleres con la pared de ladrillo, tarjetas de cartón, una
+ * cinta oscura con rodillos en medio y camiones; el apóstrofo, naranja y grande. Igual en claro y en oscuro: el juego
+ * lleva su propio escenario. Las piezas miden 76 x 58 px o más; los tamaños, en vmin.
+ */
+.cuerda.encaixa {
+  --en-pw:clamp(76px, 10vmin, 124px);
+  --en-ph:clamp(58px, 7.5vmin, 96px);
+  --en-cw:clamp(150px, 15vw, 250px);
+  --en-pj:clamp(48px, 11vmin, 140px);
+  --en-carto:#f3d9a8;
+  --en-carto-v:#a16207;
+  background:radial-gradient(circle at 50% 110%, rgba(16,185,129,.28), transparent 50%), linear-gradient(#1f2937, #111827);
+}
+.cuerda.encaixa .cu-ajustes-lista {
+  background:
+    linear-gradient(#152030 30%, rgba(21,32,48,0)) top / 100% 36px no-repeat local,
+    linear-gradient(rgba(21,32,48,0), #111827 70%) bottom / 100% 36px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(253,224,71,.45), transparent) top / 100% 14px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(253,224,71,.45), transparent) bottom / 100% 14px no-repeat scroll;
+}
+
+/* ── Portada ── */
+.en-titol { text-shadow:0 4px 0 #065f46, 0 8px 24px rgba(0,0,0,.5); }
+.en-com { margin:0; max-width:820px; font-size:clamp(14px, 2.3vmin, 26px); line-height:1.35; color:rgba(255,255,255,.88); }
+.en-equips { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(13px, 3vmin, 40px); }
+.en-eq.e0 { --cu-c:#dc2626; }
+.en-eq.e1 { --cu-c:#2563eb; }
+.en-ajuda-tecles { margin:8px 0 0; font-size:clamp(13px, 1.7vmin, 18px); color:rgba(255,255,255,.65); }
+.en-portada-img { max-width:min(640px, 90vw); max-height:34vh; border-radius:22px; object-fit:cover; box-shadow:0 14px 36px rgba(0,0,0,.4); }
+.en-portada { --en-portada-pj:min(clamp(52px, 13vh, 150px), 14vw); --en-pw:clamp(60px, 9vmin, 104px); --en-ph:clamp(46px, 7vmin, 80px);
+  position:relative; width:min(640px, 92vw); height:clamp(170px, 34vh, 360px); border-radius:24px; overflow:hidden;
+  background:
+    linear-gradient(transparent 70%, #78716c 70%, #57534e),
+    repeating-linear-gradient(0deg, transparent 0 22px, rgba(124,45,18,.35) 22px 24px),
+    linear-gradient(#fed7aa, #fdba74);
+  box-shadow:0 14px 36px rgba(0,0,0,.4); }
+.en-portada-cinta { position:absolute; left:8%; right:8%; top:30%; height:calc(var(--en-ph) + 24px); border-radius:14px; background:#374151; border:4px solid #1f2937;
+  display:flex; align-items:center; justify-content:space-around; box-shadow:inset 0 -6px 0 rgba(0,0,0,.35); }
+.en-portada-peca { animation:en-flota 1.8s ease-in-out infinite alternate; }
+.en-portada-peca.k1 { animation-delay:-.6s; }
+.en-portada-peca.k2 { animation-delay:-1.2s; }
+.en-portada-camio { position:absolute; bottom:4%; width:28%; }
+.en-portada-camio.c0 { left:16%; }
+.en-portada-camio.c1 { right:16%; transform:scaleX(-1); }
+.en-portada-pj { position:absolute; bottom:5%; display:flex; }
+.en-portada-pj.p0 { left:2%; }
+.en-portada-pj.p1 { right:2%; }
+@keyframes en-flota { from { transform:translateY(-4px) rotate(-3deg); } to { transform:translateY(4px) rotate(3deg); } }
+
+/* ── La partida: dos talleres y la cinta en medio ── */
+.en-juego.de[data-vista="columnas"] { grid-template-columns:minmax(0, 1fr) var(--en-cw) minmax(0, 1fr); }
+.en-juego.de[data-disposicion="solo-encaixa"] { grid-template-columns:minmax(0, 1fr) var(--en-cw); grid-template-rows:minmax(0, 1fr); grid-template-areas:"e0 centro"; }
+.en-juego.de[data-disposicion="solo-encaixa"][data-vista="cara"] { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto; grid-template-areas:"e0" "centro"; }
+.en-compte-enrere .en-encarrecs, .en-compte-enrere .en-cinta { filter:blur(10px); }
+
+/* El centro: los marcadores, los controles y la cinta */
+.en-centre { display:flex; gap:8px; min-height:0; }
+.en-centre.v { flex-direction:column; align-items:stretch; }
+.en-centre.h { display:grid; grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"marc barra" "cinta cinta"; align-items:center; gap:6px; }
+.en-centre.h .en-marcador { grid-area:marc; }
+.en-centre.h .cu-barra { grid-area:barra; }
+.en-centre.h .en-cinta { grid-area:cinta; }
+.en-centre .cu-barra { justify-content:center; }
+.en-centre.h .cu-barra { justify-content:flex-end; flex-wrap:nowrap; }
+.en-centre.h .cu-barra .cu-ico { width:40px; height:40px; }
+.en-marcador { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+.en-centre.v .en-marcador { display:grid; grid-template-columns:1fr 1fr; justify-items:center; gap:6px; }
+.en-centre.v .en-meta-t { grid-column:1 / -1; grid-row:2; }
+.en-centre.v .en-marc { min-width:0; width:100%; font-size:clamp(20px, 3.4vmin, 44px); }
+.en-marc { display:inline-flex; align-items:center; gap:6px; min-width:clamp(56px, 8vmin, 110px); justify-content:center; padding:2px clamp(13px, 1.4vmin, 18px); border-radius:999px; color:#fff; font-size:clamp(20px, 4vmin, 50px); font-weight:900; font-variant-numeric:tabular-nums; box-shadow:0 4px 0 rgba(0,0,0,.25); }
+.en-marc.e0 { background:var(--eq-rojo, #dc2626); }
+.en-marc.e1 { background:var(--eq-azul, #2563eb); }
+.en-marc .eq-forma { color:#fff; font-size:.6em; }
+.en-meta-t { display:flex; flex-direction:column; align-items:center; font-size:clamp(13px, 1.8vmin, 20px); font-weight:800; color:rgba(255,255,255,.85); }
+.en-temps { font-size:clamp(18px, 3vmin, 34px); font-variant-numeric:tabular-nums; color:#fff; }
+.en-temps.poc { color:#fde047; }
+.en-mort { color:#fde047; font-size:.9em; }
+
+/* La cinta: una banda oscura que avanza con las piezas, con rodillos a los lados */
+.en-cinta { position:relative; flex:1 1 auto; min-height:0; border-radius:16px; overflow:hidden; background:#1f2937; border:4px solid #0f172a;
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.06), 0 10px 24px rgba(0,0,0,.45); }
+.en-centre.h .en-cinta { height:calc(var(--en-ph) * 1.6 + 16px); flex:none; }
+.en-cinta-banda { position:absolute; left:10px; right:10px; top:calc(-100% / var(--n)); height:calc(100% * (var(--n) + 1) / var(--n));
+  background:repeating-linear-gradient(180deg, #4b5563 0 calc(100% / (var(--n) + 1) - 6px), #374151 calc(100% / (var(--n) + 1) - 6px) calc(100% / (var(--n) + 1)));
+  transform:translateY(calc(var(--frac, 0) * 100% / (var(--n) + 1))); border-radius:6px; }
+.en-centre.h .en-cinta-banda { top:8px; bottom:8px; left:calc(-100% / var(--n)); right:auto; height:auto; width:calc(100% * (var(--n) + 1) / var(--n));
+  background:repeating-linear-gradient(90deg, #4b5563 0 calc(100% / (var(--n) + 1) - 6px), #374151 calc(100% / (var(--n) + 1) - 6px) calc(100% / (var(--n) + 1)));
+  transform:translateX(calc(var(--frac, 0) * 100% / (var(--n) + 1))); }
+.en-cinta-rodets { position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(circle, #9ca3af 0 4px, #4b5563 5px 6px, transparent 7px) left 0 top 6px / 10px 22px repeat-y,
+    radial-gradient(circle, #9ca3af 0 4px, #4b5563 5px 6px, transparent 7px) right 0 top 6px / 10px 22px repeat-y; }
+.en-centre.h .en-cinta-rodets { background:
+    radial-gradient(circle, #9ca3af 0 4px, #4b5563 5px 6px, transparent 7px) left 6px top 0 / 22px 10px repeat-x,
+    radial-gradient(circle, #9ca3af 0 4px, #4b5563 5px 6px, transparent 7px) left 6px bottom 0 / 22px 10px repeat-x; }
+.en-cinta.parada .en-cinta-banda { transform:none; }
+
+/* ── Las piezas ── */
+.en-capa { position:absolute; inset:0; z-index:8; pointer-events:none; }
+.en-peca { position:absolute; left:0; top:0; z-index:1; transform:translate(var(--x), var(--y)) translate(-50%, -50%);
+  min-width:var(--en-pw); height:var(--en-ph); padding:0 12px; display:flex; align-items:center; justify-content:center;
+  border-radius:14px; background:linear-gradient(#fffbeb, #fde68a); border:3px solid #92400e; color:#1c1917;
+  font-weight:900; font-size:calc(var(--en-ph) * .5); line-height:1; letter-spacing:.01em; white-space:nowrap;
+  box-shadow:0 5px 0 #78350f, 0 9px 16px rgba(0,0,0,.4); pointer-events:auto; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+.en-peca.quieta { position:relative; transform:none; display:inline-flex; pointer-events:none; }
+.en-peca.en-ma { z-index:5; cursor:grabbing; transform:translate(var(--x), var(--y)) translate(-50%, -50%) scale(1.14) rotate(-2deg); box-shadow:0 10px 0 #78350f, 0 18px 30px rgba(0,0,0,.5); }
+.en-peca.tornant { transition:transform .28s cubic-bezier(.2,.9,.3,1.2); }
+.en-peca-t { display:inline-flex; align-items:baseline; }
+.en-apos { color:#ea580c; font-size:1.35em; line-height:.6; margin:0 .02em; transform:translateY(.05em); }
+.encaixa.maj .en-peca-t { text-transform:uppercase; }
+.encaixa[data-vista="cara"] .en-juego:not([data-disposicion="solo-encaixa"]) .en-peca:not(.quieta) { flex-direction:column; justify-content:space-evenly; height:calc(var(--en-ph) * 1.5); font-size:calc(var(--en-ph) * .44); padding:2px 10px; }
+.en-peca-girada { transform:rotate(180deg); opacity:.92; }
+.en-peca.daurada { background:linear-gradient(#fef9c3, #facc15); border-color:#a16207; box-shadow:0 5px 0 #854d0e, 0 0 22px 6px rgba(250,204,21,.65); animation:en-brilla 1s ease-in-out infinite alternate; }
+.en-estrella { position:absolute; top:-12px; left:-10px; font-size:22px; color:#facc15; text-shadow:0 0 6px #a16207, 0 2px 0 #854d0e; }
+@keyframes en-brilla { from { filter:brightness(1); } to { filter:brightness(1.18); } }
+.en-peca.marcada { outline:4px solid #fde047; outline-offset:3px; }
+.en-marca, .en-sel { position:absolute; top:-12px; display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; color:#fff; font-size:13px; border:2px solid #fff; }
+.en-marca { right:-10px; }
+.en-sel { left:-10px; top:auto; bottom:-12px; }
+.en-marca.e0, .en-sel.e0 { background:#dc2626; }
+.en-marca.e1, .en-sel.e1 { background:#2563eb; }
+.en-peca.triada { outline:4px dashed #fff; outline-offset:4px; }
+
+/* ── El taller de un equipo ── */
+.en-taller { position:relative; display:flex; flex-direction:column; gap:clamp(13px, 1vmin, 12px); padding:clamp(13px, 1.2vmin, 14px); border-radius:18px; overflow:hidden; min-height:0;
+  border:3px solid color-mix(in srgb, var(--eq-c) 70%, #000); }
+.en-fons, .en-fons-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.en-fons { background:
+    linear-gradient(transparent 78%, #a8a29e 78%, #78716c),
+    repeating-linear-gradient(0deg, transparent 0 26px, rgba(124,45,18,.28) 26px 28px),
+    repeating-linear-gradient(90deg, transparent 0 54px, rgba(124,45,18,.16) 54px 56px),
+    linear-gradient(#fed7aa, #fdba74); }
+.en-taller.e1 .en-fons { background:
+    linear-gradient(transparent 78%, #a8a29e 78%, #78716c),
+    repeating-linear-gradient(0deg, transparent 0 26px, rgba(30,58,138,.2) 26px 28px),
+    repeating-linear-gradient(90deg, transparent 0 54px, rgba(30,58,138,.12) 54px 56px),
+    linear-gradient(#e0f2fe, #bae6fd); }
+.en-finestra { position:absolute; top:6%; width:14%; height:16%; border-radius:6px 6px 0 0; background:linear-gradient(#bfdbfe, #e0f2fe); border:4px solid #78350f; opacity:.75; }
+.en-finestra.f1 { left:8%; }
+.en-finestra.f2 { right:8%; }
+.en-prestatge { position:absolute; left:30%; right:30%; top:16%; height:6px; background:#92400e; box-shadow:0 -14px 0 -2px #d97706, 30px -14px 0 -2px #b45309, -30px -14px 0 -2px #f59e0b; opacity:.6; }
+.en-cap { position:relative; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.en-nom { display:inline-flex; align-items:center; gap:6px; padding:3px 12px; border-radius:999px; background:var(--eq-c); color:#fff; font-weight:900; font-size:clamp(14px, 2vmin, 24px); box-shadow:0 3px 0 rgba(0,0,0,.25); max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.en-compte { display:inline-flex; align-items:baseline; gap:2px; padding:2px 12px; border-radius:12px; background:rgba(255,255,255,.85); color:#1c1917; font-weight:900; }
+.en-compte-n { font-size:clamp(20px, 3.4vmin, 40px); }
+.en-compte-de { font-size:clamp(14px, 2vmin, 22px); color:#57534e; }
+
+/* Los encargos: tarjetas de cartón */
+.en-encarrecs { position:relative; flex:1 1 auto; min-height:0; display:grid; gap:clamp(13px, 1.2vmin, 14px); grid-template-rows:repeat(var(--n), minmax(0, 1fr)); }
+.en-taller[data-forma="ancho"] .en-encarrecs { grid-template-rows:minmax(0, 1fr); grid-template-columns:repeat(var(--n), minmax(0, 1fr)); }
+.en-enc { position:relative; min-height:0; display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; gap:clamp(13px, 1.2vmin, 16px);
+  padding:clamp(13px, 1.2vmin, 14px); border-radius:14px; color:#1c1917; background:linear-gradient(#fbe7c1, var(--en-carto)); border:3px solid #b45309;
+  box-shadow:0 5px 0 #92400e, 0 10px 18px rgba(0,0,0,.22); transition:transform .15s, box-shadow .15s; }
+.en-enc.sense-dibuix { grid-template-columns:minmax(0, 1fr); }
+.en-taller[data-forma="ancho"] .en-enc { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto; justify-items:center; text-align:center; }
+.en-taller[data-forma="ancho"] .en-enc.sense-dibuix { grid-template-rows:minmax(0, 1fr); }
+.en-enc-dibuix { width:clamp(52px, 17vmin, 200px); height:100%; max-height:clamp(52px, 19vmin, 220px); object-fit:contain; filter:drop-shadow(0 3px 0 rgba(0,0,0,.15)); }
+.en-taller[data-forma="ancho"] .en-enc-dibuix { width:100%; height:100%; max-height:none; min-height:0; }
+.en-enc-text { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:0; font-weight:800; font-size:clamp(18px, 3.8vmin, 52px); line-height:1.25; }
+.en-taller[data-forma="ancho"] .en-enc-text { justify-content:center; }
+.en-enc-text.majuscules { text-transform:uppercase; letter-spacing:.02em; }
+.en-despres { white-space:pre-wrap; }
+.en-forat { display:inline-flex; align-items:center; justify-content:center; margin:0 .2em; }
+.en-forat.dins { margin:0 .05em; }
+.en-forat-buit { display:inline-block; width:calc(var(--en-pw) * .8); height:calc(var(--en-ph) * .78); border-radius:12px; border:3px dashed #92400e; background:rgba(255,255,255,.55); }
+.en-forat.dins .en-forat-buit { width:calc(var(--en-pw) * .62); }
+.en-enc.sobre { transform:scale(1.035); box-shadow:0 0 0 5px var(--eq-c), 0 0 24px 6px color-mix(in srgb, var(--eq-c) 60%, transparent); }
+.en-enc.sobre .en-forat-buit { background:color-mix(in srgb, var(--eq-c) 25%, #fff); border-style:solid; border-color:var(--eq-c); }
+.en-enc.triat { box-shadow:0 0 0 4px #fff, 0 0 0 8px var(--eq-c); }
+.en-enc.ajuda .en-forat-buit { border-color:var(--eq-c); border-style:solid; animation:en-ajuda .7s ease-in-out infinite alternate; }
+@keyframes en-ajuda { from { box-shadow:0 0 0 0 rgba(253,224,71,.0); } to { box-shadow:0 0 0 6px rgba(253,224,71,.9); } }
+.en-decideix { background:#fde047; color:#7c2d12; border-radius:4px; padding:0 .05em; text-decoration:underline 3px #ea580c; }
+.en-enc.daurat { background:linear-gradient(#fef9c3, #fde68a); border-color:#a16207; box-shadow:0 5px 0 #854d0e, 0 0 18px 4px rgba(250,204,21,.6); }
+.en-enc.expres { border-color:#7c3aed; box-shadow:0 5px 0 #5b21b6, 0 0 16px 3px rgba(124,58,237,.5); }
+.en-cinta-valor { position:absolute; top:-12px; right:10px; z-index:2; padding:3px 12px; border-radius:999px; font-weight:900; font-size:clamp(14px, 2.2vmin, 26px); color:#fff; background:#7c3aed; box-shadow:0 2px 0 rgba(0,0,0,.3); }
+.en-enc.daurat .en-cinta-valor { background:#a16207; }
+.en-enc.perdut { opacity:.55; filter:grayscale(.8); }
+.en-perdut { position:absolute; inset:auto 6px 6px; text-align:center; font-weight:800; font-size:clamp(13px, 1.6vmin, 18px); }
+.en-motiu { position:absolute; left:4px; right:4px; bottom:4px; z-index:3; padding:6px 10px; border-radius:10px; background:#fee2e2; color:#7f1d1d; border:2px solid #dc2626;
+  font-weight:900; font-size:clamp(15px, 2.6vmin, 30px); line-height:1.2; text-align:center; text-transform:none; animation:en-apareix .18s ease-out; box-shadow:0 6px 16px rgba(0,0,0,.25); }
+.en-taller[data-forma="ancho"] .en-motiu { inset:4px; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:clamp(13px, 2.3vmin, 28px); }
+.encaixa.maj .en-motiu, .encaixa.maj .en-nota { text-transform:uppercase; }
+.en-solo .en-marc.e0 { background:#7c3aed; }
+.en-motiu.info { background:#fef9c3; color:#713f12; border-color:#ca8a04; }
+@keyframes en-apareix { from { transform:scale(.85); opacity:0; } to { transform:none; opacity:1; } }
+.en-veu { position:absolute; top:4px; left:4px; width:44px; height:44px; border-radius:50%; border:2px solid #b45309; background:#fff7ed; color:#92400e; display:inline-flex; align-items:center; justify-content:center; }
+.en-encaixada { position:relative; display:inline-flex; }
+.en-encaixada .en-peca { height:calc(var(--en-ph) * .8); min-width:calc(var(--en-pw) * .78); font-size:calc(var(--en-ph) * .42); border-color:#15803d; background:linear-gradient(#f0fdf4, #bbf7d0); box-shadow:0 3px 0 #166534; }
+.en-encaixada .en-peca.clic { animation:en-clic .35s cubic-bezier(.2,.9,.3,1.4); }
+.en-fusio { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); white-space:nowrap; font-size:max(13px, .6em); font-weight:900; color:#15803d; animation:en-fusio .5s ease-in forwards; }
+@keyframes en-clic { 0% { transform:scale(1.4); } 60% { transform:scale(.92); } 100% { transform:scale(1); } }
+@keyframes en-fusio { 0% { opacity:1; transform:translate(-50%, 0) scale(1); } 100% { opacity:0; transform:translate(-50%, 70%) scale(.5); } }
+.en-enc.fet { animation:en-tanca 1.5s ease-in forwards; }
+@keyframes en-tanca {
+  0% { transform:none; }
+  15% { transform:scale(1.05); border-color:#15803d; box-shadow:0 0 0 6px #22c55e, 0 10px 18px rgba(0,0,0,.2); }
+  55% { transform:scale(.96); opacity:1; }
+  100% { transform:translateY(-40%) scale(.35); opacity:0; }
+}
+.en-enc-chispas { position:absolute; inset:0; pointer-events:none; }
+.en-enc .jg-sello { position:absolute; right:8px; top:8px; font-size:clamp(20px, 3.5vmin, 40px); }
+.en-bloqueig { position:absolute; inset:0; z-index:4; border-radius:14px; background:rgba(15,23,42,.28); pointer-events:none; }
+.en-bloqueig-ind { flex:1 1 auto; max-width:40%; display:inline-flex; align-items:center; gap:8px; padding:4px 12px; border-radius:999px; background:#1e293b; color:#fde047; }
+.en-bloqueig-ind svg { flex:none; }
+.en-bloqueig-barra { flex:1 1 auto; height:8px; border-radius:4px; background:#fde047; transform-origin:left; animation:en-barra linear forwards; }
+@keyframes en-barra { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+/* El bloqueo dura lo que el porqué: la tarjeta que lo enseña queda por encima de la sombra, y con la pausa la barra
+   se para (el bloqueo va con el tiempo de juego) */
+.en-encarrecs .en-enc.amb-motiu { z-index:5; }
+.en-pausa-joc .en-bloqueig-barra { animation-play-state:paused; }
+
+/* El pie: el personaje, el camión y el cajón */
+.en-peu { position:relative; display:flex; align-items:flex-end; justify-content:space-between; gap:clamp(13px, 1.2vmin, 14px); min-height:calc(var(--en-pj) * .8); }
+.en-taller[data-forma="ancho"] .en-peu { min-height:calc(var(--en-pj) * .7); }
+.en-pj { position:relative; display:flex; z-index:2; }
+.en-pj.porta { animation:en-porta 1.2s ease-in-out; }
+@keyframes en-porta { 0% { transform:none; } 45%, 55% { transform:translateX(calc(var(--en-camw, 120px) * .75)); } 100% { transform:none; } }
+.en-pj-caixa { position:absolute; left:50%; top:-14%; width:calc(var(--en-pj) * .34); aspect-ratio:1; transform:translateX(-50%); border-radius:3px; background:linear-gradient(#e8c48f, #c9984f); border:2px solid #92400e; animation:en-deixa 1.2s linear forwards; }
+@keyframes en-deixa { 0%, 48% { opacity:1; } 52%, 100% { opacity:0; } }
+.en-peu { --en-camw:clamp(90px, 16vmin, 190px); }
+.en-cajo { position:relative; display:flex; align-items:flex-end; justify-content:center; width:calc(var(--en-pw) * 1.15); height:calc(var(--en-ph) * 1.25); border-radius:12px;
+  border:3px dashed #78350f; background:rgba(255,255,255,.4); }
+.en-cajo.sobre { border-style:solid; border-color:var(--eq-c); background:color-mix(in srgb, var(--eq-c) 22%, #fff); }
+.en-cajo-t { font-size:clamp(13px, 1.5vmin, 15px); font-weight:800; color:#78350f; margin-bottom:2px; }
+.en-nota { position:absolute; left:50%; top:clamp(40px, 7vmin, 80px); z-index:6; transform:translateX(-50%); display:flex; flex-direction:column; gap:2px; max-width:92%; padding:8px 14px; border-radius:14px;
+  background:#fef9c3; color:#713f12; border:3px solid #ca8a04; box-shadow:0 8px 20px rgba(0,0,0,.3); text-align:center; animation:en-apareix .2s ease-out; pointer-events:none; }
+.en-nota b { font-size:clamp(14px, 2.2vmin, 24px); }
+.en-nota small { font-size:clamp(13px, 1.7vmin, 18px); font-weight:700; }
+.en-tecles { position:absolute; right:10px; bottom:6px; font-size:13px; font-weight:800; color:rgba(28,25,23,.55); pointer-events:none; }
+@media (pointer: coarse) { .en-tecles { display:none; } }
+
+/* El camión: la caja de carga del color del equipo, la cabina y las ruedas, con las cajas cargadas */
+.en-camio { --en-camw:clamp(90px, 16vmin, 190px); position:relative; display:inline-flex; flex-direction:column; align-items:stretch; width:var(--en-camw); }
+.en-camio-carrega { display:flex; flex-wrap:wrap-reverse; align-content:flex-start; gap:2px; min-height:calc(var(--en-camw) * .24); padding:0 26% 2px 4px; }
+.en-caixeta { width:calc(var(--en-camw) * .11); aspect-ratio:1; border-radius:2px; background:linear-gradient(#e8c48f, #c9984f); border:1px solid #92400e; animation:en-carrega .3s ease-out; }
+.en-camio-img { width:100%; }
+.en-camio-cos { position:relative; display:block; height:calc(var(--en-camw) * .36); }
+.en-camio-cos::before { content:''; position:absolute; left:0; bottom:22%; width:72%; height:78%; border-radius:6px; background:var(--eq-c, #dc2626); box-shadow:inset 0 -6px 0 rgba(0,0,0,.2); }
+.en-camio.e0 { --eq-c:#dc2626; }
+.en-camio.e1 { --eq-c:#2563eb; }
+.en-camio-cabina { position:absolute; right:0; bottom:22%; width:26%; height:62%; border-radius:4px 12px 4px 4px; background:color-mix(in srgb, var(--eq-c) 70%, #000);
+  box-shadow:inset -6px 6px 0 -2px #bae6fd; }
+.en-camio-roda { position:absolute; bottom:0; width:22%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle, #9ca3af 0 28%, #111827 30%); }
+.en-camio-roda.r1 { left:10%; }
+.en-camio-roda.r2 { right:6%; }
+.en-camio-meta { position:absolute; left:0; right:0; bottom:-8px; height:5px; border-radius:3px; background:rgba(0,0,0,.2); overflow:hidden; }
+.en-camio-meta::after { content:''; position:absolute; inset:0; transform-origin:left; transform:scaleX(var(--p)); background:#22c55e; transition:transform .4s; }
+@keyframes en-carrega { from { transform:translateY(-14px) scale(.6); opacity:0; } to { transform:none; opacity:1; } }
+.en-caixa-vola { position:absolute; left:40%; top:-10%; width:22%; aspect-ratio:1; border-radius:3px; background:linear-gradient(#e8c48f, #c9984f); border:2px solid #92400e; animation:en-vola 1.1s ease-in forwards; }
+@keyframes en-vola { from { transform:translate(-50%, -160%) scale(1.3); opacity:1; } 70% { opacity:1; } to { transform:translate(-50%, 30%) scale(.7); opacity:0; } }
+
+/* ── Los carteles: la pieza dorada, la muerte súbita ── */
+.en-capa-cartell { position:absolute; inset:0; z-index:12; display:flex; flex-direction:column; align-items:center; justify-content:space-around; pointer-events:none; }
+.en-cartell { display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 28px; border-radius:20px; background:rgba(15,23,42,.92); color:#fff; border:3px solid #22c55e; box-shadow:0 14px 40px rgba(0,0,0,.5); animation:en-cartell .35s cubic-bezier(.2,.9,.3,1.3); text-align:center; }
+.en-cartell.daurat { border-color:#facc15; }
+.en-cartell.girat { transform:rotate(180deg); animation:none; }
+.en-cartell-t { font-size:clamp(24px, 5vmin, 64px); font-weight:900; }
+.en-cartell.daurat .en-cartell-t { color:#facc15; }
+.en-cartell-sub { font-size:clamp(14px, 2.2vmin, 26px); font-weight:700; color:rgba(255,255,255,.88); }
+@keyframes en-cartell { from { transform:scale(.6); opacity:0; } to { transform:none; opacity:1; } }
+.en-pausa { z-index:14; }
+
+/* ── El final: la carrera de los camiones ── */
+.en-carrera { --en-carril-pj:clamp(40px, 10vmin, 120px); position:absolute; inset:0; z-index:15; display:flex; flex-direction:column; justify-content:center; gap:clamp(13px, 4vmin, 48px);
+  padding:0 clamp(13px, 4vw, 60px); background:linear-gradient(#bae6fd, #e0f2fe 55%, #86efac 55%, #4ade80); }
+.en-meta { position:absolute; right:clamp(13px, 3vw, 40px); top:10%; bottom:10%; width:clamp(18px, 3vw, 40px); display:flex; }
+.en-meta img { width:100%; object-fit:contain; }
+.en-meta-bandera { flex:1; background:conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 16px 16px; border-radius:4px; box-shadow:0 0 0 3px #111; }
+.en-carril { position:relative; height:clamp(110px, 24vmin, 260px); border-radius:14px; background:repeating-linear-gradient(90deg, #4b5563 0 40px, #6b7280 40px 80px); box-shadow:inset 0 -6px 0 rgba(0,0,0,.25); }
+.en-carril-nom { position:absolute; left:10px; top:6px; display:inline-flex; gap:6px; align-items:center; font-weight:900; color:#fff; font-size:clamp(14px, 2vmin, 22px); }
+.en-carril-camio { position:absolute; left:0; bottom:6px; display:flex; flex-direction:column; align-items:center; animation:en-corre var(--dura) cubic-bezier(.4,.05,.35,1) forwards; }
+.en-carril-pj { display:flex; margin-bottom:-12px; z-index:1; }
+.en-carrera .en-camio { --en-camw:clamp(120px, 20vmin, 260px); }
+@keyframes en-corre { from { left:0; } to { left:calc(var(--fins) * (100% - clamp(120px, 20vmin, 260px))); } }
+.en-carrera.quieta .en-carril-camio { animation:none; left:calc(var(--fins) * (100% - clamp(120px, 20vmin, 260px))); }
+
+/* ── «Toda la clase»: un solo taller con 4 encargos ── */
+.en-solo .en-taller { border-color:#7c3aed; }
+.en-solo .en-encarrecs { grid-template-rows:repeat(2, minmax(0, 1fr)); grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.en-solo .en-taller[data-forma="ancho"] .en-encarrecs { grid-template-rows:repeat(2, minmax(0, 1fr)); grid-template-columns:repeat(2, minmax(0, 1fr)); }
+
+/* ── Con «reducir movimiento», nada se desliza ni late ── */
+.cuerda.encaixa.quieta .en-peca, .cuerda.encaixa.quieta .en-enc, .cuerda.encaixa.quieta .en-portada-peca, .cuerda.encaixa.quieta .en-forat-buit,
+.cuerda.encaixa.quieta .en-encaixada .en-peca, .cuerda.encaixa.quieta .en-fusio, .cuerda.encaixa.quieta .en-cartell, .cuerda.encaixa.quieta .en-caixeta { animation:none; transition:none; }
+.cuerda.encaixa.quieta .en-enc.fet { opacity:.6; }
+@media (prefers-reduced-motion: reduce) {
+  .en-peca, .en-enc, .en-portada-peca, .en-forat-buit, .en-fusio, .en-cartell, .en-caixeta, .en-caixa-vola { animation:none !important; transition:none !important; }
+}
+
+/* ── Los pronombres (5.º, 6.º y ESO; tanda 3, 2-12-2026): la frase de partida arriba y la respuesta con su hueco ── */
+.en-enc-text.pron { display:flex; flex-direction:column; align-items:flex-start; gap:clamp(13px, .5vmin, 6px); font-size:clamp(16px, 3.3vmin, 46px); line-height:1.3; }
+.en-taller[data-forma="ancho"] .en-enc-text.pron { align-items:center; text-align:center; }
+.en-context { font-size:max(13px, .68em); font-weight:700; color:#57534e; line-height:1.25; }
+.en-ref { font-weight:900; color:#7c2d12; text-decoration:underline 2px #ea580c; text-underline-offset:3px; }
+.en-resposta { display:block; }
+.en-tros { white-space:pre-wrap; }
+.en-forat.pron { display:inline-flex; vertical-align:middle; margin:0 .08em; }
+.en-forat.pron.encl { margin:0 .08em 0 .02em; }
+.en-forat.pron .en-forat-buit { width:calc(var(--en-pw) * .78); height:calc(var(--en-ph) * .7); }
+.en-forat.pron .en-encaixada .en-peca { padding:0 6px; }
+/* El guion de los pronombres, morado y grande, como el apóstrofo naranja */
+.en-guio { color:#7c3aed; font-weight:900; margin:0 .02em; }
+
+/* ── ESO: sobrio. Banda oscura, tarjetas planas, piezas como teclas planas y el camión como barra de progreso ── */
+.cuerda.encaixa.jg-eso { background:#0b1220; }
+.jg-eso .en-taller { border:1.5px solid color-mix(in srgb, var(--eq-c) 65%, #334155); border-radius:12px;
+  background:linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px) 0 0 / 100% 22px,
+    linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px) 0 0 / 22px 100%, #111827; }
+.jg-eso .en-fons, .jg-eso .en-fons-img { display:none; }
+.jg-eso .en-nom { box-shadow:none; }
+.jg-eso .en-compte { background:#1e293b; color:#e2e8f0; border:1px solid rgba(148,163,184,.3); }
+.jg-eso .en-compte-de { color:#94a3b8; }
+.jg-eso .en-enc { background:#1e293b; color:#e2e8f0; border:1.5px solid rgba(148,163,184,.35); box-shadow:none; border-radius:10px; }
+.jg-eso .en-context { color:#94a3b8; }
+.jg-eso .en-ref { color:#fde68a; text-decoration-color:#facc15; }
+.jg-eso .en-forat-buit { border:2px dashed #64748b; background:rgba(15,23,42,.6); border-radius:8px; }
+.jg-eso .en-enc.sobre .en-forat-buit { background:color-mix(in srgb, var(--eq-c) 30%, #0f172a); border-color:var(--eq-c); }
+.jg-eso .en-enc.daurat { background:#1e293b; border-color:#facc15; box-shadow:0 0 0 1px #facc15, 0 0 18px 2px rgba(250,204,21,.35); }
+.jg-eso .en-enc.expres { border-color:#a78bfa; box-shadow:0 0 0 1px #a78bfa; }
+.jg-eso .en-decideix { background:#facc15; color:#0f172a; text-decoration:none; }
+.jg-eso .en-peca { background:#e2e8f0; border:1.5px solid #94a3b8; color:#0f172a; border-radius:8px; box-shadow:0 2px 0 #64748b; }
+.jg-eso .en-peca.en-ma { box-shadow:0 6px 16px rgba(0,0,0,.5); }
+.jg-eso .en-peca.daurada { background:#fde68a; border-color:#facc15; box-shadow:0 0 14px 3px rgba(250,204,21,.55); }
+.jg-eso .en-apos { color:#c2410c; }
+.jg-eso .en-guio { color:#6d28d9; }
+.jg-eso .en-encaixada .en-peca { background:#bbf7d0; border-color:#16a34a; box-shadow:none; }
+.jg-eso .en-cinta { background:#0f172a; border:1.5px solid #334155; box-shadow:none; }
+.jg-eso .en-cinta-banda { background:repeating-linear-gradient(180deg, #1e293b 0 calc(100% / (var(--n) + 1) - 2px), #0f172a calc(100% / (var(--n) + 1) - 2px) calc(100% / (var(--n) + 1))); }
+.jg-eso .en-centre.h .en-cinta-banda { background:repeating-linear-gradient(90deg, #1e293b 0 calc(100% / (var(--n) + 1) - 2px), #0f172a calc(100% / (var(--n) + 1) - 2px) calc(100% / (var(--n) + 1))); }
+.jg-eso .en-cinta-rodets { display:none; }
+.jg-eso .en-cajo { border:1.5px dashed #64748b; background:rgba(15,23,42,.5); border-radius:8px; }
+.jg-eso .en-cajo-t { color:#94a3b8; }
+.jg-eso .en-tecles { color:rgba(226,232,240,.45); }
+/* El personaje, más pequeño y con halo; el camión, una barra de progreso con las cajas */
+.jg-eso .en-pj { --en-pj:clamp(40px, 8vmin, 96px); filter:drop-shadow(0 0 8px color-mix(in srgb, var(--eq-c) 70%, transparent)); }
+.jg-eso .en-camio-cos, .jg-eso .en-camio-img { display:none; }
+.jg-eso .en-camio-carrega { padding:2px 4px; min-height:0; }
+.jg-eso .en-caixeta { background:var(--eq-c); border:none; border-radius:2px; }
+.jg-eso .en-camio-meta { position:relative; bottom:auto; height:8px; margin-top:4px; background:#1e293b; border:1px solid #334155; }
+.jg-eso .en-camio-meta::after { background:var(--eq-c); }
+.jg-eso .en-motiu { background:#1f2937; color:#fecaca; border:1.5px solid #f87171; box-shadow:0 6px 16px rgba(0,0,0,.4); }
+.jg-eso .en-motiu.info { background:#1f2937; color:#fde68a; border-color:#facc15; }
+.jg-eso .en-nota { background:#1e293b; color:#fde68a; border:1.5px solid #facc15; }
+.jg-eso .en-veu { background:#1e293b; color:#e2e8f0; border-color:#475569; }
+/* El repaso de los pronombres: la frase de partida, pequeña, encima de la buena */
+.en-rp-context { display:block; font-size:max(13px, .62em); font-weight:700; opacity:.75; margin-bottom:2px; }
+/* Las piezas largas de los pronombres encogen la letra (como mucho, a un 60 %) para no pisar la bandeja de al lado */
+.en-peca[style*="--ll"] { font-size:calc(var(--en-ph) * .5 * max(.6, min(1, 4.6 / var(--ll)))); padding:0 8px; }
+.encaixa[data-vista="cara"] .en-juego:not([data-disposicion="solo-encaixa"]) .en-peca[style*="--ll"]:not(.quieta) { font-size:calc(var(--en-ph) * .44 * max(.6, min(1, 4.6 / var(--ll)))); padding:2px 6px; }
+.en-context { font-size:max(13px, .68em); }
+.en-taller[data-forma="ancho"] .en-enc-text.pron { font-size:clamp(18px, 4.6vmin, 46px); }
+.en-pega { white-space:nowrap; }
+/* Con los pronombres, el «Molt bé!» baja al pie del taller: arriba tapaba la frase de partida que se está leyendo */
+.encaixa:is([data-tramo="p56"], [data-tramo="e12"], [data-tramo="e34"]) .en-nota { top:auto; bottom:6px; }
+/* El verbo y su hueco de detrás no se separan al partir la línea (el `pre-wrap` de `.en-tros` dejaba cortar entre los dos) */
+.en-pega .en-tros { white-space:nowrap; }
+/* En el móvil (cara a cara), el «Molt bé!» va en el pie, entre el personaje y el cajón, sin repetir la frase, que ya se ve
+   encajada en su tarjeta: así no tapa la tarjeta de al lado (revisión del 3-12-2026) */
+.encaixa[data-vista="cara"]:is([data-tramo="p56"], [data-tramo="e12"], [data-tramo="e34"]) .en-nota { bottom:4px; left:44%; padding:3px 10px; max-width:min(54%, 250px); gap:0; border-width:2px; border-radius:10px; }
+.encaixa[data-vista="cara"]:is([data-tramo="p56"], [data-tramo="e12"], [data-tramo="e34"]) .en-nota-frase { display:none; }
+.encaixa[data-vista="cara"]:is([data-tramo="p56"], [data-tramo="e12"], [data-tramo="e34"]) .en-nota b { font-size:14px; }
+.encaixa[data-vista="cara"]:is([data-tramo="p56"], [data-tramo="e12"], [data-tramo="e34"]) .en-nota small { font-size:13px; line-height:1.2; }

@@ -121,6 +121,37 @@ cerrar. Un alumno abre su ficha; una clase, su alumnado; una rúbrica o una
 situación de aprendizaje llevan a su pantalla con el título ya escrito en su
 buscador; lo demás, a su pantalla. Sin escribir nada salen las pantallas del
 menú. No sale nada del dispositivo.
+AVISOS (LA CAMPANA): junto a «Buscar» está la campana (en el móvil, junto a la
+lupa de la barra de arriba), con el número de avisos. Al pulsarla se abre el
+panel «Avisos», agrupado por tipo y con lo más urgente primero: eventos de la
+Agenda a los que les faltan 5 días o menos (con «Hoy», «Mañana» o «Faltan 3
+días» y su clase; abren la Agenda en ese día), alumnado que necesita atención
+(el mismo radar de «Necesitan atención» del Inicio, con su motivo; abre su
+ficha), notas a medio poner (actividades de la evaluación de hoy que la mitad
+de la clase o más ya tiene calificadas y a las que les falta la nota de
+alguien, sin contar al alumnado exento de Educación Física ese día; abre el
+Cuaderno en esa clase y en la asignatura de la actividad) y tareas sin hacer
+(se marcan como hechas desde el panel, y justo después se puede deshacer con
+«Deshacer»). Cada aviso, menos las tareas, tiene «Ya lo he visto», que lo oculta
+en este dispositivo y baja el número; vuelve si cambia el motivo (un evento
+cuando pasa a ser mañana u hoy, un alumno si la regla es otra o habla de otra
+asignatura, o a las 4 semanas), y «Volver a enseñarlos», abajo, los devuelve. Sin avisos, la campana va sin
+número y el panel dice que no hay nada pendiente. Se cierra con Esc, con la X,
+tocando fuera o con el botón de atrás. Lo calcula la aplicación con reglas, sin
+IA, y nada sale del dispositivo. Los avisos escritos a mano en la ficha de un
+alumno no entran: siguen en «Necesitan atención» del Inicio.
+EVENTOS CERCANOS: un evento al que le faltan 5 días o menos (de hoy al quinto
+día, nunca uno ya pasado) parpadea 5 veces con el color de la app al entrar en
+la Agenda o en el Inicio, y después se queda marcado con un anillo del mismo
+color. En la Agenda: en el mes, el día lleva el anillo y, debajo del
+calendario, «Eventos próximos» dice cuánto falta para cada día («Hoy»,
+«Mañana», «Faltan 3 días») y lo elige al pulsarlo; en el día elegido, cada
+evento lleva lo que falta al lado; en la semana, el evento lleva el anillo y lo
+que falta va bajo la fecha del día (la semana enseña de lunes a viernes: un
+evento cercano en fin de semana sale en el mes y en la campana); y la tarjeta
+«Agenda mensual» de la portada lo dice de su próximo evento. En el Inicio, en
+«Tu semana» y en «Próximos eventos», con lo que falta al lado. Con «reducir
+movimiento» activado en el sistema no parpadea: solo queda la marca.
 En las pantallas que trabajan clase a clase (Cuaderno, Asistencia, Informes,
 Actas…) la clase se elige arriba: con pocas clases, botones con su color; con
 más de seis, un desplegable agrupado en Primaria, ESO y otras clases, con
@@ -378,8 +409,20 @@ Tiene TRES PESTAÑAS arriba:
    todo el curso; lo que cuenta cada nota dentro de su categoría se reparte
    entre las de su evaluación. Una rúbrica, una diana o una escala de registro
    tiene una columna por evaluación: usarla en el segundo trimestre no cambia
-   la nota del primero. «Exportar a Excel» saca la evaluación que se ve o, en
-   «Curso», todo con la nota de cada evaluación y la final.
+   la nota del primero. «Exportar a Excel» descarga un Excel de verdad (.xlsx),
+   que se abre igual en Excel (Windows y Mac), Google Sheets, Numbers, LibreOffice
+   y el móvil: arriba, la clase, la asignatura, la evaluación con sus fechas y el
+   día; una fila por alumno y una columna por actividad, con su categoría, su
+   fecha y su peso debajo del nombre; después, las partes del bloque de trabajo
+   diario y actitud, la media de cada categoría y del bloque y la nota de la
+   evaluación, y la media del grupo al final. Las notas son números (se pueden
+   sumar y ordenar): las de las actividades, como se escribieron, y las medias
+   y la nota, con un decimal, las mismas que en el cuaderno; las fechas son
+   fechas. La cabecera queda fija, el filtro va en la fila de los nombres y
+   se imprime apaisado.
+   En «Curso» salen varias hojas: «Resumen» (la nota de cada evaluación y la
+   final, con la regla elegida), una por evaluación y, con evaluación continua,
+   «Todo el curso», de donde sale la final. Las cuentas son las del cuaderno.
 2. «Por competencias»: la clase entera con el currículo de la comunidad del
    perfil. Se eligen la clase y la asignatura (solo las que tienen materia
    oficial) y sale una tabla con un alumno por fila, una columna por
@@ -388,9 +431,9 @@ Tiene TRES PESTAÑAS arriba:
    su texto y el decreto del que sale. Las notas salen de las rúbricas y dianas
    con criterios oficiales marcados, como en la Diana competencial (que tiene
    el detalle de cada alumno criterio a criterio), y no cambian la nota de
-   «Calificaciones». Se exporta a Excel. La clase necesita etapa y curso. Lleva
-   el mismo selector «1.ª · 2.ª · 3.ª · Curso»: la tabla y el Excel son de la
-   evaluación elegida; sin notas en ella lo dice y ofrece «Ver todo el curso».
+   «Calificaciones». Se exporta a Excel (.xlsx). La clase necesita etapa y
+   curso. Lleva el mismo selector «1.ª · 2.ª · 3.ª · Curso»: la tabla y el
+   Excel son de la evaluación elegida; sin notas en ella lo dice y ofrece «Ver todo el curso».
 3. «✨ Consulta IA»: el asistente pedagógico que SÍ VE LOS DATOS del docente
    (clases, medias, asistencia, evaluaciones, agenda). Ahí es donde se pregunta
    «¿cómo va Alumno 1?», «¿quién va justo en 2ºB?» o «proponme refuerzo». Se puede
@@ -431,7 +474,9 @@ Justificada (en el móvil, solo el icono); pulsar el nombre del alumno va
 cambiando el estado; volver a pulsar el botón del estado marcado lo quita (el alumno
 queda sin marcar). Hay botón de «Todos presentes» para marcar la clase entera de
 golpe. El porcentaje de asistencia cuenta el retraso y la falta justificada como
-asistencia. Se exporta a CSV.
+asistencia. En «Resumen», «Exportar a Excel» descarga un .xlsx con dos hojas:
+el resumen de cada alumno (días de cada estado y porcentaje) y un día por
+columna con la letra de su estado.
 
 [seating] DISTRIBUCIÓN DE AULA
 Grupos cooperativos por mesas. Arriba hay UNA SOLA BARRA con: el selector de
@@ -725,6 +770,9 @@ regla de la nota final elegida en «Curso» del cuaderno (evaluación continua o
 media de las evaluaciones) y lo dice en el documento; con la media de las
 evaluaciones enseña una columna por evaluación con su peso. Una rúbrica, una
 diana o una escala usada en dos trimestres tiene una columna en cada uno.
+«Datos en Excel» descarga los números del acta en un .xlsx (una hoja con el
+desglose, la nota y la calificación, y otras con las competencias clave y las
+específicas si el acta las enseña), con los mismos números que el documento.
 
 [selfassess] AUTOEVALUACIONES
 Lo que han respondido los alumnos desde el móvil en Actividades con móviles (en la versión web, próximamente). El
@@ -825,7 +873,17 @@ marcadas las del mismo curso; las que ya la tienen, avisadas) y cada una
 recibe su propia copia, que se puede retocar sin cambiar las demás.
 
 [resources] RECURSOS
-Fichas de trabajo con historia, generadas con la IA a partir de un tema, el
+Al entrar, una portada con dos tarjetas grandes: «Fichas» (crear fichas,
+lecturas, escape rooms y tarjetas, y la biblioteca «Mis fichas»; dice cuántas
+hay guardadas) y «Juegos para la clase» (la galería de juegos por áreas; dice
+cuántos juegos hay). Debajo, «Últimas fichas»: las tres más recientes, que
+llevan a «Fichas» con su panel de acciones abierto. Arriba, las pestañas
+«Portada», «Fichas» y «Juegos» pasan de una parte a otra sin perder lo
+escrito; cada parte tiene su dirección, así que el botón de atrás del navegador
+vuelve a la anterior. Si se dejó una ficha a medias, la portada ofrece
+«Continuar», que abre el editor dentro de «Fichas». En «Fichas», con fichas
+guardadas, «Ir a Mis fichas» baja a la biblioteca, que va al final de la página.
+[recursos-fichas] FICHAS: fichas de trabajo con historia, generadas con la IA a partir de un tema, el
 área y el nivel, o hechas sin IA (ver SIN LA CLAVE DE LA IA, más abajo). Para el profesorado de PT y AL, en vez de «Clase» sale
 «Adaptada a»: al elegir a un alumno de apoyo se rellenan su nivel y, en «Más
 opciones», lo que se le cuenta a la IA (sus apoyos, sus barreras, cómo
@@ -967,6 +1025,32 @@ hoja solo lleva una marca discreta en la esquina (◆ apoyo, ▲ ampliación,
 Se exportan a PDF (vertical) y a Word. Las soluciones son solo para el
 docente: no salen en la ficha exportada.
 
+[recursos-juegos] JUEGOS PARA LA CLASE: la tarjeta «Juegos para la clase» de la
+portada (o la pestaña «Juegos») abre la galería, con un filtro por área (Todas,
+Matemáticas, Lengua castellana, Valenciano, Inglés y Ciencias) y una tarjeta
+grande por juego con sus cursos (los tramos tachados, próximamente). Los
+juegos también se encuentran por su nombre en el buscador (Ctrl+K), que abre
+la galería con el juego ya abierto. El nivel propuesto sale de la clase de
+ahora (la del horario o la última usada). Hay juegos de todas las áreas;
+«Tirar de la cuerda» y «La recta numérica» se explican en Pizarra y
+herramientas (JUEGO «TIRAR DE LA CUERDA» y JUEGO «LA RECTA NUMÉRICA»). Cada
+juego tiene sus ajustes antes de empezar: nivel, duración y, según el juego,
+velocidad o tiempo para pensar. Lo que aún no existe sale como «Próximamente».
+Se abren encima de la galería y, al salir, sigues en ella. No se crea ni se
+guarda nada: se juega.
+JUEGO «SALTASÍLABAS» (Lengua castellana, Primaria): el personaje de cada
+equipo cruza un río, una piedra por sílaba, y el equipo marca la piedra de la
+sílaba fuerte antes de que llegue; después decide la tilde (y, en 5.º y 6.º,
+en qué vocal). En 1.º y 2.º se cuentan las sílabas con «¡Salta!» y «¡Orilla!».
+«Quién juega»: «En parejas» (dos equipos o dos alumnos, con la pantalla
+partida) o «Individual» (un solo río contra el récord: un alumno o toda la
+clase con un portavoz). Para dar más tiempo, en los ajustes, «Ritmo y tiempos
+para pensar»: la velocidad (de muy lenta a rápida: lo rápido que corre el
+personaje; en 1.º y 2.º no da más tiempo, allí no hay prisa), el tiempo para
+decidir la tilde (3, 5 u 8 s o sin prisa) y el tiempo para leer el error
+(corto, normal o largo, 6 s). Para comentar un error con calma, la pausa
+(Espacio).
+
 === REUNIONES Y FORMACIONES (grupo «Más») ===
 
 [meetings] REUNIONES y [trainings] FORMACIONES
@@ -1037,6 +1121,59 @@ dedo o lápiz táctil. La pizarra es BLANCA por
 defecto, para que se vea bien en el proyector o el panel; el botón «Fondo
 oscuro» / «Fondo blanco» de la barra superior la cambia (se recuerda para la
 próxima vez) y lo ya dibujado cambia de color para seguir viéndose.
+JUEGOS EN LA PIZARRA: el botón del mando de videojuegos, al final de la barra
+de herramientas, abre la galería «Juegos para la clase» (la misma que en
+Recursos); al elegir un juego se abre encima de la pizarra, que sigue como
+estaba debajo.
+JUEGO «LA RECTA NUMÉRICA»: sale un número y cada equipo, rojo y azul, tiene su
+propia recta (en horizontal, cada uno su mitad de la pantalla; en vertical,
+cara a cara). Se toca la recta y se arrastra el marcador hasta donde se cree
+que está el número, y se pulsa «¡Aquí!» para fijarlo (entonces se esconde para
+que el otro equipo no copie). Cuando los dos lo han fijado, o se acaba el
+tiempo de la barra, el número aparece en su sitio, una regla mide la distancia
+de cada uno y gana el punto el que ha quedado más cerca (empate exacto, punto
+para los dos; quien no ha puesto el marcador no puntúa). Se juega a 5, 7 o 10
+rondas, con desempate. Se elige el nivel (propone el de la clase activa), qué
+números salen y el tiempo (10, 15, 20 o 30 segundos, o sin límite). Niveles:
+1.º y 2.º de Primaria (del 0 al 10 y del 0 al 20, con el número también en
+puntos, y el marcador se queda en el número entero), 3.º y 4.º (del 0 al 100 y
+del 0 al 1000), 5.º y 6.º (decimales y fracciones sencillas), 1.º y 2.º de ESO
+(enteros con negativos, fracciones y decimales con negativos) y 3.º y 4.º de
+ESO (fracciones y decimales de −3 a 3, raíces como √50 y expresiones como
+2,5 · 4 o un porcentaje). Los dos equipos pueden arrastrar a la vez con los
+dedos; con el teclado, el rojo usa A, D y S y el azul las flechas. En Primaria
+hay un paisaje con un zorro y un pingüino; en ESO, un aspecto más sobrio.
+JUEGO «TIRAR DE LA CUERDA»: se abre desde la galería «Juegos para la clase» (en
+la pizarra, con el botón del mando; en Recursos › Juegos, su tarjeta) a pantalla completa encima;
+al salir con la X, Esc o el botón de atrás se vuelve a la pizarra tal como
+estaba (o a la galería de Recursos › Juegos). Dos equipos, rojo y azul, cada uno con su teclado:
+responden cuentas y cada acierto tira de la cuerda hacia su lado; gana el
+primero que la lleva hasta su meta (3, 5 o 7 puntos de ventaja, a elegir). Los
+nombres de los equipos se cambian tocándolos (teclado del juego con Ñ y tildes,
+o el teclado del ordenador; hasta 12 letras). Niveles: 1.º y 2.º de Primaria
+(suma, resta o mezcla, con números del 1 al 10: la multiplicación y la división
+son del segundo ciclo), 3.º y 4.º de Primaria (sumas hasta 50, restas hasta 25,
+y multiplicaciones y divisiones de una cifra), 5.º y 6.º de Primaria (sumas y
+restas de dos cifras; en multiplicación, división o mezcla se elige «Cifras del
+segundo número»: una cifra, como 12 × 7 y 84 : 6, o dos, como 23 × 14 y
+312 : 24) y 1.º y 2.º y 3.º y 4.º de ESO (suma, resta, multiplicación y división
+con números de hasta tres cifras, más difíciles en 3.º y 4.º, números enteros,
+potencias y raíces, porcentajes o mezcla; en ESO alguna resta da negativo).
+Propone el nivel de la clase activa y se puede cambiar.
+Las respuestas son siempre números enteros; las divisiones, exactas; en
+Primaria no hay negativos, y en ESO el teclado lleva la tecla del signo menos.
+Los dos equipos reciben preguntas distintas de la misma dificultad (la misma
+operación y números del mismo tamaño), y nunca la misma a la vez. Durante la cuenta atrás no se ven las
+preguntas. Tras un fallo, el equipo ve la respuesta correcta y su teclado
+espera un momento. Los dos equipos pueden tocar la pantalla a la vez
+(multitoque). Salir o volver al inicio en mitad de una partida pide tocar la X
+(o la casa) dos veces, para no cortarla sin querer. En vertical (un móvil o una
+tableta en vertical) se juega cara a cara, con el equipo azul arriba y girado;
+en horizontal, en tres columnas; en una tableta o una pantalla grande, un botón
+cambia la vista (en un móvil solo cabe una). Lleva música
+(«Circuitos en Llamas»), que empieza al pulsar «¡A jugar!» y se quita con el
+botón del altavoz (se recuerda en el dispositivo). Funciona sin IA y nada sale
+del dispositivo.
 
 [classroom-live] ACTIVIDADES CON MÓVILES (SALA DE ALUMNOS)
 Antes se llamaba «Sala de alumnos». En la versión web todavía no funciona: la pantalla dice
@@ -1621,7 +1758,7 @@ cierres de trimestre y los documentos.
 
 [audit] REGISTRO DE CAMBIOS
 Quién cambió qué y cuándo: notas, alumnos, asistencia, evaluaciones… Con filtros
-y buscador, y se exporta a CSV. Útil cuando dos docentes comparten trabajo o
+y buscador, y se descarga en Excel (.xlsx), con lo que se ve filtrado (arriba dice qué filtro tenía). Útil cuando dos docentes comparten trabajo o
 para justificar un cambio de nota.
 
 [profile] CONFIGURACIÓN

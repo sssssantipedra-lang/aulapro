@@ -46,6 +46,8 @@ export const HELP_TARGETS: Record<Section, { es: string; en: string }> = {
   selfassess:            { es: 'Autoevaluaciones', en: 'Self-Assessments' },
   history:               { es: 'Historial', en: 'Assessment History' },
   resources:             { es: 'Recursos', en: 'Resources' },
+  'recursos-fichas':     { es: 'Fichas (Recursos)', en: 'Worksheets (Resources)' },
+  'recursos-juegos':     { es: 'Juegos para la clase', en: 'Classroom Games' },
   meetings:              { es: 'Reuniones', en: 'Meetings' },
   trainings:             { es: 'Formaciones', en: 'Training' },
   enclase:               { es: 'En clase', en: 'In Class' },

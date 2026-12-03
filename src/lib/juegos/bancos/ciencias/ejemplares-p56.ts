@@ -1,0 +1,197 @@
+/**
+ * «¡Al cajón!», 5.º y 6.º de Primaria (Conocimiento del Medio Natural, Social y Cultural, RD 157/2022, tercer ciclo;
+ * en la Comunitat Valenciana, Ciències de la Naturalesa y Ciències Socials, Decreto 106/2022): los invertebrados, los
+ * materiales y la corriente (con el imán), los aparatos de la nutrición y las vertientes de los ríos de España.
+ */
+import { caja, coleccion, criterio, type ColeccionBanco } from './tipos';
+
+const INVERTEBRADOS = coleccion({
+  id: 'p56-invertebrados', tramo: 'p56', nombre: 'Invertebrados', ejemplo: '🕷️🦀',
+  criterios: [
+    criterio('artropodo', 'Grupo de artrópodo', '¡Ahora, por su grupo de artrópodo!', [
+      caja('insecto', 'Insecto', '🪲', 'Seis patas y el cuerpo en cabeza, tórax y abdomen'),
+      caja('aracnido', 'Arácnido', '🕸️', 'Ocho patas y sin antenas'),
+      caja('crustaceo', 'Crustáceo', '🦞', 'Caparazón duro y dos pares de antenas'),
+      caja('miriapodo', 'Miriápodo', '🦶', 'Cuerpo largo de anillos con muchísimas patas'),
+    ]),
+    criterio('grupo', 'Qué invertebrado es', '¡Ahora, por su grupo de invertebrados!', [
+      caja('artropodo', 'Artrópodo', '🪳', 'Patas articuladas y un esqueleto duro por fuera'),
+      caja('molusco', 'Molusco', '🐚', 'Cuerpo blando, muchas veces protegido por una concha'),
+      caja('anelido', 'Anélido', '🪱', 'Gusano de cuerpo blando formado por anillos'),
+      caja('equinodermo', 'Equinodermo', '⭐', 'Vive en el mar y tiene la piel con pinchos o placas'),
+      caja('cnidario', 'Cnidario', '🎐', 'Cuerpo blando con tentáculos que pican'),
+    ]),
+  ],
+  ejemplares: [
+    ['abeja', 'Abeja', 'ani-abeja', 'insecto', 'artropodo'],
+    ['mariposa', 'Mariposa', 'ani-mariposa', 'insecto', 'artropodo'],
+    ['hormiga', 'Hormiga', 'ani-hormiga', 'insecto', 'artropodo'],
+    ['mariquita', 'Mariquita', '🐞', 'insecto', 'artropodo'],
+    ['saltamontes', 'Saltamontes', '🦗', 'insecto', 'artropodo'],
+    ['gusano-seda', 'Gusano de seda', '', 'insecto', 'artropodo'],
+    ['arana', 'Araña', '🕷️', 'aracnido', 'artropodo'],
+    ['escorpion', 'Escorpión', '🦂', 'aracnido', 'artropodo'],
+    ['garrapata', 'Garrapata', '', 'aracnido', 'artropodo'],
+    ['cangrejo', 'Cangrejo', '🦀', 'crustaceo', 'artropodo'],
+    ['gamba', 'Gamba', '🦐', 'crustaceo', 'artropodo'],
+    ['cochinilla', 'Cochinilla de la humedad', '', 'crustaceo', 'artropodo'],
+    ['ciempies', 'Ciempiés', '', 'miriapodo', 'artropodo'],
+    ['milpies', 'Milpiés', '', 'miriapodo', 'artropodo'],
+    ['escolopendra', 'Escolopendra', '', 'miriapodo', 'artropodo'],
+    ['caracol', 'Caracol', 'ani-caracol', null, 'molusco'],
+    ['babosa', 'Babosa', '', null, 'molusco'],
+    ['pulpo', 'Pulpo', 'ani-pulpo', null, 'molusco'],
+    ['almeja', 'Almeja', '', null, 'molusco'],
+    ['lombriz', 'Lombriz de tierra', '', null, 'anelido'],
+    ['sanguijuela', 'Sanguijuela', '', null, 'anelido'],
+    ['lombriz-mar', 'Lombriz de mar', '', null, 'anelido'],
+    ['estrella-mar', 'Estrella de mar', '', null, 'equinodermo'],
+    ['erizo-mar', 'Erizo de mar', '', null, 'equinodermo'],
+    ['pepino-mar', 'Pepino de mar', '', null, 'equinodermo'],
+    ['medusa', 'Medusa', '', null, 'cnidario'],
+    ['coral', 'Coral', '', null, 'cnidario'],
+    ['anemona', 'Anémona de mar', '', null, 'cnidario'],
+  ],
+  doradas: [
+    ['arana', 'artropodo', 'Tiene ocho patas: no es un insecto'],
+    ['escorpion', 'artropodo', 'Tiene pinzas como un cangrejo, pero ocho patas: es arácnido'],
+    ['cochinilla', 'artropodo', 'Vive en tierra húmeda, pero es un crustáceo, como la gamba'],
+    ['gusano-seda', 'artropodo', 'Se llama gusano, pero es la oruga de la mariposa de la seda'],
+    ['gusano-seda', 'grupo', 'Se llama gusano, pero es un insecto: un artrópodo'],
+    ['pulpo', 'grupo', 'No tiene concha, pero es un molusco'],
+    ['babosa', 'grupo', 'No tiene concha, pero es un molusco como el caracol'],
+    ['coral', 'grupo', 'Parece una piedra o una planta, pero son animales'],
+    ['estrella-mar', 'grupo', 'Se llama estrella, pero es un animal con la piel con placas'],
+  ],
+});
+
+const MATERIALES = coleccion({
+  id: 'p56-materiales', tramo: 'p56', nombre: 'Materiales: la corriente y el imán', ejemplo: '🔌🧲',
+  criterios: [
+    criterio('corriente', 'La corriente', '¡Ahora, por la corriente eléctrica!', [
+      caja('conductor', 'Conductor', '⚡', 'Deja pasar la corriente eléctrica'),
+      caja('aislante', 'Aislante', '🚫', 'No deja pasar la corriente eléctrica'),
+    ]),
+    criterio('iman', '¿Lo atrae un imán?', '¡Ahora, con el imán!', [
+      caja('si', 'Lo atrae el imán', '🧲', 'Lleva hierro, níquel o cobalto: el imán lo atrae'),
+      caja('no', 'No lo atrae', '🙅', 'El imán no lo atrae'),
+    ]),
+  ],
+  ejemplares: [
+    ['cable-cobre', 'Cable de cobre', '', 'conductor', 'no'],
+    ['papel-aluminio', 'Papel de aluminio', '', 'conductor', 'no'],
+    ['lata-refresco', 'Lata de refresco', '', 'conductor', 'no'],
+    ['clavo', 'Clavo de hierro', '', 'conductor', 'si'],
+    ['clip', 'Clip de acero', '📎', 'conductor', 'si'],
+    ['tornillo', 'Tornillo de hierro', '🔩', 'conductor', 'si'],
+    ['lata-conservas', 'Lata de conservas de acero', '🥫', 'conductor', 'si'],
+    ['niquel', 'Trozo de níquel', '', 'conductor', 'si'],
+    ['anillo-oro', 'Anillo de oro', '💍', 'conductor', 'no'],
+    ['mina-lapiz', 'Mina de un lápiz', '✏️', 'conductor', 'no'],
+    ['agua-salada', 'Agua con sal', '', 'conductor', 'no'],
+    ['goma', 'Goma de borrar', '', 'aislante', 'no'],
+    ['madera', 'Madera seca', '🪵', 'aislante', 'no'],
+    ['vidrio', 'Vaso de vidrio', '', 'aislante', 'no'],
+    ['plastico', 'Regla de plástico', '📏', 'aislante', 'no'],
+    ['ceramica', 'Plato de cerámica', '', 'aislante', 'no'],
+    ['papel', 'Papel', '📄', 'aislante', 'no'],
+    ['corcho', 'Tapón de corcho', '', 'aislante', 'no'],
+    ['lana', 'Lana', '🧶', 'aislante', 'no'],
+    ['aire', 'Aire seco', '', 'aislante', 'no'],
+  ],
+  doradas: [
+    ['mina-lapiz', 'corriente', 'No es un metal, pero el grafito deja pasar la corriente'],
+    ['agua-salada', 'corriente', 'Con sal disuelta, el agua conduce la corriente'],
+    ['aire', 'corriente', 'No se ve, pero no deja pasar la corriente: es aislante'],
+    ['anillo-oro', 'corriente', 'Es un metal: conduce muy bien la corriente'],
+    ['lata-refresco', 'iman', 'Es metálica, pero de aluminio: el imán no la atrae'],
+    ['anillo-oro', 'iman', 'Es un metal, pero el imán no lo atrae'],
+    ['lata-conservas', 'iman', 'Es de acero, que lleva hierro: el imán la atrae'],
+    ['cable-cobre', 'iman', 'Conduce muy bien, pero el imán no atrae al cobre'],
+  ],
+});
+
+const APARATOS = coleccion({
+  id: 'p56-aparatos', tramo: 'p56', nombre: 'Los aparatos de la nutrición', ejemplo: '🫀🫁',
+  criterios: [
+    criterio('aparato', 'Aparato', '¡Ahora, por su aparato!', [
+      caja('circulatorio', 'Circulatorio', '❤️', 'Lleva la sangre por todo el cuerpo'),
+      caja('respiratorio', 'Respiratorio', '🌬️', 'Toma el oxígeno del aire y expulsa el dióxido de carbono'),
+      caja('digestivo', 'Digestivo', '🍽️', 'Transforma los alimentos en nutrientes'),
+      caja('excretor', 'Excretor', '💧', 'Expulsa los desechos de la sangre: orina y sudor'),
+    ]),
+  ],
+  ejemplares: [
+    ['corazon', 'Corazón', 'cue-corazon', 'circulatorio'],
+    ['arterias', 'Arterias', '', 'circulatorio'],
+    ['venas', 'Venas', '', 'circulatorio'],
+    ['capilares', 'Capilares', '', 'circulatorio'],
+    ['sangre', 'Sangre', '🩸', 'circulatorio'],
+    ['traquea', 'Tráquea', '', 'respiratorio'],
+    ['pulmones', 'Pulmones', 'cue-pulmones', 'respiratorio'],
+    ['bronquios', 'Bronquios', '', 'respiratorio'],
+    ['alveolos', 'Alvéolos', '', 'respiratorio'],
+    ['fosas-nasales', 'Fosas nasales', 'cue-nariz', 'respiratorio'],
+    ['glandulas-salivales', 'Glándulas salivales', '', 'digestivo'],
+    ['dientes', 'Dientes', 'cue-dientes', 'digestivo'],
+    ['esofago', 'Esófago', '', 'digestivo'],
+    ['estomago', 'Estómago', 'cue-estomago', 'digestivo'],
+    ['intestino-delgado', 'Intestino delgado', '', 'digestivo'],
+    ['intestino-grueso', 'Intestino grueso', '', 'digestivo'],
+    ['higado', 'Hígado', '', 'digestivo'],
+    ['rinones', 'Riñones', '', 'excretor'],
+    ['vejiga', 'Vejiga', '', 'excretor'],
+    ['ureteres', 'Uréteres', '', 'excretor'],
+    ['uretra', 'Uretra', '', 'excretor'],
+    ['glandulas-sudoriparas', 'Glándulas sudoríparas', '', 'excretor'],
+  ],
+  doradas: [
+    ['higado', 'aparato', 'La comida no pasa por él, pero fabrica la bilis para digerir'],
+    ['rinones', 'aparato', 'Filtran la sangre y fabrican la orina'],
+    ['glandulas-sudoriparas', 'aparato', 'El sudor también expulsa desechos: aparato excretor'],
+    ['fosas-nasales', 'aparato', 'Por la nariz entra el aire: es la puerta del aparato respiratorio'],
+    ['sangre', 'aparato', 'Es líquida, pero es parte del aparato circulatorio'],
+  ],
+});
+
+const VERTIENTES = coleccion({
+  id: 'p56-vertientes', tramo: 'p56', nombre: 'Los ríos de España: vertiente', ejemplo: '🏞️🌊',
+  criterios: [
+    criterio('vertiente', 'Vertiente', '¡Ahora, por su vertiente!', [
+      caja('cantabrica', 'Cantábrica', '⬆️', 'Ríos cortos del norte que desembocan en el mar Cantábrico'),
+      caja('atlantica', 'Atlántica', '⬅️', 'Desembocan en el océano Atlántico: suelen ser largos'),
+      caja('mediterranea', 'Mediterránea', '➡️', 'Desembocan en el mar Mediterráneo'),
+    ]),
+  ],
+  ejemplares: [
+    ['nalon', 'Nalón', '', 'cantabrica'],
+    ['nervion', 'Nervión', '', 'cantabrica'],
+    ['bidasoa', 'Bidasoa', '', 'cantabrica'],
+    ['navia', 'Navia', '', 'cantabrica'],
+    ['sella', 'Sella', '', 'cantabrica'],
+    ['eo', 'Eo', '', 'cantabrica'],
+    ['tajo', 'Tajo', '', 'atlantica'],
+    ['duero', 'Duero', '', 'atlantica'],
+    ['guadiana', 'Guadiana', '', 'atlantica'],
+    ['guadalquivir', 'Guadalquivir', '', 'atlantica'],
+    ['mino', 'Miño', '', 'atlantica'],
+    ['sil', 'Sil', '', 'atlantica'],
+    ['guadalete', 'Guadalete', '', 'atlantica'],
+    ['ebro', 'Ebro', '', 'mediterranea'],
+    ['jucar', 'Júcar', '', 'mediterranea'],
+    ['segura', 'Segura', '', 'mediterranea'],
+    ['turia', 'Turia', '', 'mediterranea'],
+    ['llobregat', 'Llobregat', '', 'mediterranea'],
+    ['guadalhorce', 'Guadalhorce', '', 'mediterranea'],
+    ['segre', 'Segre', '', 'mediterranea'],
+  ],
+  doradas: [
+    ['ebro', 'vertiente', 'Nace en Cantabria, pero desemboca en el Mediterráneo'],
+    ['mino', 'vertiente', 'Está en el norte, pero desemboca en el océano Atlántico'],
+    ['sil', 'vertiente', 'Desemboca en el Miño, que va al Atlántico'],
+    ['segre', 'vertiente', 'Desemboca en el Ebro, que va al Mediterráneo'],
+    ['guadalhorce', 'vertiente', 'Es andaluz, pero desemboca en el Mediterráneo, en Málaga'],
+  ],
+});
+
+export const COLECCIONES_P56: readonly ColeccionBanco[] = [INVERTEBRADOS, MATERIALES, APARATOS, VERTIENTES];

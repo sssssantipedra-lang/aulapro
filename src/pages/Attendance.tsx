@@ -13,7 +13,9 @@ import { useSugerencias } from '../hooks/useSugerencias';
 import { useToast } from '../components/ui/Toast';
 import { ClassChips } from '../components/ui/ClassChips';
 import { useI18n } from '../i18n';
-import { downloadFile } from '../lib/download';
+import { descargarLibro } from '../lib/hojaCalculo';
+import { useExportando } from '../hooks/useExportando';
+import { archivoDeAsistencia, libroDeAsistencia, resumenDeAsistencia } from '../lib/exportarAsistencia';
 import { compararAlumnos } from '../lib/alumnado';
 import { CARPETAS } from '../lib/carpetas';
 
@@ -95,17 +97,7 @@ export function Attendance({ classes, students, attendance, onSet, onSetDay, onN
     [attendance, clsId],
   );
 
-  const summary = useMemo(() => roster.map(s => {
-    const counts: Record<AttendanceStatus, number> = { present: 0, absent: 0, late: 0, justified: 0 };
-    days.forEach(d => {
-      const st = attendance[clsId]?.[d]?.[s.id];
-      if (st) counts[st]++;
-    });
-    const total = counts.present + counts.absent + counts.late + counts.justified;
-    // Un retraso cuenta como asistencia; una falta justificada no penaliza el cómputo
-    const attended = counts.present + counts.late + counts.justified;
-    return { student: s, counts, total, pct: total ? Math.round((attended / total) * 100) : null };
-  }), [roster, days, attendance, clsId]);
+  const summary = useMemo(() => resumenDeAsistencia(roster, days, attendance[clsId]), [roster, days, attendance, clsId]);
 
   function markAllPresent() {
     const map: Record<AttendanceStatus, AttendanceStatus> = {} as never;
@@ -116,22 +108,22 @@ export function Attendance({ classes, students, attendance, onSet, onSetDay, onN
     toast(t('✅ Todos presentes'));
   }
 
-  function exportCsv() {
-    if (days.length === 0) { toast(t('Todavía no hay días registrados')); return; }
-    const header = [t('Alumno'), ...days.slice().reverse(), t('% asistencia')];
-    const rows = roster.map(s => {
-      const cells = days.slice().reverse().map(d => {
-        const st = attendance[clsId]?.[d]?.[s.id];
-        return st ? STATUS_BY_ID[st].short : '';
-      });
-      const pct = summary.find(x => x.student.id === s.id)?.pct;
-      return [s.name, ...cells, pct !== null && pct !== undefined ? `${pct}%` : ''];
+  /** Excel de verdad (1-12-2026): un resumen y un día por columna, con los números como números (`lib/exportarAsistencia.ts`). */
+  const [exportando, conExportando] = useExportando();
+  async function exportar() {
+    if (days.length === 0 || !cls) { toast(t('Todavía no hay días registrados')); return; }
+    const d = {
+      cls, alumnado: roster, registro: attendance[clsId], exportado: isoDate(), t,
+      estados: STATUS_BY_ID,
+    };
+    await conExportando(async () => {
+      try {
+        await descargarLibro(libroDeAsistencia(d), archivoDeAsistencia(d), CARPETAS.cuaderno);
+        toast(t('✅ Asistencia exportada'));
+      } catch {
+        toast(t('No se ha podido crear el Excel.'));
+      }
     });
-    const csv = '﻿' + [header, ...rows]
-      .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';'))
-      .join('\r\n');
-    void downloadFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `asistencia-${cls?.name.replace(/\s+/g, '-') ?? 'clase'}-${isoDate()}.csv`, CARPETAS.cuaderno);
-    toast(t('✅ Asistencia exportada'));
   }
 
   if (classes.length === 0) {
@@ -188,8 +180,8 @@ export function Attendance({ classes, students, attendance, onSet, onSetDay, onN
             : <span className="seat-pill warn">{t('{marked}/{total} marcados', { marked, total: roster.length })}</span>
         )}
         {tab === 'summary' && (
-          <button className="tb-btn" onClick={exportCsv} disabled={days.length === 0}>
-            <Download size={14} />{t('Exportar a Excel')}
+          <button className="tb-btn" onClick={() => void exportar()} disabled={days.length === 0 || exportando} aria-busy={exportando}>
+            <Download size={14} />{exportando ? t('Preparando el Excel…') : t('Exportar a Excel')}
           </button>
         )}
       </div>

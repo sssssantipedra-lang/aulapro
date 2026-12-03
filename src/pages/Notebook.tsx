@@ -7,7 +7,7 @@ import { callGemini, hasApiKey, type InlineFile, type ChatTurn } from '../servic
 import { ACEPTA_ADJUNTO, useAdjuntoParaIA } from '../hooks/useAdjuntoParaIA';
 import { preguntaParaIA } from '../lib/preguntaParaIA';
 import { buildTeacherContext, chatSystemPrompt, type TeacherData, type ChatMessage } from '../services/aiContext';
-import { fileToBase64, fromIsoDate, isoDate, nombreDePila, PERIODS } from '../lib/utils';
+import { fileToBase64, fromIsoDate, isoDate, nombreDePila } from '../lib/utils';
 import { useToast } from '../components/ui/Toast';
 import { Modal } from '../components/ui/Modal';
 import { RichText } from '../components/ui/RichText';
@@ -24,7 +24,9 @@ import {
 } from '../services/classMarks';
 import { abrirClaveIA } from '../lib/claveIA';
 import { requestActitud } from '../lib/actitudNav';
-import { downloadFile } from '../lib/download';
+import { descargarLibro } from '../lib/hojaCalculo';
+import { useExportando } from '../hooks/useExportando';
+import { archivoDelCuaderno, libroDelCuaderno, type DatosCuaderno } from '../lib/exportarCuaderno';
 import { compararAlumnos } from '../lib/alumnado';
 import { CARPETAS } from '../lib/carpetas';
 import { mediaPonderada, pesoEnLaNotaFinal, porcentajesEnCategoria, hayPesosElegidos } from '../lib/ponderacion';
@@ -89,6 +91,8 @@ interface Props {
   aiData: TeacherData;
   chat: ChatMessage[];
   onChatChange: (next: ChatMessage[]) => void;
+  /** La asignatura en la que se abre (un aviso de notas a medio poner de la campana); sin ella, la primera de la clase. */
+  asignaturaInicial?: string | null;
 }
 
 /* ══════════════════ Utilidades de cálculo ══════════════════ */
@@ -219,7 +223,7 @@ function GradesTab({
   classes, students, gradeCategories: todasLasCategorias, gradeItems: todasLasActividades, grades: notasGuardadas,
   classMarks, marksConfigs, onSaveMarksConfig,
   onAddCategory, onUpdateCategory, onDeleteCategory,
-  onAddItem, onUpdateItem, onDeleteItem, onSetGrade, onSetGrades, onNav, acsAula = [], comunidad, clase, ev,
+  onAddItem, onUpdateItem, onDeleteItem, onSetGrade, onSetGrades, onNav, acsAula = [], comunidad, clase, ev, asignaturaInicial,
 }: Omit<Props, 'lawDocument' | 'onLawDocumentChange'> & { clase: ReturnType<typeof useClaseActiva>; ev: EvaluacionElegida }) {
   const { toast } = useToast();
   const { t, locale, lang } = useI18n();
@@ -264,7 +268,7 @@ function GradesTab({
     () => (cls?.subjects?.length ? cls.subjects : cls ? [cls.subject] : []),
     [cls],
   );
-  const [subject, setSubject] = useState('');
+  const [subject, setSubject] = useState(asignaturaInicial ?? '');
   // Al cambiar de clase, la asignatura elegida puede no existir en la nueva
   const activeSubject = subjects.includes(subject) ? subject : (subjects[0] ?? '');
 
@@ -591,29 +595,28 @@ function GradesTab({
     setItemModal(null);
   }
 
-  /* ── Exportar CSV (compatible con Excel en español) ── */
-  function exportCsv() {
+  /*
+   * ── Exportar a Excel (1-12-2026): un .xlsx de verdad, con una columna por actividad y una fila por alumno, que se
+   * abre igual en Excel, Google Sheets, Numbers y el móvil (el CSV de antes salía todo en una columna fuera de
+   * Excel para Windows). Las cuentas son las del cuaderno (`lib/exportarCuaderno.ts`). ──
+   */
+  const [exportando, conExportando] = useExportando();
+  async function exportar() {
+    if (!cls) return;
     if (myStudents.length === 0) { toast(t('No hay alumnos en esta clase')); return; }
-    const cols = myCategories.flatMap(cat => myItems.filter(i => i.category_id === cat.id).map(i => ({ cat, item: i })));
-    const num = (v: number | null | undefined) => (typeof v === 'number' ? v.toFixed(2).replace('.', ',') : '');
-    // En una evaluación, sus actividades y su nota; en «Curso», todas, con la nota de cada evaluación y la final
-    const header = [t('Alumno'), ...cols.map(c => `${c.cat.name} - ${c.item.name}`),
-      ...(deCurso ? [...PERIODS.slice(0, 3).map(p => t(p)), t('Nota final')] : [`${t('Media ponderada')} (${t(ev.periodo)})`])];
-    const rows = myStudents.map(s => {
-      const cells = cols.map(({ item }) => {
-        const v = grades[item.id]?.[s.id];
-        return typeof v === 'number' ? String(v).replace('.', ',') : '';
-      });
-      const n = deCurso?.notas.get(s.id);
-      return [s.name, ...cells, ...(n ? [...n.evaluaciones.map(num), num(n.final)] : [num(notaDe(s.id))])];
+    const d: DatosCuaderno = {
+      entrada, cls, subject: activeSubject, alumnado: myStudents, periodo: ev.periodo, hoy: ev.hoy, rangos: ev.rangos,
+      regla, exportado: isoDate(), t, locale,
+      acs: { sigla: modeloAcs(comunidad).sigla, tiene: s => acsAula.some(a => a.alumnoId === s.id && esDeAsignatura(a, activeSubject)) },
+    };
+    await conExportando(async () => {
+      try {
+        await descargarLibro(libroDelCuaderno(d), archivoDelCuaderno(d), CARPETAS.cuaderno);
+        toast(t('✅ Notas exportadas a Excel'));
+      } catch {
+        toast(t('No se ha podido crear el Excel.'));
+      }
     });
-    const csv = '\uFEFF' + [header, ...rows]
-      .map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(';'))
-      .join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const slug = (x: string) => x.replace(/\s+/g, '-');
-    void downloadFile(blob, `notas-${slug(cls?.name ?? 'clase')}-${slug(ev.periodo)}-${isoDate()}.csv`, CARPETAS.cuaderno);
-    toast(t('✅ Notas exportadas (ábrelas con Excel)'));
   }
 
   /** Los pesos de cada nota dentro de la categoría se cuentan entre las de una misma evaluación: con la media de las evaluaciones, no se editan viendo todo el curso. */
@@ -671,8 +674,8 @@ function GradesTab({
           title={noSePuedeImportar ?? t('Trae las notas de un Excel o un CSV, o arrastra el archivo sobre el cuaderno: cada nota va al alumno que se llama así')}>
           <FileSpreadsheet size={14} />{t('Importar notas')}
         </button>
-        <button className="tb-btn" onClick={exportCsv} disabled={myItems.length === 0}>
-          <Download size={14} />{t('Exportar a Excel')}
+        <button className="tb-btn" onClick={() => void exportar()} disabled={myItems.length === 0 || exportando} aria-busy={exportando}>
+          <Download size={14} />{exportando ? t('Preparando el Excel…') : t('Exportar a Excel')}
         </button>
       </div>
 

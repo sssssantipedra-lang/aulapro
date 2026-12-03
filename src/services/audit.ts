@@ -151,21 +151,3 @@ export function formatTime(at: string, locale = 'es-ES'): string {
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
-
-/** Registro a CSV para Excel español (BOM + punto y coma). */
-export function auditToCsv(entries: AuditEntry[]): string {
-  const esc = (s: string) => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const rows = [
-    ['Fecha', 'Hora', 'Docente', 'Acción', 'Tipo', 'Qué', 'Detalle'].map(esc).join(';'),
-    ...entries.map(e => [
-      formatDay(dayKeyOf(e.at)),
-      formatTime(e.at),
-      e.who,
-      ACTION_LABEL[e.action],
-      ENTITY_LABEL[e.entity],
-      e.what,
-      e.detail ?? '',
-    ].map(esc).join(';')),
-  ];
-  return '﻿' + rows.join('\r\n');
-}
