@@ -240,7 +240,7 @@ Aviso del dueño: «proyectar las actividades en la pizarra no sale bien». Proy
 
 ## Juegos para la clase (25-11-2026)
 
-Debajo de «¿Qué quieres crear?», la tarjeta «Tirar de la cuerda» abre el juego de cuentas para dos equipos encima de Recursos, como la proyección de una ficha (`jugando` en `pages/Resources.tsx`); no se crea ni se guarda nada. Todo lo del juego, en `docs/PIZARRA.md`, «Tirar de la cuerda».
+En «Juegos para la clase» (desde el 2-12-2026, su propia parte de Recursos, a la que se llega desde la portada; antes, debajo de «¿Qué quieres crear?»), la tarjeta «Tirar de la cuerda» abre el juego de cuentas para dos equipos encima de Recursos, como la proyección de una ficha (`jugando` en `pages/Resources.tsx`); no se crea ni se guarda nada. Todo lo del juego, en `docs/PIZARRA.md`, «Tirar de la cuerda».
 
 ## Lo que falta
 

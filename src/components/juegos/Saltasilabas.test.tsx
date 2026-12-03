@@ -72,6 +72,63 @@ function palabraDe(nombre: 'Equipo rojo' | 'Equipo azul'): { item: ItemSalta; pi
 }
 
 describe('Saltasílabas', () => {
+  it('ajustes del 2-12-2026: «Quién juega» en tarjetas con dibujo, los tiempos plegados con su ayuda y un solo río', () => {
+    vi.useFakeTimers();
+    montar({ clase: { name: '1.º A', etapa: 'primaria', curso: 1 } });
+    pulsar(screen.getByRole('button', { name: '¡A jugar!' }));
+    pulsar(screen.getByRole('button', { name: '¡Listos!' }));
+    const quien = screen.getByRole('radiogroup', { name: 'Quién juega' });
+    // El nombre accesible es solo el nombre; la línea, su descripción
+    const parejas = within(quien).getByRole('radio', { name: 'En parejas' });
+    const individual = within(quien).getByRole('radio', { name: 'Individual' });
+    expect(parejas.getAttribute('aria-checked')).toBe('true');
+    expect(parejas.querySelector('.ss-qj.dos')).toBeTruthy();
+    expect(parejas.querySelector('.aj-punto')).toBeTruthy();
+    expect(individual.querySelector('.ss-qj.uno .ss-qj-record')).toBeTruthy();
+    expect(document.getElementById(individual.getAttribute('aria-describedby')!)!.textContent).toMatch(/contra el récord/);
+    // Los tiempos, plegados con lo elegido a la vista; al desplegarlos, cada uno con su ayuda
+    const pliegue = screen.getByRole('button', { name: /Ritmo y tiempos para pensar/ });
+    expect(pliegue.getAttribute('aria-expanded')).toBe('false');
+    expect(pliegue.textContent).toMatch(/Velocidad: Normal/);
+    expect(screen.queryByRole('radiogroup', { name: 'Velocidad' })).toBeNull();
+    pulsar(pliegue);
+    expect(pliegue.getAttribute('aria-expanded')).toBe('true');
+    // En 1.º y 2.º, la velocidad (con «Muy lenta», que no da más tiempo: lo dice) y el tiempo para leer el error; la tilde, no
+    const velocidad = screen.getByRole('radiogroup', { name: 'Velocidad' });
+    expect(document.getElementById(velocidad.getAttribute('aria-describedby')!)!.textContent).toMatch(/Aquí no hay prisa/);
+    pulsar(within(velocidad).getByRole('radio', { name: /Muy lenta/ }));
+    expect(within(screen.getByRole('radiogroup', { name: 'Tiempo para leer el error' })).getByRole('radio', { name: 'Normal' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('radiogroup', { name: 'Tiempo para decidir la tilde' })).toBeNull();
+    pulsar(within(screen.getByRole('radiogroup', { name: 'Nivel' })).getByRole('radio', { name: '3.º y 4.º de Primaria' }));
+    // La velocidad elegida se conserva al cambiar de nivel, como los otros dos tiempos
+    expect(within(screen.getByRole('radiogroup', { name: 'Velocidad' })).getByRole('radio', { name: /Muy lenta/ }).getAttribute('aria-checked')).toBe('true');
+    const tilde = screen.getByRole('radiogroup', { name: 'Tiempo para decidir la tilde' });
+    expect(within(tilde).getByRole('radio', { name: '5 s' }).getAttribute('aria-checked')).toBe('true');
+    pulsar(within(tilde).getByRole('radio', { name: 'Sin prisa' }));
+    expect(pliegue.textContent).toMatch(/Tiempo para decidir la tilde: Sin prisa/);
+    // «Individual»: el teclado habla de un solo río, y los personajes, de uno
+    pulsar(individual);
+    expect(individual.getAttribute('aria-checked')).toBe('true');
+    expect(document.querySelector('.ss-teclas')!.textContent).toMatch(/^Con el teclado: A y D \(o las flechas\)/);
+    pulsar(screen.getByRole('button', { name: 'Cambiar los personajes' }));
+    expect(screen.getByRole('heading', { name: 'Elige tu personaje' })).toBeTruthy();
+    expect(document.querySelectorAll('.ep-mitad')).toHaveLength(1);
+    expect(document.querySelector('.ep-tarjeta.cogido')).toBeNull();
+    pulsar(screen.getByRole('button', { name: '¡Listos!' }));
+    pulsar(screen.getByRole('button', { name: 'Empezar' }));
+    pasar(3400);
+    expect(screen.queryByRole('region', { name: 'Equipo azul' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Toda la clase' })).toBeNull();
+    expect(document.querySelectorAll('.ss-panel')).toHaveLength(1);
+    // Un solo nombre, el del personaje (no «Toda la clase»), en el panel y para el lector de pantalla
+    const region = document.querySelector('.ss-solo .de-equipo')!;
+    expect(region.getAttribute('aria-label')).toBeTruthy();
+    expect(region.getAttribute('aria-label')).not.toBe('Toda la clase');
+    expect(region.textContent!.toLocaleLowerCase('es')).toContain(region.getAttribute('aria-label')!.toLocaleLowerCase('es'));
+    const guardado = JSON.parse(localStorage.getItem('aulapro_saltasilabas')!);
+    expect(guardado.propias).toMatchObject({ modo: 'clase', piensa: 0, lectura: 'normal', ritmo: 'muylenta' });
+  });
+
   it('portada; los ajustes proponen el tramo de la clase y ESO se puede elegir (desde el 2-12-2026)', () => {
     montar({ clase: { name: '2.º B', etapa: 'primaria', curso: 2 } });
     expect(screen.getByRole('dialog', { name: 'Saltasílabas' })).toBeTruthy();
@@ -191,7 +248,7 @@ describe('Saltasílabas', () => {
       pasar(600 + 1800 + 100);
     }
     pasar(2000);
-    expect(screen.getByText('¡Victoria de Equipo rojo!')).toBeTruthy();
+    expect(screen.getByText('¡Gana Equipo rojo!')).toBeTruthy();
     const repaso = screen.getByRole('region', { name: 'Repaso' });
     expect(within(repaso).getByText(new RegExp(azul.item.silabas.map(s => s.toLocaleUpperCase('es')).join(' · ')))).toBeTruthy();
   });

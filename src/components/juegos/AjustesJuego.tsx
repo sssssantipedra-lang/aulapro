@@ -5,15 +5,20 @@
  * ejemplo y «Mezcla»), **duración**, lo propio del juego y, abajo, dos casillas: «Letra para dislexia» y «Leer en voz
  * alta» (esta, solo si el navegador tiene una voz del idioma del contenido). Debajo de la lista, «Volver» y «Empezar».
  *
+ * Un ajuste propio con `tarjetas` (2-12-2026, «Quién juega» de «Saltasílabas») sale como tarjetas grandes con su dibujo
+ * (`dibujo`, lo pinta el juego), su nombre y su línea, justo después de la duración; los demás juegos no cambian. Con
+ * `ayuda`, una línea bajo el título; con `grupo`, junto a los de su grupo en un pliegue con lo elegido a la vista
+ * (revisión del mismo día: con los tiempos nuevos, la lista ocupaba tres pantallas).
+ *
  * Usa la base de estilos de `cuerda.css` (`.cu-ajustes`, `.cu-opcion`) y la lista se desplaza con el dedo si no cabe.
  * Los nombres de las opciones llegan en castellano y se traducen aquí: cada juego pone sus textos en su archivo de
  * `i18n/tanda/`.
  */
-import type { ReactNode } from 'react';
-import { ArrowLeft, Check, Play } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { ArrowLeft, Check, ChevronDown, Play } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import {
-  MEZCLA, cambiarTramo, focosDe, propiasDe, tramoDisponible, type AjustesJuego as Ajustes, type DefinicionAjustes, type ValorAjuste,
+  MEZCLA, cambiarTramo, focosDe, propiasDe, tramoDisponible, type AjustesJuego as Ajustes, type DefinicionAjustes, type OpcionPropia, type ValorAjuste,
 } from '../../lib/juegos/ajustes';
 import { TRAMOS, type ClaseDelJuego, type Tramo } from '../../lib/juegos/tramos';
 import { useVoz } from '../../lib/juegos/voz';
@@ -34,19 +39,61 @@ export function Casilla({ marcada, onCambiar, children, explicacion }: {
   );
 }
 
-/** Un grupo de opciones: el título y una fila de botones de radio. */
-function Grupo<V extends ValorAjuste>({ titulo, opciones, valor, onElegir, corta, lang, pronto }: {
+/**
+ * Un grupo de opciones en tarjetas grandes: el título y, por opción, su dibujo, su nombre y su línea (radio, como los
+ * botones; actúa al soltar, para que el dedo que desplaza la lista no elija sin querer).
+ */
+function GrupoTarjetas({ titulo, opciones, valor, onElegir, dibujo }: {
+  titulo: string; opciones: readonly { id: ValorAjuste; nombre: string; linea?: string }[]; valor: ValorAjuste;
+  onElegir: (v: ValorAjuste) => void; dibujo?: (id: ValorAjuste, elegida: boolean) => ReactNode;
+}) {
+  const { t } = useI18n();
+  const id = useId();
+  return (
+    <>
+      <h2 className="cu-h2">{t(titulo)}</h2>
+      <div className="aj-tarjetas" role="radiogroup" aria-label={t(titulo)}>
+        {opciones.map((o, k) => {
+          const sel = valor === o.id;
+          return (
+            <Boton
+              alSoltar key={String(o.id)} role="radio" aria-checked={sel} className={`aj-tarjeta${sel ? ' sel' : ''}`} onPulsar={() => onElegir(o.id)}
+              aria-labelledby={`${id}-n${k}`} aria-describedby={o.linea ? `${id}-l${k}` : undefined}
+            >
+              {dibujo && <span className="aj-tarjeta-dibujo" aria-hidden="true">{dibujo(o.id, sel)}</span>}
+              <span className="aj-tarjeta-t">
+                <span className="aj-tarjeta-nombre">
+                  {/* Un punto redondo, de opción única (no una casilla, que diría que se pueden marcar las dos) */}
+                  <span className="aj-punto" aria-hidden="true" />
+                  <span id={`${id}-n${k}`}>{t(o.nombre)}</span>
+                </span>
+                {o.linea && <small id={`${id}-l${k}`}>{t(o.linea)}</small>}
+              </span>
+            </Boton>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** Un grupo de opciones: el título, su ayuda (si la hay) y una fila de botones de radio. */
+function Grupo<V extends ValorAjuste>({ titulo, opciones, valor, onElegir, corta, lang, pronto, ayuda }: {
   titulo: string; opciones: readonly { id: V; nombre: string; ejemplo?: string }[]; valor: V; onElegir: (v: V) => void; corta?: boolean;
+  /** Una línea bajo el título (para `t()`). */
+  ayuda?: string;
   /** Los nombres son contenido en esta lengua: tal cual y con su `lang` (salvo «Mezcla»). */
   lang?: string;
   /** Las opciones que aún no se pueden elegir: apagadas, con «Próximamente en este tramo» (o sin nada, si `corta`). */
   pronto?: (v: V) => boolean;
 }) {
   const { t } = useI18n();
+  const id = useId();
   return (
     <>
       <h2 className="cu-h2">{t(titulo)}</h2>
-      <div className="cu-opciones" role="radiogroup" aria-label={t(titulo)}>
+      {ayuda && <p className="cu-pista aj-ayuda" id={id}>{t(ayuda)}</p>}
+      <div className="cu-opciones" role="radiogroup" aria-label={t(titulo)} aria-describedby={ayuda ? id : undefined}>
         {opciones.map(o => {
           const apagada = !!pronto?.(o.id);
           const nombre = lang && o.id !== MEZCLA ? <span lang={lang}>{o.nombre}</span> : t(o.nombre);
@@ -66,7 +113,7 @@ function Grupo<V extends ValorAjuste>({ titulo, opciones, valor, onElegir, corta
   );
 }
 
-export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra, onVolver, textoVolver, onEmpezar }: {
+export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra, onVolver, textoVolver, onEmpezar, dibujo }: {
   def: DefinicionAjustes;
   ajustes: Ajustes;
   onCambiar: (a: Ajustes) => void;
@@ -79,13 +126,54 @@ export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra
   /** De partida, «Cambiar los personajes». */
   textoVolver?: string;
   onEmpezar: () => void;
+  /** El dibujo de cada tarjeta de un ajuste propio con `tarjetas` (la clave del ajuste, la opción y si está elegida). */
+  dibujo?: (clave: string, id: ValorAjuste, elegida: boolean) => ReactNode;
 }) {
   const { t } = useI18n();
   const voz = useVoz(def.idiomaVoz ?? null);
   const nombreTramo = (x: Tramo) => t(TRAMOS.find(y => y.id === x)!.nombre);
   const focos = focosDe(def, ajustes.tramo);
-  const propias = propiasDe(def, ajustes.tramo);
+  const todas = propiasDe(def, ajustes.tramo);
+  const enTarjetas = todas.filter(o => o.tarjetas);
+  const propias = todas.filter(o => !o.tarjetas);
   const cambiar = (parcial: Partial<Ajustes>) => onCambiar({ ...ajustes, ...parcial });
+  const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(new Set());
+  const grupoDe = (o: OpcionPropia) => (o.grupo && def.grupos?.[o.grupo] ? o.grupo : null);
+  const grupo = (o: OpcionPropia) => (
+    <Grupo
+      key={o.clave} titulo={o.titulo} opciones={o.opciones} valor={ajustes.propias[o.clave]} corta ayuda={o.ayuda?.(ajustes.tramo)}
+      onElegir={v => cambiar({ propias: { ...ajustes.propias, [o.clave]: v } })}
+    />
+  );
+  /** Lo propio, con los de un grupo juntos en su pliegue, donde iría el primero. */
+  const bloques: ReactNode[] = [];
+  const hechos = new Set<string>();
+  for (const o of propias) {
+    const g = grupoDe(o);
+    if (!g) { bloques.push(grupo(o)); continue; }
+    if (hechos.has(g)) continue;
+    hechos.add(g);
+    const delGrupo = propias.filter(x => grupoDe(x) === g);
+    const abierto = abiertos.has(g);
+    const nombreDe = (x: OpcionPropia) => t(x.opciones.find(y => y.id === ajustes.propias[x.clave])?.nombre ?? '');
+    bloques.push(
+      <div key={`g-${g}`} className={`aj-pliegue${abierto ? ' abierto' : ''}`}>
+        <Boton
+          alSoltar className="aj-pliegue-cab" aria-expanded={abierto} aria-controls={`aj-pliegue-${g}`}
+          onPulsar={() => setAbiertos(a => { const n = new Set(a); if (n.has(g)) n.delete(g); else n.add(g); return n; })}
+        >
+          <span className="aj-pliegue-t">
+            <span className="aj-pliegue-titulo">{t(def.grupos![g].titulo)}</span>
+            <span className="aj-pliegue-resumen">
+              {delGrupo.map(x => <span key={x.clave}>{t(x.titulo)}: <b>{nombreDe(x)}</b></span>)}
+            </span>
+          </span>
+          <ChevronDown className="aj-pliegue-flecha" size={26} aria-hidden="true" />
+        </Boton>
+        {abierto && <div className="aj-pliegue-in" id={`aj-pliegue-${g}`}>{delGrupo.map(grupo)}</div>}
+      </div>,
+    );
+  }
 
   return (
     <div className="cu-ajustes aj">
@@ -133,12 +221,15 @@ export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra
             pronto={def.duracion.disponible ? d => !def.duracion.disponible!(ajustes, d) : undefined}
           />
 
-          {propias.map(o => (
-            <Grupo
-              key={o.clave} titulo={o.titulo} opciones={o.opciones} valor={ajustes.propias[o.clave]} corta
+          {enTarjetas.map(o => (
+            <GrupoTarjetas
+              key={o.clave} titulo={o.titulo} opciones={o.opciones} valor={ajustes.propias[o.clave]}
               onElegir={v => cambiar({ propias: { ...ajustes.propias, [o.clave]: v } })}
+              dibujo={dibujo ? (id, sel) => dibujo(o.clave, id, sel) : undefined}
             />
           ))}
+
+          {bloques}
 
           <div className="aj-casillas">
             <Casilla marcada={ajustes.dislexia} onCambiar={dislexia => cambiar({ dislexia })} explicacion={t('Lexend, más grande y con más espacio')}>

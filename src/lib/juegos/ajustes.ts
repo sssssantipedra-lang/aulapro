@@ -17,8 +17,11 @@ export const MEZCLA = 'mezcla';
 
 export type ValorAjuste = string | number | boolean;
 
-/** Una opción de un grupo de ajustes, con su ejemplo (un «7 + 9», «ca-MIÓN»). `nombre` va en castellano, para `t()`. */
-export interface OpcionAjuste<V extends ValorAjuste = ValorAjuste> { id: V; nombre: string; ejemplo?: string }
+/**
+ * Una opción de un grupo de ajustes, con su ejemplo (un «7 + 9», «ca-MIÓN»). `nombre` va en castellano, para `t()`.
+ * `linea`: lo que la explica, en una línea (solo se ve en las tarjetas, `OpcionPropia.tarjetas`), también para `t()`.
+ */
+export interface OpcionAjuste<V extends ValorAjuste = ValorAjuste> { id: V; nombre: string; ejemplo?: string; linea?: string }
 
 /** Lo que se trabaja en un tramo: el foco. */
 export type Foco = OpcionAjuste<string>;
@@ -36,7 +39,25 @@ export interface OpcionPropia {
    */
   dePartida?: ValorAjuste;
   soloEn?: readonly Tramo[];
+  /**
+   * Opcional (2-12-2026, «Quién juega» de «Saltasílabas»): las opciones como tarjetas grandes, cada una con su dibujo
+   * (lo pinta quien monta `AjustesJuego`, con `dibujo`), su nombre y su `linea`. Van justo después de la duración,
+   * antes de lo demás propio del juego. Sin él, una fila de botones como siempre.
+   */
+  tarjetas?: boolean;
+  /**
+   * Opcional (revisión del 2-12-2026): una línea bajo el título que dice qué hace el ajuste en ese tramo (para `t()`).
+   */
+  ayuda?: (t: Tramo) => string | undefined;
+  /**
+   * Opcional: el grupo plegable al que va (`DefinicionAjustes.grupos`). Los de un grupo salen juntos, donde iría el
+   * primero, plegados en una línea con lo elegido en cada uno; se despliegan con un toque.
+   */
+  grupo?: string;
 }
+
+/** Un grupo plegable de ajustes propios: su título (para `t()`). */
+export interface GrupoAjustes { titulo: string }
 
 export interface DefinicionAjustes {
   /** El id del juego: se guarda en `aulapro_<juego>`. */
@@ -67,6 +88,8 @@ export interface DefinicionAjustes {
    */
   focoPronto?: (t: Tramo, foco: string) => boolean;
   propias?: readonly OpcionPropia[];
+  /** Los grupos plegables de `propias` (`OpcionPropia.grupo`), por su clave. */
+  grupos?: Readonly<Record<string, GrupoAjustes>>;
   /**
    * Los nombres de los focos son contenido en esta lengua (el atributo `lang`: «ca-ES-valencia»): se enseñan tal cual,
    * sin `t()` y con su `lang` («Mezcla» sí se traduce). Sin él, los nombres van en castellano y se traducen.

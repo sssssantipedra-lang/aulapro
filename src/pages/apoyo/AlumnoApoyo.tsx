@@ -136,7 +136,7 @@ export function AlumnoApoyo({ data, onChange, especialidades, comunidad, docente
           </div>
         </div>
         <div className="al-acc">
-          <button type="button" className="btn-ghost" onClick={() => { requestFichaPara(alumno.id); onNav('resources'); }}>
+          <button type="button" className="btn-ghost" onClick={() => { requestFichaPara(alumno.id); onNav('recursos-fichas'); }}>
             <FileText size={15} />{t('Ficha adaptada')}
           </button>
           <button type="button" className="btn-ghost" onClick={() => { requestAgendaPara(alumno.id); onNav('apoyo-agenda-visual'); }}>

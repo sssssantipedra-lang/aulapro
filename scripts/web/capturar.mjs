@@ -299,6 +299,10 @@ async function abrirPerfil(tipo) {
 
 const menu = async nombre => { await page.locator('.sidebar .nav-item', { hasText: new RegExp(`^${nombre}$`) }).click(); await page.waitForTimeout(1300); };
 const pestana = async nombre => { await page.locator('.hub-tab', { hasText: new RegExp(`^${nombre}$`) }).click(); await page.waitForTimeout(1300); };
+/** Recursos (desde el 2-12-2026): su parte, con las pestañas Portada · Fichas · Juegos de la pantalla. */
+const vistaRecursos = async nombre => { await page.locator('main .rec-vistas').getByRole('tab', { name: nombre, exact: true }).click(); await page.waitForTimeout(1100); };
+/** A dónde llevan esas pestañas en la demo. */
+const VISTAS_RECURSOS = { 'Portada': 'go:recursos', 'Fichas': 'go:recursos-crear', 'Juegos': 'go:recursos-juegos' };
 const cerrarModal = async () => { await page.locator('.modal-overlay.open').last().getByRole('button', { name: 'Cerrar' }).first().click(); await page.waitForTimeout(500); };
 /**
  * Pulsa algo que abre una ventana y espera a que esté abierta. Si no se abre (pasó una vez con el acta de una reunión,
@@ -590,16 +594,23 @@ await pantalla('sda', 'Situación de aprendizaje', 'documentos', { extra: { 'Mis
 await menu('Documentos');
 await pestana('Recursos');
 {
+  // Recursos se abre en su portada (2-12-2026): dos tarjetas, «Fichas» y «Juegos para la clase», y las pestañas
+  // Resumen · Fichas · Juegos. «Fichas» es la pantalla de crear con «Mis fichas» debajo; «Juegos», la galería
+  const FICHAS = [[/El viaje del agua/, 'go:ficha'], [/El drag/, 'go:lectura'], [/Tarjetas interactivas/, 'go:tarjetas-panel'], [/^Nueva ficha$/, 'go:recursos-crear']];
+  await arriba();
+  await pantalla('recursos', 'Recursos', 'documentos', { extra: VISTAS_RECURSOS, rutas: [[/^Fichas/, 'go:recursos-crear'], [/^Juegos para la clase/, 'go:recursos-juegos']] });
+  await vistaRecursos('Fichas');
   // Con la quinta tarjeta («Al instante»), las fichas guardadas quedan debajo de lo que se ve: lo que asoma de «Mis fichas»
   // lleva a la misma pantalla bajada hasta ellas, y desde ahí se abre cada una
-  const FICHAS = [[/El viaje del agua/, 'go:ficha'], [/El drag/, 'go:lectura'], [/Tarjetas interactivas/, 'go:tarjetas-panel'], [/^Nueva ficha$/, 'go:recursos']];
   const titulo = page.locator('main .card-ttl', { hasText: /^Mis fichas$/ }).first();
-  await arriba();
   const b = await titulo.boundingBox();
   const asoma = b && b.y < H - 24 ? [[SB + 24, r(b.y - 14), W - 24, H, 'go:recursos-fichas', 'Mis fichas']] : [];
-  await pantalla('recursos', 'Recursos', 'documentos', { rutas: FICHAS, mas: asoma });
+  await pantalla('recursos-crear', 'Recursos: fichas', 'documentos', { extra: VISTAS_RECURSOS, rutas: FICHAS, mas: asoma });
   const baja = b ? Math.max(0, r(b.y - 90)) : 0;
-  await pantalla('recursos-fichas', 'Recursos: mis fichas', 'documentos', { scroll: baja, rutas: FICHAS });
+  await pantalla('recursos-fichas', 'Recursos: mis fichas', 'documentos', { scroll: baja, extra: VISTAS_RECURSOS, rutas: FICHAS });
+  await vistaRecursos('Juegos');
+  await pantalla('recursos-juegos', 'Recursos: juegos para la clase', 'documentos', { extra: VISTAS_RECURSOS });
+  await vistaRecursos('Fichas');
 }
 // Al tocar una ficha guardada sale su panel («Proyectar» y «Editar»): la ficha se abre con «Editar»
 const abrirFicha = async titulo => {
@@ -609,11 +620,12 @@ const abrirFicha = async titulo => {
   await page.waitForTimeout(1800);
 };
 await abrirFicha('El viaje del agua');
-await pantalla('ficha', 'Ficha de ejercicios', 'documentos', { extra: { 'Mis fichas': 'go:recursos' } });
+await pantalla('ficha', 'Ficha de ejercicios', 'documentos', { extra: { 'Mis fichas': 'go:recursos-crear' } });
 await menu('Documentos');
 await pestana('Recursos');
+await vistaRecursos('Fichas');
 await abrirFicha('El dragón que perdió su fuego');
-await pantalla('lectura', 'Comprensión lectora', 'documentos', { extra: { 'Mis fichas': 'go:recursos' } });
+await pantalla('lectura', 'Comprensión lectora', 'documentos', { extra: { 'Mis fichas': 'go:recursos-crear' } });
 
 /* En clase */
 await menu('En clase');
@@ -935,13 +947,14 @@ await page.waitForTimeout(600);
 /* Tarjetas interactivas: la biblioteca con su panel, el juego (delante y detrás), el memory y el editor */
 await menu('Documentos');
 await pestana('Recursos');
+await vistaRecursos('Fichas');
 await page.getByText('Tarjetas interactivas: el tiempo y la naturaleza').first().click();
 await page.waitForTimeout(1000);
-await pantalla('tarjetas-panel', 'Recursos: una ficha de tarjetas interactivas', 'documentos', { scroll: 560, extra: { 'Proyectar': 'go:tarjetas-juego', 'Memory': 'go:memory', 'Editar': 'go:tarjetas-editor' }, rutas: [[/El viaje del agua/, 'go:ficha'], [/El drag/, 'go:lectura'], [/^Nueva ficha$/, 'go:recursos']] });
+await pantalla('tarjetas-panel', 'Recursos: una ficha de tarjetas interactivas', 'documentos', { scroll: 560, extra: { ...VISTAS_RECURSOS, 'Proyectar': 'go:tarjetas-juego', 'Memory': 'go:memory', 'Editar': 'go:tarjetas-editor' }, rutas: [[/El viaje del agua/, 'go:ficha'], [/El drag/, 'go:lectura'], [/^Nueva ficha$/, 'go:recursos-crear']] });
 await fijarOrden();
 await page.getByRole('button', { name: 'Proyectar' }).first().click();
 await page.waitForTimeout(1500);
-const alJuego = (cls, nombre) => /tip-stage/.test(cls) ? 'go:__otra' : (nombre === 'Salir' ? 'go:recursos' : null);
+const alJuego = (cls, nombre) => /tip-stage/.test(cls) ? 'go:__otra' : (nombre === 'Salir' ? 'go:recursos-fichas' : null);
 await pantallaCompleta('tarjetas-juego', 'Tarjetas interactivas: delante', '.tip-overlay', (c, n) => { const a = alJuego(c, n); return a === 'go:__otra' ? 'go:tarjetas-girada' : a; });
 await page.keyboard.press('Space');
 await page.waitForTimeout(900);
@@ -972,7 +985,7 @@ await page.waitForTimeout(900);
   await tiles.nth(k).click();
   await page.waitForTimeout(900);
 }
-await pantallaCompleta('memory', 'Memory de tarjetas', '.mem-overlay', (c, n) => n === 'Salir' ? 'go:recursos' : null);
+await pantallaCompleta('memory', 'Memory de tarjetas', '.mem-overlay', (c, n) => n === 'Salir' ? 'go:recursos-fichas' : null);
 await page.getByRole('button', { name: 'Salir' }).click();
 await page.waitForTimeout(700);
 await soltarOrden();
@@ -980,7 +993,7 @@ await page.getByText('Tarjetas interactivas: el tiempo y la naturaleza').first()
 await page.waitForTimeout(800);
 await page.getByRole('button', { name: 'Editar' }).first().click();
 await page.waitForTimeout(1800);
-await pantalla('tarjetas-editor', 'Editar tarjetas interactivas', 'documentos', { extra: { 'Mis fichas': 'go:recursos' } });
+await pantalla('tarjetas-editor', 'Editar tarjetas interactivas', 'documentos', { extra: { 'Mis fichas': 'go:recursos-crear' } });
 
 /* El peso de cada nota dentro de su categoría */
 await menu('Cuaderno de Notas');

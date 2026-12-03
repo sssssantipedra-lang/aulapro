@@ -12,6 +12,12 @@
  * la estructura vacía (`lib/fichaEnBlanco.ts`) y la tarjeta «Al instante»
  * monta por código sopas, crucigramas, operaciones y fracciones
  * (`lib/fichaInstante.ts`, `components/fichas/GeneradorInstante.tsx`).
+ *
+ * Desde el 2-12-2026 (petición del dueño) se entra por una portada con dos tarjetas grandes, «Fichas» y «Juegos»,
+ * como las de Evaluar o Documentos, y cada parte tiene su pantalla y su dirección (`recursos-fichas` y
+ * `recursos-juegos`, que cuelgan de `resources` en `lib/navigation.ts`). Las tres son este mismo componente, montado
+ * en el mismo sitio de `App.tsx`, así que lo escrito en una no se pierde al pasar a otra. El editor es parte de
+ * «Fichas»: con una ficha abierta, la portada y los juegos la dejan donde estaba.
  */
 import { CasillaAcs } from '../components/apoyo/CasillaAcs';
 import { AyudaVideo } from '../components/AyudaVideo';
@@ -19,9 +25,9 @@ import { useAcsParaIA } from '../hooks/useAcsParaIA';
 import { palabrasDeNombres } from '../lib/barreras';
 import type { AcsApoyo } from '../types/apoyo';
 import type { ComunidadId } from '../lib/curriculum/comunidades';
-import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Sparkles, Plus, Trash2, Check, FileDown, FileType2, ArrowLeft, ArrowUp, ArrowDown, Wand2, Layers, Eye, ChevronDown, MonitorPlay, NotebookPen, BookOpen, KeyRound, Scissors, FlipHorizontal2, Image as ImageIcon, Pencil, Grid2x2, Zap, FilePlus2, Gamepad2,
+  Sparkles, Plus, Trash2, Check, FileDown, FileType2, ArrowLeft, ArrowUp, ArrowDown, Wand2, Layers, Eye, ChevronDown, MonitorPlay, NotebookPen, BookOpen, KeyRound, Scissors, FlipHorizontal2, Image as ImageIcon, Pencil, Grid2x2, Zap, FilePlus2, Gamepad2, ArrowRight,
 } from 'lucide-react';
 import type { Class, Ficha, Student } from '../types';
 import {
@@ -72,9 +78,12 @@ const ChallengePresenter = lazy(() => import('../components/live/ChallengePresen
 /** Los juegos para la clase (26-11-2026): la galería y el juego abierto, que se carga al abrirlo, encima de Recursos. */
 import { GaleriaJuegos } from '../components/juegos/GaleriaJuegos';
 import { JuegoAbierto } from '../components/juegos/JuegoAbierto';
-import type { AreaJuego, Juego } from '../lib/juegos/catalogo';
+import { JUEGOS, type AreaJuego, type Juego } from '../lib/juegos/catalogo';
+import { SECCION_DE_VISTA, type VistaRecursos } from '../lib/vistaRecursos';
 
 interface Props {
+  /** La parte que se ve; sin ella, las fichas (como antes de la portada). */
+  vista?: VistaRecursos;
   classes: Class[];
   fichas: Ficha[];
   onSave: (f: Ficha) => void;
@@ -86,6 +95,13 @@ interface Props {
   students?: Student[];
   acsAula?: AcsApoyo[];
   comunidad?: ComunidadId;
+  /** Desde el buscador: la ficha cuyo panel de acciones («Proyectar», «Editar») se abre al llegar. Cambia `n` en cada búsqueda. */
+  fichaBuscada?: { id: string; n: number } | null;
+  /** Ya se ha atendido `fichaBuscada`: quien la pidió la olvida, para que no vuelva a abrirse al volver otro día a Recursos. */
+  onFichaBuscadaAtendida?: () => void;
+  /** Desde el buscador: el juego que se abre al llegar a «Juegos». Cambia `n` en cada búsqueda. */
+  juegoBuscado?: { id: string; n: number } | null;
+  onJuegoBuscadoAtendido?: () => void;
 }
 
 function newId() {
@@ -179,7 +195,7 @@ interface BorradorFicha {
   modoTarjeta: 'recortables' | 'interactivas';
 }
 
-export function Resources({ classes, fichas, onSave, onDelete, apoyo, students = [], acsAula = [], comunidad }: Props) {
+export function Resources({ vista = 'fichas', classes, fichas, onSave, onDelete, onNav, apoyo, students = [], acsAula = [], comunidad, fichaBuscada, onFichaBuscadaAtendida, juegoBuscado, onJuegoBuscadoAtendido }: Props) {
   const { toast } = useToast();
   const { t, lang, locale } = useI18n();
   const nombreCurso = useNombreCurso();
@@ -262,16 +278,25 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
 
   const activeClass = classes.find(c => c.id === classId) ?? null;
   /**
-   * El juego abierto y la clase de la que sale su nivel: la elegida aquí o, si no hay, la clase activa de la app
-   * (la de ahora según el horario, la última usada…). `false`, cerrado.
+   * El juego abierto y la clase de la que sale su nivel: la clase activa de la app (la de ahora según el horario, la
+   * última usada…), que cada juego dice en sus ajustes («Propuesto por la clase…»). Desde el 2-12-2026 ya no manda la
+   * clase del formulario de crear ficha: está en otra parte de Recursos y no se ve junto a la galería. `null`, cerrado.
    */
   const [jugando, setJugando] = useState<{ juego: string; clase: Class | null; area: AreaJuego | null } | null>(null);
   const ctxClase = useContext(ClaseActivaContexto);
   function abrirJuego(juego: Juego, area: AreaJuego | null) {
-    const id = classId || (ctxClase && classes.length > 0 ? claseAlAbrirAhora(ctxClase, classes).id : '');
+    const id = ctxClase && classes.length > 0 ? claseAlAbrirAhora(ctxClase, classes).id : classes[0]?.id ?? '';
     setJugando({ juego: juego.id, clase: classes.find(c => c.id === id) ?? null, area });
   }
   const sinClave = !hasApiKey();
+  // Desde el buscador: el juego, abierto al llegar (una vez por búsqueda)
+  const [juegoAtendido, setJuegoAtendido] = useState<number | null>(null);
+  if (juegoBuscado && juegoBuscado.n !== juegoAtendido) {
+    setJuegoAtendido(juegoBuscado.n);
+    const j = JUEGOS.find(x => x.id === juegoBuscado.id);
+    if (j) abrirJuego(j, null);
+  }
+  useEffect(() => { if (juegoBuscado) onJuegoBuscadoAtendido?.(); }, [juegoBuscado, onJuegoBuscadoAtendido]);
 
   /* ── Autoguardado: lo que se está haciendo y no se ha guardado, para poder continuar si se cierra a medias ── */
   const pendiente = useMemo<BorradorFicha | null>(() => (content && dirty ? {
@@ -282,6 +307,8 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
   function continuarBorrador() {
     const b = borrador.continuar();
     if (!b) return;
+    // Se puede continuar desde la portada: el editor es parte de «Fichas»
+    if (vista !== 'fichas') onNav(SECCION_DE_VISTA.fichas);
     setContent(normalizeContent(b.content));
     setEditingId(b.editingId);
     setClassId(b.classId); setTema(b.tema); setArea(b.area); setNivel(b.nivel);
@@ -447,6 +474,8 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
   function backToLibrary() {
     if (dirty && !window.confirm(t('La ficha tiene cambios sin guardar. ¿Salir sin guardar?'))) return;
     setContent(null); setEditingId(null); setDirty(false); setSelected(null);
+    // «Mis fichas» lleva a la biblioteca, no arriba del todo, al formulario de crear
+    setIrABiblioteca(n => n + 1);
   }
 
   /** Proyectar una ficha guardada: las interactivas abren el modo de girar, el resto se proyecta aquí mismo. */
@@ -492,6 +521,54 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
     window.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
   }, [menuFicha]);
+
+  // Desde el buscador (o desde «Últimas fichas» de la portada): la ficha, con su panel de acciones abierto (una vez por
+  // búsqueda) y a la vista. Con una ficha abierta en el editor no se puede enseñar: se dice
+  const [buscadaAtendida, setBuscadaAtendida] = useState<number | null>(null);
+  const [aLaVista, setALaVista] = useState(0);
+  if (fichaBuscada && fichaBuscada.n !== buscadaAtendida) {
+    setBuscadaAtendida(fichaBuscada.n);
+    const f = fichas.find(x => x.id === fichaBuscada.id);
+    if (f && !content) { setMenuFicha(f.id); setALaVista(n => n + 1); }
+  }
+  useEffect(() => {
+    if (!fichaBuscada) return;
+    const f = fichas.find(x => x.id === fichaBuscada.id);
+    if (f && content) toast(t('Tienes una ficha abierta. Vuelve a «Mis fichas» para ver «{titulo}».', { titulo: f.title }));
+    onFichaBuscadaAtendida?.();
+    // Solo cuando llega una búsqueda
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fichaBuscada, onFichaBuscadaAtendida]);
+  const vistoALaVista = useRef(0);
+  useEffect(() => {
+    // Solo al llegar de una búsqueda o de la portada, no al abrir el panel con un clic; desde la portada, cuando ya se ve «Fichas»
+    if (!menuFicha || aLaVista === vistoALaVista.current) return;
+    const el = document.querySelector(`[data-ficha="${CSS.escape(menuFicha)}"]`);
+    if (!el) return;
+    vistoALaVista.current = aLaVista;
+    requestAnimationFrame(() => el.scrollIntoView?.({ block: 'center' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aLaVista, vista]);
+  /** Desde «Últimas fichas» de la portada: a «Fichas», con el panel de esa ficha abierto y a la vista. */
+  function verFicha(id: string) {
+    setMenuFicha(id);
+    setALaVista(n => n + 1);
+    onNav(SECCION_DE_VISTA.fichas);
+  }
+  // «Mis fichas» del editor y el atajo de arriba: a la biblioteca
+  const [irABiblioteca, setIrABiblioteca] = useState(0);
+  useEffect(() => {
+    if (!irABiblioteca) return;
+    requestAnimationFrame(() => document.getElementById('rec-mis-fichas')?.scrollIntoView?.({ block: 'start' }));
+  }, [irABiblioteca]);
+
+  // Al pasar de una parte a otra, arriba del todo (la galería de juegos es larga)
+  const vistaAnterior = useRef(vista);
+  useEffect(() => {
+    if (vistaAnterior.current === vista) return;
+    vistaAnterior.current = vista;
+    window.scrollTo({ top: 0 });
+  }, [vista]);
 
   /* ── Edición por bloques ── */
   const patchEx = (a: number, i: number, ex: FichaExercise) => edit(c => ({
@@ -663,8 +740,8 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
     document.querySelector(`[data-block="${id}"]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   }
 
-  /* ══ Editor ══ */
-  if (content) {
+  /* ══ Editor (parte de «Fichas») ══ */
+  if (content && vista === 'fichas') {
     const theme = fichaTheme(content.estilo);
     const story = theme.historia;
     const tarjetas = content.formato === 'tarjetas';
@@ -1032,24 +1109,107 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
     );
   }
 
-  /* ══ Crear + biblioteca ══ */
+  /* ══ Portada, crear + biblioteca, o juegos ══ */
+  const aVista = (v: VistaRecursos) => { if (v !== vista) onNav(SECCION_DE_VISTA[v]); };
+  // «Portada» y no «Resumen» (revisión del 2-12-2026): justo encima está la barra de Documentos, con su propio «Resumen»
+  const pestanas: { id: VistaRecursos; label: string }[] = [
+    { id: 'portada', label: 'Portada@@recursos' }, { id: 'fichas', label: 'Fichas' }, { id: 'juegos', label: 'Juegos' },
+  ];
+  const fichaAbierta = !!content;
+  /** Un subtítulo por parte: los juegos se juegan en la pantalla, no se imprimen. */
+  const subtitulo = vista === 'juegos'
+    ? 'Para jugar en la pantalla de la clase, por equipos o con toda la clase a la vez.'
+    : vista === 'fichas'
+      ? 'Fichas, lecturas, escape rooms y tarjetas para imprimir o proyectar: con IA, al instante o en blanco, y tú las retocas.'
+      : 'Fichas para imprimir, con IA, al instante o en blanco, y juegos para la pantalla de la clase.';
+  /** Las tres últimas fichas guardadas, para volver a ellas desde la portada. */
+  const ultimas = [...fichas].sort((a, b) => (b.at || b.date).localeCompare(a.at || a.date)).slice(0, 3);
   return (
     <section className="sec active">
       <div className="pg-hd">
         <div>
           <h1 className="pg-title">{t('Recursos')}<AyudaVideo id="recursos" /></h1>
-          <p className="pg-sub">{t('Fichas, lecturas y juegos listos para imprimir: con IA, al instante o en blanco, y tú los retocas.')}</p>
+          <p className="pg-sub">{t(subtitulo)}</p>
         </div>
       </div>
 
-      {sinClave && (
-        <AiKeyNotice message={t('Sin la clave gratuita de Google puedes empezar en blanco o crear hojas al instante. Para que la IA escriba los recursos, configúrala.')} action={t('Configurar la IA')} />
-      )}
+      {/* Las tres partes, como las vistas de la Agenda: cada una con su dirección, así que atrás y adelante también valen */}
+      <div className="tab-bar rec-vistas" role="tablist" aria-label={t('Recursos')}>
+        {pestanas.map(p => (
+          <button
+            key={p.id} type="button" role="tab" aria-selected={vista === p.id}
+            className={`tab-btn${vista === p.id ? ' active' : ''}`} onClick={() => aVista(p.id)}
+          >
+            {t(p.label)}
+          </button>
+        ))}
+      </div>
 
-      {borrador.encontrado && (
+      {vista !== 'juegos' && borrador.encontrado && (
         <AvisoBorrador borrador={borrador.encontrado} queEra={t('una ficha')} onContinuar={continuarBorrador} onDescartar={borrador.descartar} />
       )}
 
+      {vista === 'portada' && (
+        <div className="ev-cards rec-portada">
+          <button type="button" className="ev-card" style={{ '--ev-c': '#ec4899' } as React.CSSProperties} onClick={() => aVista('fichas')}>
+            <span className="ev-card-ico" aria-hidden="true"><NotebookPen size={26} /></span>
+            <span className="ev-card-ttl">{t('Fichas')}</span>
+            <span className="ev-card-txt">{t('Fichas de ejercicios, comprensiones lectoras, escape rooms y tarjetas, con IA, al instante o en blanco, y tu biblioteca «Mis fichas».')}</span>
+            <span className="ev-card-ft">
+              <span className="ev-card-dato">{fichaAbierta
+                ? t('Tienes una ficha abierta')
+                : fichas.length === 0 ? t('Todavía ninguna guardada') : t(fichas.length === 1 ? '{n} ficha guardada' : '{n} fichas guardadas', { n: fichas.length })}</span>
+              <span className="ev-card-go">{t('Abrir')}<ArrowRight size={15} aria-hidden="true" /></span>
+            </span>
+          </button>
+          <button type="button" className="ev-card" style={{ '--ev-c': '#8b5cf6' } as React.CSSProperties} onClick={() => aVista('juegos')}>
+            <span className="ev-card-ico" aria-hidden="true"><Gamepad2 size={26} /></span>
+            <span className="ev-card-ttl">{t('Juegos para la clase')}</span>
+            <span className="ev-card-txt">{t('Para jugar en la pantalla de la clase, por equipos o toda la clase a la vez, ordenados por áreas: Matemáticas, Lengua castellana, Valenciano, Inglés y Ciencias.')}</span>
+            <span className="ev-card-ft">
+              <span className="ev-card-dato">{t(JUEGOS.length === 1 ? '{n} juego' : '{n} juegos', { n: JUEGOS.length })}</span>
+              <span className="ev-card-go">{t('Abrir')}<ArrowRight size={15} aria-hidden="true" /></span>
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Volver a una ficha sin pasar por la lista (revisión del 2-12-2026): las tres últimas, con su panel de acciones */}
+      {vista === 'portada' && ultimas.length > 0 && (
+        <div className="card rec-ultimas">
+          <h2 className="card-ttl"><Layers size={14} color="var(--accent-d)" aria-hidden="true" />{t('Últimas fichas')}</h2>
+          <div className="rec-ultimas-lista">
+            {ultimas.map(f => {
+              const th = fichaTheme(f.content.estilo);
+              return (
+                <button key={f.id} type="button" className="rec-ultima" style={{ '--th': `#${th.color}` } as React.CSSProperties} onClick={() => verFicha(f.id)}>
+                  <span className="rec-ultima-color" aria-hidden="true" />
+                  <span className="rec-ultima-t">
+                    <span className="rec-ultima-ttl">{f.title}</span>
+                    <span className="rec-ultima-meta">{[f.class_name, new Date(f.at).toLocaleDateString(locale, { day: 'numeric', month: 'short' })].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Lo más habitual en clase es abrir una ficha guardada: un atajo a la biblioteca, que va al final de la página */}
+      {vista === 'fichas' && fichas.length > 0 && (
+        <p className="rec-atajo">
+          <button type="button" className="btn-ghost" onClick={() => setIrABiblioteca(n => n + 1)}>
+            <ArrowDown size={14} aria-hidden="true" />{t('Ir a Mis fichas ({n})', { n: fichas.length })}
+          </button>
+        </p>
+      )}
+
+      {vista === 'fichas' && sinClave && (
+        <AiKeyNotice message={t('Sin la clave gratuita de Google puedes empezar en blanco o crear hojas al instante. Para que la IA escriba los recursos, configúrala.')} action={t('Configurar la IA')} />
+      )}
+
+      {vista === 'fichas' && (<>
       <div className="card fe-create" style={{ marginBottom: 16 }}>
         <div className="fe-paso"><span className="fe-paso-n">1</span>{t('¿Qué quieres crear?')}</div>
         <div className="ev-cards cinco fe-tipos fsi-tipos" role="radiogroup" aria-label={t('Qué quieres crear')}>
@@ -1299,13 +1459,7 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
         </>)}
       </div>
 
-      {/* Juegos para la clase (25-11-2026; galería por áreas desde el 26-11-2026): no se crean, se juegan; se abren encima de Recursos */}
-      <div className="card cu-recursos" style={{ marginBottom: 16 }}>
-        <div className="fe-paso"><Gamepad2 size={16} aria-hidden="true" />{t('Juegos para la clase')}</div>
-        <GaleriaJuegos onJugar={abrirJuego} />
-      </div>
-
-      <div className="card">
+      <div className="card" id="rec-mis-fichas">
         <div className="card-hd">
           <div className="card-ttl"><Layers size={14} color="var(--accent-d)" />{t('Mis fichas')}</div>
           {fichas.length > 0 && <span style={{ fontSize: 11.5, color: 'var(--text-3)', fontWeight: 700 }}>{fichas.length}</span>}
@@ -1385,6 +1539,15 @@ export function Resources({ classes, fichas, onSave, onDelete, apoyo, students =
           </div>
         )}
       </div>
+      </>)}
+
+      {/* Juegos para la clase (25-11-2026; galería por áreas desde el 26-11-2026; su pantalla desde el 2-12-2026): no se crean, se juegan; se abren encima de Recursos */}
+      {vista === 'juegos' && (
+        <div className="card cu-recursos" style={{ marginBottom: 16 }}>
+          <h2 className="fe-paso"><Gamepad2 size={16} aria-hidden="true" />{t('Juegos para la clase')}</h2>
+          <GaleriaJuegos onJugar={abrirJuego} />
+        </div>
+      )}
 
       {projecting && (
         <TarjetasInteractivasPlay onClose={() => setProjecting(null)} titulo={projecting.titulo} cards={projecting.cards} />

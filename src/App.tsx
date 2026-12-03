@@ -48,6 +48,7 @@ import { claseParaSda, encargarClase, planDeOrigen, type FuenteDeSesiones, type 
 import { ClaseActiva } from './components/ClaseActiva';
 import { DocumentosInicio } from './pages/DocumentosInicio';
 import { enMenu, hubEnMenu, navGroupsFor, rememberTab } from './lib/navigation';
+import { vistaDeSeccion } from './lib/vistaRecursos';
 import { bloquesDeApoyo } from './lib/apoyo';
 import { alumnadoParaIA, exentosDelDia, LIMITACIONES, pruebasDe, recursosParaIA } from './lib/ef';
 import type { SesionEF } from './types/ef';
@@ -133,6 +134,14 @@ function AppInner() {
   });
   /** El alumno cuya ficha hay que abrir al llegar a Mis clases (desde el radar del Inicio o el buscador). */
   const [fichaPedida, setFichaPedida] = useState<{ id: string | null; clase: string | null; n: number }>({ id: null, clase: null, n: 0 });
+  /** La ficha de Recursos que se ha elegido en el buscador. */
+  const [fichaBuscada, setFichaBuscada] = useState<{ id: string; n: number } | null>(null);
+  const olvidarFichaBuscada = useCallback(() => setFichaBuscada(null), []);
+  /** El juego elegido en el buscador: se abre al llegar a Recursos › Juegos. */
+  const [juegoBuscado, setJuegoBuscado] = useState<{ id: string; n: number } | null>(null);
+  const olvidarJuegoBuscado = useCallback(() => setJuegoBuscado(null), []);
+  /** Cuántas fichas se han elegido en el buscador: cada búsqueda es nueva aunque se elija la misma. */
+  const busquedasDeFicha = useRef(0);
   const abrirAlumno = (id: string) => { setFichaPedida(p => ({ id, clase: null, n: p.n + 1 })); setSection('classes'); };
   /** El alumno cuyo informe de seguimiento hay que abrir al llegar a Informes (desde su ficha). Va en el estado, no en la dirección. */
   const [informePedido, setInformePedido] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
@@ -159,6 +168,10 @@ function AppInner() {
     if (r.tipo === 'clase') { setFichaPedida(p => ({ id: null, clase: r.id, n: p.n + 1 })); setSection('classes'); return; }
     // Las pantallas con buscador propio empiezan con el título del resultado ya escrito
     if (r.tipo === 'rubrica' || r.tipo === 'sda') setBusquedaPedida(p => ({ section: r.section, texto: r.titulo, n: p.n + 1 }));
+    // Una ficha: «Mis fichas» con su panel de acciones abierto («Proyectar», «Editar»)
+    if (r.tipo === 'ficha') setFichaBuscada({ id: r.id, n: ++busquedasDeFicha.current });
+    // Un juego: su galería, con el juego ya abierto
+    if (r.tipo === 'juego') setJuegoBuscado({ id: r.id, n: ++busquedasDeFicha.current });
     setSection(r.section);
   };
   // Volver a un apartado del menú abre la pestaña en la que se estaba
@@ -1038,8 +1051,14 @@ function AppInner() {
                 onDarLaClase={especialista ? undefined : darLaClaseDeSda}
               />
             )}
-            {section === 'resources' && (
+            {vistaDeSeccion(section) && (
+              // Las tres partes de Recursos son el mismo componente en el mismo sitio: pasar de una a otra no pierde lo escrito.
+              // Sin `key` y sin partir esta condición en tres: con una `key` por pantalla, o un <Resources> por parte, React
+              // montaría otro y se perdería la ficha a medio hacer (Resources.portada.test.tsx lo vigila en este archivo)
               <Resources
+                vista={vistaDeSeccion(section)!}
+                fichaBuscada={fichaBuscada} onFichaBuscadaAtendida={olvidarFichaBuscada}
+                juegoBuscado={juegoBuscado} onJuegoBuscadoAtendido={olvidarJuegoBuscado}
                 classes={st.classes}
                 fichas={st.fichas}
                 onSave={f => { st.saveFicha(f); }}

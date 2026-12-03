@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  BIEN, CAIDA, CIERRE, EXPLICA, PIENSA_TILDE, POR_SILABA, PREVIA, SALTITO, VUELO,
-  bancoSaltasilabas, dadosDePartida, duracionExplica, falladasDe, figuraDe, fijada, nuevaPartidaSalta, palabrasDePartida,
-  pasoDe, pideVocal, puedeMarcar, reducirSalta, sanearPalabra, type AccionSalta, type ItemSalta, type PartidaSalta,
+  BIEN, CAIDA, CIERRE, ESPERA_FALLO, EXPLICA, LECTURAS, MIN_VOCAL, PIENSA_TILDE, POR_SILABA, PREVIA, RITMOS, SALTITO, VUELO,
+  PIENSA_DESEMPATE, bancoSaltasilabas, claveRecordSalta, dadosDePartida, duracionExplica, falladasDe, figuraDe, fijada, nuevaPartidaSalta, palabrasDePartida,
+  pasoDe, pideVocal, porSilabaDe, previaDe, puedeMarcar, reducirSalta, sanearPalabra, saltoContarDe, vueloDe,
+  type AccionSalta, type IndiceEquipo, type ItemSalta, type Lectura, type PartidaSalta, type Ritmo,
 } from './saltasilabas';
-import { sanearAjustes } from './ajustes';
+import { cambiarTramo, propiasDe, sanearAjustes } from './ajustes';
+import { azarConSemilla } from './azar';
 import { analizar } from './silabas';
 import { DEF_SALTASILABAS } from './saltasilabas';
 
@@ -337,6 +339,33 @@ describe('las orillas, la gigante, el tiempo y el desempate', () => {
     expect(p.ganador).toEqual([0, 1]);
   });
 
+  it('con «Sin prisa», la muerte súbita tiene plazo para la tilde: la partida no se queda parada', () => {
+    const { items, gigantes } = palabrasDePartida('p34', 'palabras');
+    let p = nuevaPartidaSalta({ tramo: 'p34', items, gigantes, semilla: 3, objetivo: 10, minutos: 1, turbo: false, segundosTilde: 0 });
+    p = hasta(p, 60_000);
+    expect(p.fase).toBe('desempate');
+    // Los dos marcan bien y llegan a la tilde; ninguno la contesta
+    p = haz(p, { tipo: 'marcar', equipo: 0, piedra: p.equipos[0].item!.tonica }, { tipo: 'marcar', equipo: 1, piedra: p.equipos[1].item!.tonica });
+    p = durante(p, previaDe(p) + 7 * pasoDe(p, false) + vueloDe(p));
+    expect(p.equipos.map(e => e.fase)).toEqual(['tilde', 'tilde']);
+    expect(p.equipos[0].hasta - p.equipos[0].desde).toBe(PIENSA_DESEMPATE);
+    p = hasta(p, p.equipos[0].hasta + 20);
+    expect(p.equipos[0].motivo).toBe('tiempo');
+    // Tres rondas sin contestar: empate, y la partida termina
+    for (let r = 0; r < 3 && p.fase === 'desempate'; r++) p = durante(p, 30_000);
+    expect(p.fase === 'cierre' || p.fase === 'fin').toBe(true);
+    // Fuera de la muerte súbita, «Sin prisa» sigue sin reloj
+    const q = nuevaPartidaSalta({ tramo: 'p34', items, gigantes, semilla: 3, objetivo: 10, minutos: 0, turbo: false, segundosTilde: 0 });
+    expect(q.piensa).toBe(0);
+  });
+
+  it('el récord de «Individual» va aparte con «Sin prisa»', () => {
+    expect(claveRecordSalta('p34', 'palabras', 5000)).toBe('p34|palabras');
+    expect(claveRecordSalta('p34', 'palabras', 0)).toBe('p34|palabras|sinprisa');
+    // En 1.º y 2.º no hay tilde: «Sin prisa» no existe allí
+    expect(claveRecordSalta('p12', 'contar', 0)).toBe('p12|contar');
+  });
+
   it('«Toda la clase»: solo juega el primer equipo', () => {
     const { items, gigantes } = palabrasDePartida('p34', 'palabras');
     let p = nuevaPartidaSalta({ tramo: 'p34', items, gigantes, semilla: 1, objetivo: 10, minutos: 1, turbo: true, solo: true });
@@ -398,5 +427,235 @@ describe('lo de alrededor', () => {
   it('el reductor es puro: nada de Date.now() ni Math.random()', () => {
     const src = fs.readFileSync(path.join(__dirname, 'saltasilabas.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     expect(src).not.toMatch(/Date\.now|Math\.random|new Date/);
+  });
+});
+
+/* ── Los ajustes del 2-12-2026: la velocidad en todos los tramos, el tiempo para pensar y «Quién juega» ── */
+
+describe('la velocidad, en todos los tramos', () => {
+  it('se elige también en 1.º y 2.º, con «Muy lenta», y de partida es «Normal», que es la de antes', () => {
+    const ritmo = DEF_SALTASILABAS.propias!.find(o => o.clave === 'ritmo')!;
+    expect(ritmo.opciones.map(o => o.id)).toEqual(['muylenta', 'lenta', 'normal', 'rapida']);
+    expect(ritmo.soloEn).toBeUndefined();
+    for (const t of ['p12', 'p34', 'p56', 'e12', 'e34'] as const) {
+      expect(propiasDe(DEF_SALTASILABAS, t).some(o => o.clave === 'ritmo')).toBe(true);
+      expect(sanearAjustes(DEF_SALTASILABAS, null, t).propias.ritmo).toBe('normal');
+    }
+    expect(RITMOS.normal).toBe(1);
+    // No depende del tramo: lo elegido se conserva al cambiar de nivel y al volver con una clase de otro tramo
+    expect(ritmo.deTramo).toBeUndefined();
+    const lenta = { ...sanearAjustes(DEF_SALTASILABAS, null, 'p34'), propias: { ...sanearAjustes(DEF_SALTASILABAS, null, 'p34').propias, ritmo: 'muylenta' } };
+    expect(cambiarTramo(DEF_SALTASILABAS, lenta, 'p56').propias.ritmo).toBe('muylenta');
+    expect(sanearAjustes(DEF_SALTASILABAS, lenta, 'p12').propias.ritmo).toBe('muylenta');
+    // «Rápida» se nota (revisión del 2-12-2026)
+    expect(RITMOS.rapida).toBeLessThanOrEqual(0.75);
+  });
+  it('cada tiempo dice qué hace, según el tramo, y van juntos en «Ritmo y tiempos para pensar»', () => {
+    const de = (c: string) => DEF_SALTASILABAS.propias!.find(o => o.clave === c)!;
+    expect(de('ritmo').ayuda!('p12')).toMatch(/no hay prisa/);
+    expect(de('ritmo').ayuda!('p34')).toMatch(/sílaba fuerte/);
+    expect(de('piensa').ayuda!('p34')).not.toMatch(/vocal/);
+    expect(de('piensa').ayuda!('p56')).toMatch(/vocal/);
+    expect(de('lectura').ayuda!('p56')).toMatch(/pausa/);
+    for (const c of ['ritmo', 'piensa', 'lectura']) expect(de(c).grupo).toBe('tiempos');
+    expect(DEF_SALTASILABAS.grupos!.tiempos.titulo).toBe('Ritmo y tiempos para pensar');
+  });
+  it('en «Contar sílabas» escala los saltos, el salto grande y el ritmo de las piedras buenas', () => {
+    const normal = partida('p12', ['mariposa']);
+    const lenta = partida('p12', ['mariposa'], { ritmo: 'muylenta' });
+    expect(saltoContarDe(normal)).toBe(SALTITO);
+    expect(saltoContarDe(lenta)).toBeGreaterThan(SALTITO);
+    expect(porSilabaDe(normal)).toBe(POR_SILABA);
+    expect(porSilabaDe(lenta)).toBeGreaterThan(POR_SILABA);
+    // El salto grande tarda más: con el de «Normal», aún va por el aire
+    let p = lenta;
+    for (let k = 0; k < 4; k++) p = haz(p, { tipo: 'saltar', equipo: 0 });
+    p = durante(haz(p, { tipo: 'orilla', equipo: 0 }), VUELO + 20);
+    expect(p.equipos[0].fase).toBe('vuelo');
+    p = durante(p, vueloDe(lenta) - VUELO);
+    expect(p.equipos[0].fase).toBe('bien');
+    // Tras un fallo, las piedras se encienden más despacio y la explicación lo espera
+    let q = haz(lenta, { tipo: 'saltar', equipo: 0 }, { tipo: 'orilla', equipo: 0 });
+    q = durante(q, CAIDA);
+    expect(duracionExplica(q, q.equipos[0])).toBeGreaterThan(4 * porSilabaDe(lenta));
+    // El saltito de cada «¡Salta!» también: a media altura cuando con «Normal» ya habría llegado
+    let r = haz(lenta, { tipo: 'saltar', equipo: 0 });
+    r = durante(r, SALTITO);
+    expect(figuraDe(r, 0).alto).toBeGreaterThan(0);
+  });
+  it('desde 3.º, multiplica el paso, la vista previa y el salto grande', () => {
+    const p = partida('p34', ['sofá'], { ritmo: 'muylenta' });
+    expect(pasoDe(p, false)).toBe(Math.round(900 * RITMOS.muylenta));
+    expect(previaDe(p)).toBe(Math.round(PREVIA * RITMOS.muylenta));
+    expect(vueloDe(p)).toBe(Math.round(VUELO * RITMOS.muylenta));
+    // Un ritmo que no existe (de una versión anterior) es «Normal»
+    expect(partida('p34', ['sofá'], { ritmo: 'volando' as Ritmo }).ritmo).toBe('normal');
+  });
+});
+
+describe('el tiempo para pensar', () => {
+  /** Lleva la palabra de un acierto de piedra hasta la tilde. */
+  const aLaTilde = (p: PartidaSalta) => {
+    const e = p.equipos[0];
+    const q = haz(p, { tipo: 'marcar', equipo: 0, piedra: e.item!.tonica });
+    return durante(q, previaDe(q) + (e.item!.tonica + 1) * pasoDe(q, false) + vueloDe(q) + 5);
+  };
+  it('«Tiempo para la tilde»: 3, 5 u 8 s, o sin prisa; de partida, 5 s, como antes', () => {
+    const def = DEF_SALTASILABAS.propias!.find(o => o.clave === 'piensa')!;
+    expect(def.opciones.map(o => o.id)).toEqual([3, 5, 8, 0]);
+    expect(sanearAjustes(DEF_SALTASILABAS, null, 'p34').propias.piensa).toBe(PIENSA_TILDE / 1000);
+    // Solo donde hay tilde que decidir: no en «Contar sílabas»
+    expect(propiasDe(DEF_SALTASILABAS, 'p12').some(o => o.clave === 'piensa')).toBe(false);
+    for (const t of ['p34', 'p56', 'e12', 'e34'] as const) expect(propiasDe(DEF_SALTASILABAS, t).some(o => o.clave === 'piensa')).toBe(true);
+    expect(partida('p34', ['árbol']).piensa).toBe(PIENSA_TILDE);
+    expect(partida('p34', ['árbol'], { segundosTilde: 7 }).piensa).toBe(PIENSA_TILDE);
+
+    let p = aLaTilde(partida('p34', ['árbol'], { segundosTilde: 3 }));
+    expect(p.equipos[0].fase).toBe('tilde');
+    p = durante(p, 2900);
+    expect(p.equipos[0].fase).toBe('tilde');
+    p = durante(p, 150);
+    expect(p.equipos[0].motivo).toBe('tiempo');
+
+    let q = aLaTilde(partida('p34', ['árbol'], { segundosTilde: 8 }));
+    q = durante(q, PIENSA_TILDE + 500);
+    expect(q.equipos[0].fase).toBe('tilde');
+    q = durante(q, 3000);
+    expect(q.equipos[0].motivo).toBe('tiempo');
+  });
+  it('sin prisa, la tilde y la vocal esperan lo que haga falta', () => {
+    let p = aLaTilde(partida('p56', ['canción'], { segundosTilde: 0 }));
+    expect(p.equipos[0].fase).toBe('tilde');
+    p = durante(p, 60_000);
+    expect(p.equipos[0].fase).toBe('tilde');
+    p = haz(p, { tipo: 'tilde', equipo: 0, con: true });
+    expect(p.equipos[0].fase).toBe('vocal');
+    p = durante(p, 60_000);
+    expect(p.equipos[0].fase).toBe('vocal');
+    p = haz(p, { tipo: 'vocal', equipo: 0, indice: 2 });
+    expect(p.equipos[0].fase).toBe('bien');
+  });
+  it('la vocal tiene como mínimo la mitad del tiempo elegido', () => {
+    let p = aLaTilde(partida('p56', ['canción'], { segundosTilde: 8 }));
+    p = durante(p, 7000);
+    p = haz(p, { tipo: 'tilde', equipo: 0, con: true });
+    expect(p.equipos[0].hasta - p.ahora).toBe(4000);
+    let q = aLaTilde(partida('p56', ['canción']));
+    q = durante(q, 4800);
+    q = haz(q, { tipo: 'tilde', equipo: 0, con: true });
+    expect(q.equipos[0].hasta - q.ahora).toBe(MIN_VOCAL);
+  });
+  it('«Tiempo para leer el error»: corto, normal o largo; de partida, el de antes, y nunca menos que la espera mínima', () => {
+    expect(sanearAjustes(DEF_SALTASILABAS, null, 'p12').propias.lectura).toBe('normal');
+    for (const t of ['p12', 'p34', 'p56', 'e12', 'e34'] as const) expect(propiasDe(DEF_SALTASILABAS, t).some(o => o.clave === 'lectura')).toBe(true);
+    const tras = (l: Lectura) => {
+      let p = partida('p34', ['examen'], { lectura: l });
+      p = haz(p, { tipo: 'marcar', equipo: 0, piedra: 1 });
+      p = durante(p, PREVIA + 2 * pasoDe(p, false) + VUELO);
+      p = haz(p, { tipo: 'tilde', equipo: 0, con: true });
+      return duracionExplica(p, p.equipos[0]);
+    };
+    expect(tras('normal')).toBe(EXPLICA);
+    expect(tras('corto')).toBeLessThan(EXPLICA);
+    expect(tras('corto')).toBeGreaterThanOrEqual(ESPERA_FALLO);
+    expect(tras('largo')).toBeGreaterThan(EXPLICA);
+    // «Largo» da para leer en voz alta una regla de 5.º y 6.º
+    expect(tras('largo')).toBeGreaterThanOrEqual(6000);
+    // En «Contar sílabas», el corto deja ver todas las piedras buenas encendidas
+    let q = partida('p12', ['mariposa'], { lectura: 'corto' });
+    q = durante(haz(q, { tipo: 'saltar', equipo: 0 }, { tipo: 'orilla', equipo: 0 }), CAIDA);
+    expect(duracionExplica(q, q.equipos[0])).toBeGreaterThan(4 * POR_SILABA);
+    expect(Object.keys(LECTURAS)).toEqual(['corto', 'normal', 'largo']);
+  });
+});
+
+describe('«Quién juega», en tarjetas', () => {
+  it('«En parejas» e «Individual», con su línea, los ids de antes y lo elegido se conserva al cambiar de nivel', () => {
+    const modo = DEF_SALTASILABAS.propias!.find(o => o.clave === 'modo')!;
+    expect(modo.tarjetas).toBe(true);
+    expect(modo.opciones.map(o => [o.id, o.nombre])).toEqual([['equipos', 'En parejas@@salta'], ['clase', 'Individual@@salta']]);
+    // La línea de «Individual» no contradice el nombre: vale para un alumno o para la clase a la vez
+    expect(modo.opciones[1].linea).toMatch(/un alumno o toda la clase/);
+    for (const o of modo.opciones) expect(o.linea).toBeTruthy();
+    // Lo guardado con la versión de antes («Toda la clase») sigue valiendo
+    const viejo = sanearAjustes(DEF_SALTASILABAS, { tramo: 'p56', propias: { modo: 'clase', ritmo: 'lenta' } }, null);
+    expect(viejo.propias.modo).toBe('clase');
+    expect(viejo.propias.ritmo).toBe('lenta');
+    expect(viejo.propias.piensa).toBe(5);
+    expect(viejo.propias.lectura).toBe('normal');
+    const otro = cambiarTramo(DEF_SALTASILABAS, viejo, 'p12');
+    expect(otro.propias.modo).toBe('clase');
+  });
+});
+
+/**
+ * Lo que cuesta fallar (revisión de la tanda 2): la explicación tras un fallo es también la espera del equipo, así que
+ * acortarla no puede hacer que tocar al azar gane a pensar. Dos equipos en la misma partida: uno contesta al momento y
+ * al azar; el otro se toma su tiempo (contar con palmadas, decidir la tilde) y acierta casi siempre.
+ */
+describe('fallar al azar no compensa, con ningún ajuste de tiempo', () => {
+  function simula(tramo: 'p12' | 'p34' | 'p56', lectura: Lectura, ritmo: Ritmo, segundosTilde: number, semilla: number, turbo = false) {
+    const foco = tramo === 'p12' ? 'contar' : 'palabras';
+    const { items, gigantes } = palabrasDePartida(tramo, foco);
+    let p = nuevaPartidaSalta({ tramo, items, gigantes, semilla, objetivo: 999, minutos: 4, turbo, ritmo, lectura, segundosTilde });
+    const az = azarConSemilla(semilla * 7 + 1).azar;
+    const planes: { clave: string; desde: number; hecho: number; cuenta: number }[] = [
+      { clave: '', desde: 0, hecho: 0, cuenta: 0 }, { clave: '', desde: 0, hecho: 0, cuenta: 0 },
+    ];
+    // El 0 contesta en 0,2 s, al azar o con la regla más frecuente; el 1 piensa (2,5 s para contar, 2 s para la tilde) y acierta el 90 %
+    const PIENSA = 2000, CUENTA = 2500;
+    while (p.ahora < 4 * 60_000 && p.fase === 'juego') {
+      p = reducirSalta(p, { tipo: 'tick', ahora: p.ahora + 50 });
+      for (const i of [0, 1] as IndiceEquipo[]) {
+        const e = p.equipos[i];
+        if (!e.item) continue;
+        const pl = planes[i];
+        const clave = `${e.item.id}|${e.dados.length}|${e.fase === 'carrera' ? 'previa' : e.fase}`;
+        if (pl.clave !== clave) { pl.clave = clave; pl.desde = p.ahora; pl.hecho = 0; pl.cuenta = 0; }
+        const t = p.ahora - pl.desde;
+        const bien = i === 1 && az() < 0.9;
+        if (pl.hecho) continue;
+        if (e.fase === 'contar' && t >= (i === 0 ? 200 : CUENTA)) {
+          // Sin contar: dos o tres saltos, lo más frecuente
+          const n = bien ? e.item.silabas.length : 2 + Math.floor(az() * 2);
+          for (let k = 0; k < n; k++) p = reducirSalta(p, { tipo: 'saltar', equipo: i });
+          p = reducirSalta(p, { tipo: 'orilla', equipo: i });
+          pl.hecho = 1;
+        } else if (e.fase === 'previa' && t >= 200) {
+          const n = e.item.silabas.length;
+          // Con `turbo`, los dos lo piden siempre (vale doble si se acierta; quien piensa también lo pediría)
+          if (turbo) p = reducirSalta(p, { tipo: 'turbo', equipo: i });
+          // Sin pensar: la penúltima, que es la fuerte en las llanas, las más frecuentes
+          p = reducirSalta(p, { tipo: 'marcar', equipo: i, piedra: bien ? e.item.tonica : Math.max(0, n - 2) });
+          pl.hecho = 1;
+        } else if (e.fase === 'tilde' && t >= (i === 0 ? 200 : PIENSA)) {
+          p = reducirSalta(p, { tipo: 'tilde', equipo: i, con: bien ? e.item.tilde : az() < 0.5 });
+          pl.hecho = 1;
+        } else if (e.fase === 'vocal' && t >= (i === 0 ? 200 : 1000)) {
+          const v = analizar(e.item.palabra).vocalTilde;
+          p = reducirSalta(p, { tipo: 'vocal', equipo: i, indice: bien ? v : Math.floor(az() * 4) });
+          pl.hecho = 1;
+        }
+      }
+    }
+    return [p.equipos[0].orillas, p.equipos[1].orillas] as const;
+  }
+  const casos: [ 'p12' | 'p34' | 'p56', Lectura, Ritmo, number, boolean][] = [];
+  for (const tramo of ['p12', 'p34', 'p56'] as const) {
+    for (const lectura of ['corto', 'normal', 'largo'] as const) {
+      // Las velocidades extremas en todos los tramos (revisión del 2-12-2026: antes, «Muy lenta» solo en 1.º y 2.º)
+      for (const ritmo of ['muylenta', 'rapida'] as const) {
+        casos.push([tramo, lectura, ritmo, tramo === 'p12' ? 5 : 3, false]);
+        if (tramo !== 'p12') casos.push([tramo, lectura, ritmo, 0, false]);
+      }
+    }
+    // El que va al azar pide siempre el Turbo, con el error corto (lo que menos cuesta fallar)
+    if (tramo !== 'p12') for (const ritmo of ['muylenta', 'rapida'] as const) casos.push([tramo, 'corto', ritmo, 3, true]);
+  }
+  it.each(casos)('%s, error %s, velocidad %s, tilde %i s, turbo al azar %s: gana quien piensa', (tramo, lectura, ritmo, seg, turbo) => {
+    for (const semilla of [1, 2, 3]) {
+      const [azar, piensa] = simula(tramo, lectura, ritmo, seg, semilla, turbo);
+      expect(piensa, `semilla ${semilla}: al azar ${azar}, pensando ${piensa}`).toBeGreaterThan(azar * 1.15);
+    }
   });
 });

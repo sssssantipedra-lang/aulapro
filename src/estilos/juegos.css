@@ -304,6 +304,7 @@
 .ep { flex:1; min-height:0; display:grid; gap:clamp(6px, 1.2vmin, 16px); padding:clamp(6px, 1.2vmin, 16px); }
 .ep[data-vista="columnas"] { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); grid-template-areas:"centro centro" "e0 e1"; }
 .ep[data-vista="cara"] { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas:"e1" "centro" "e0"; }
+.ep[data-solo] { grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); grid-template-areas:"centro" "e0"; }
 .ep-mitad { --ep-grande:clamp(64px, 16vmin, 200px); min-width:0; min-height:0; display:flex; flex-direction:column; gap:clamp(4px, 1vmin, 12px); padding:clamp(6px, 1.2vmin, 16px); border-radius:clamp(16px, 2.2vmin, 28px); border:clamp(3px, .5vmin, 6px) solid var(--ep-c);
   background:radial-gradient(circle at 50% 0, color-mix(in srgb, var(--ep-c) 30%, transparent), transparent 60%), rgba(255,255,255,.05); }
 .ep-mitad.e0 { grid-area:e0; }
@@ -461,6 +462,41 @@
 .aj-casilla.sel .aj-caja { background:#fde047; border-color:#fde047; }
 .aj-casilla-t { display:flex; flex-direction:column; line-height:1.2; }
 .aj-casilla-t small { font-size:.7em; font-weight:600; color:rgba(255,255,255,.7); }
+/* Opciones en tarjetas grandes con dibujo (`OpcionPropia.tarjetas`, 2-12-2026): dos por fila, cada una con el dibujo al
+   lado del texto (revisión del mismo día: con el dibujo encima, cada tarjeta medía unos 370 px de alto); en el móvil, una por fila */
+.aj-tarjetas { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:clamp(10px, 1.6vmin, 20px); max-width:900px; }
+.aj-tarjeta { display:grid; grid-template-columns:clamp(120px, 38%, 190px) minmax(0, 1fr); align-items:center; gap:clamp(8px, 1.4vmin, 16px); padding:clamp(8px, 1.2vmin, 12px); border-radius:20px; border:2px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; font:inherit; text-align:left; cursor:pointer; transition:border-color .15s, background .15s, transform .15s; }
+.aj-tarjeta.sel { border-color:#fde047; background:rgba(253,224,71,.13); box-shadow:inset 0 0 0 2px #fde047; }
+.aj-tarjeta:active { transform:scale(.985); }
+.aj-tarjeta:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.aj-tarjeta-dibujo { display:block; aspect-ratio:4 / 3; border-radius:14px; overflow:hidden; background:rgba(0,0,0,.2); }
+.aj-tarjeta-t { display:flex; flex-direction:column; gap:4px; min-width:0; padding:0 4px; }
+.aj-tarjeta-nombre { display:flex; align-items:center; gap:10px; font-size:clamp(17px, 2.8vmin, 30px); font-weight:800; line-height:1.15; }
+.aj-tarjeta-t small { font-size:clamp(13px, 1.8vmin, 19px); font-weight:600; line-height:1.3; color:rgba(255,255,255,.8); }
+/* El punto de opción única: redondo, como un botón de radio */
+.aj-punto { flex:none; position:relative; width:26px; height:26px; border-radius:50%; border:3px solid rgba(255,255,255,.7); }
+.aj-tarjeta.sel .aj-punto { border-color:#fde047; }
+.aj-tarjeta.sel .aj-punto::after { content:""; position:absolute; inset:4px; border-radius:50%; background:#fde047; }
+@media (max-width:560px) {
+  .aj-tarjetas { grid-template-columns:minmax(0, 1fr); }
+  .aj-tarjeta { grid-template-columns:40% minmax(0, 1fr); }
+  .aj-tarjeta-nombre { font-size:18px; gap:8px; }
+  .aj-punto { width:22px; height:22px; border-width:2.5px; }
+}
+/* La ayuda de un ajuste, bajo su título; y un grupo de ajustes plegado en una línea con lo elegido (revisión del 2-12-2026) */
+.aj .aj-ayuda { max-width:900px; color:rgba(255,255,255,.82); font-weight:600; line-height:1.3; }
+.aj-pliegue { display:flex; flex-direction:column; gap:clamp(6px, 1vmin, 12px); max-width:900px; margin-top:clamp(6px, 1vmin, 12px); border-radius:20px; border:2px solid rgba(255,255,255,.25); background:rgba(255,255,255,.06); }
+.aj-pliegue.abierto { padding-bottom:clamp(10px, 1.6vmin, 18px); }
+.aj-pliegue-cab { display:flex; align-items:center; gap:12px; width:100%; padding:clamp(10px, 1.4vmin, 16px) clamp(12px, 1.8vmin, 20px); border:0; border-radius:18px; background:transparent; color:#fff; font:inherit; text-align:left; cursor:pointer; }
+.aj-pliegue-cab:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+.aj-pliegue-t { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.aj-pliegue-titulo { font-size:clamp(18px, 3.4vmin, 40px); font-weight:800; line-height:1.1; }
+.aj-pliegue-resumen { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:clamp(13px, 2vmin, 21px); color:rgba(255,255,255,.8); }
+.aj-pliegue-resumen b { color:#fde047; }
+.aj-pliegue-flecha { flex:none; transition:transform .15s; }
+.aj-pliegue.abierto .aj-pliegue-flecha { transform:rotate(180deg); }
+.aj-pliegue-in { display:flex; flex-direction:column; gap:clamp(6px, 1vmin, 12px); padding:0 clamp(12px, 1.8vmin, 20px); }
+@media (prefers-reduced-motion: reduce) { .aj-tarjeta, .aj-pliegue-flecha { transition:none; } .aj-tarjeta:active { transform:none; } }
 
 /* «Letra para dislexia»: Lexend, más grande y con más espacio (la raíz del juego lleva `.dislexia`) */
 .cuerda.dislexia { --jg-letra:'Lexend', Verdana, Arial, sans-serif; }

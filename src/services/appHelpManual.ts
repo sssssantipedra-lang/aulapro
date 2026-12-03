@@ -873,7 +873,17 @@ marcadas las del mismo curso; las que ya la tienen, avisadas) y cada una
 recibe su propia copia, que se puede retocar sin cambiar las demás.
 
 [resources] RECURSOS
-Fichas de trabajo con historia, generadas con la IA a partir de un tema, el
+Al entrar, una portada con dos tarjetas grandes: «Fichas» (crear fichas,
+lecturas, escape rooms y tarjetas, y la biblioteca «Mis fichas»; dice cuántas
+hay guardadas) y «Juegos para la clase» (la galería de juegos por áreas; dice
+cuántos juegos hay). Debajo, «Últimas fichas»: las tres más recientes, que
+llevan a «Fichas» con su panel de acciones abierto. Arriba, las pestañas
+«Portada», «Fichas» y «Juegos» pasan de una parte a otra sin perder lo
+escrito; cada parte tiene su dirección, así que el botón de atrás del navegador
+vuelve a la anterior. Si se dejó una ficha a medias, la portada ofrece
+«Continuar», que abre el editor dentro de «Fichas». En «Fichas», con fichas
+guardadas, «Ir a Mis fichas» baja a la biblioteca, que va al final de la página.
+[recursos-fichas] FICHAS: fichas de trabajo con historia, generadas con la IA a partir de un tema, el
 área y el nivel, o hechas sin IA (ver SIN LA CLAVE DE LA IA, más abajo). Para el profesorado de PT y AL, en vez de «Clase» sale
 «Adaptada a»: al elegir a un alumno de apoyo se rellenan su nivel y, en «Más
 opciones», lo que se le cuenta a la IA (sus apoyos, sus barreras, cómo
@@ -883,14 +893,6 @@ Detectives, Submarina, Superhéroes, La gran final, Jurásico, Piratas, Magia,
 Cocina), «Que elija la IA» o «Clásica» (sin historia). Con historia, un
 personaje presenta la misión, cada bloque es un paso de la aventura («Misión
 1», «Pista 1»…) y al final se gana una insignia con autoevaluación.
-JUEGOS PARA LA CLASE: debajo de «¿Qué quieres crear?» está la galería «Juegos
-para la clase», con un filtro por área (Todas, Matemáticas, Lengua castellana,
-Valenciano, Inglés y Ciencias) y una tarjeta grande por juego con sus cursos.
-Por ahora hay dos de Matemáticas, «Tirar de la cuerda» (ver JUEGO «TIRAR DE LA
-CUERDA» en Pizarra y herramientas) y «La recta numérica» (ver JUEGO «LA RECTA
-NUMÉRICA», más abajo); las demás áreas salen como «Próximamente». Se abren
-encima de Recursos y, al salir, sigues en Recursos. No se crea ni se guarda
-nada: se juega.
 Tipos de ejercicio: respuesta abierta, completar, opción múltiple, problema,
 tabla, relacionar, colorear, sopa de letras, verdadero o falso, ordenar,
 crucigrama y cómic (la sopa, el crucigrama y las figuras los dibuja la propia
@@ -1023,6 +1025,32 @@ hoja solo lleva una marca discreta en la esquina (◆ apoyo, ▲ ampliación,
 Se exportan a PDF (vertical) y a Word. Las soluciones son solo para el
 docente: no salen en la ficha exportada.
 
+[recursos-juegos] JUEGOS PARA LA CLASE: la tarjeta «Juegos para la clase» de la
+portada (o la pestaña «Juegos») abre la galería, con un filtro por área (Todas,
+Matemáticas, Lengua castellana, Valenciano, Inglés y Ciencias) y una tarjeta
+grande por juego con sus cursos (los tramos tachados, próximamente). Los
+juegos también se encuentran por su nombre en el buscador (Ctrl+K), que abre
+la galería con el juego ya abierto. El nivel propuesto sale de la clase de
+ahora (la del horario o la última usada). Hay juegos de todas las áreas;
+«Tirar de la cuerda» y «La recta numérica» se explican en Pizarra y
+herramientas (JUEGO «TIRAR DE LA CUERDA» y JUEGO «LA RECTA NUMÉRICA»). Cada
+juego tiene sus ajustes antes de empezar: nivel, duración y, según el juego,
+velocidad o tiempo para pensar. Lo que aún no existe sale como «Próximamente».
+Se abren encima de la galería y, al salir, sigues en ella. No se crea ni se
+guarda nada: se juega.
+JUEGO «SALTASÍLABAS» (Lengua castellana, Primaria): el personaje de cada
+equipo cruza un río, una piedra por sílaba, y el equipo marca la piedra de la
+sílaba fuerte antes de que llegue; después decide la tilde (y, en 5.º y 6.º,
+en qué vocal). En 1.º y 2.º se cuentan las sílabas con «¡Salta!» y «¡Orilla!».
+«Quién juega»: «En parejas» (dos equipos o dos alumnos, con la pantalla
+partida) o «Individual» (un solo río contra el récord: un alumno o toda la
+clase con un portavoz). Para dar más tiempo, en los ajustes, «Ritmo y tiempos
+para pensar»: la velocidad (de muy lenta a rápida: lo rápido que corre el
+personaje; en 1.º y 2.º no da más tiempo, allí no hay prisa), el tiempo para
+decidir la tilde (3, 5 u 8 s o sin prisa) y el tiempo para leer el error
+(corto, normal o largo, 6 s). Para comentar un error con calma, la pausa
+(Espacio).
+
 === REUNIONES Y FORMACIONES (grupo «Más») ===
 
 [meetings] REUNIONES y [trainings] FORMACIONES
@@ -1116,9 +1144,9 @@ ESO (fracciones y decimales de −3 a 3, raíces como √50 y expresiones como
 dedos; con el teclado, el rojo usa A, D y S y el azul las flechas. En Primaria
 hay un paisaje con un zorro y un pingüino; en ESO, un aspecto más sobrio.
 JUEGO «TIRAR DE LA CUERDA»: se abre desde la galería «Juegos para la clase» (en
-la pizarra, con el botón del mando; en Recursos, su tarjeta) a pantalla completa encima;
+la pizarra, con el botón del mando; en Recursos › Juegos, su tarjeta) a pantalla completa encima;
 al salir con la X, Esc o el botón de atrás se vuelve a la pizarra tal como
-estaba (o a Recursos). Dos equipos, rojo y azul, cada uno con su teclado:
+estaba (o a la galería de Recursos › Juegos). Dos equipos, rojo y azul, cada uno con su teclado:
 responden cuentas y cada acierto tira de la cuerda hacia su lado; gana el
 primero que la lleva hasta su meta (3, 5 o 7 puntos de ventaja, a elegir). Los
 nombres de los equipos se cambian tocándolos (teclado del juego con Ñ y tildes,

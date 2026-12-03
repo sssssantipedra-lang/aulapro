@@ -9,6 +9,7 @@ import type { Class, CompetencyReport, Ficha, GradeItem, LearningSituation, Sect
 import { useI18n } from '../i18n';
 import { useToast } from '../components/ui/Toast';
 import { CARPETA_RAIZ } from '../lib/carpetas';
+import { JUEGOS } from '../lib/juegos/catalogo';
 
 interface Props {
   classes: Class[];
@@ -56,8 +57,9 @@ export function DocumentosInicio({ classes, reports, gradeItems, learningSituati
     {
       id: 'resources', color: '#ec4899', icono: <Shapes size={26} />,
       titulo: 'Recursos',
-      texto: 'Fichas con historia, escape rooms y tarjetas para imprimir: la IA las crea y tú las retocas.',
-      dato: cuenta(fichas.length, '{n} recurso', '{n} recursos'),
+      texto: 'Fichas, lecturas, escape rooms y tarjetas, con IA o sin ella, y juegos para la clase.',
+      // Lo que hay en cada parte de Recursos (revisión del 2-12-2026: «0 recursos» junto a una tarjeta que habla de juegos)
+      dato: `${cuenta(fichas.length, '{n} ficha guardada', '{n} fichas guardadas')} · ${cuenta(JUEGOS.length, '{n} juego', '{n} juegos')}`,
     },
   ];
 

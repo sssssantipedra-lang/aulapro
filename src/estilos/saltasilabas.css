@@ -25,6 +25,7 @@
 .ss-equipos { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(13px, 3vmin, 40px); }
 .ss-eq.e0 { --cu-c:#dc2626; }
 .ss-eq.e1 { --cu-c:#2563eb; }
+.ss-eq.solo { --cu-c:#7c3aed; }
 .ss-teclas { margin:8px 0 0; font-size:clamp(13px, 1.7vmin, 18px); color:rgba(255,255,255,.65); }
 .ss-portada { max-width:min(640px, 90vw); max-height:34vh; border-radius:22px; object-fit:cover; box-shadow:0 14px 36px rgba(0,0,0,.4); }
 
@@ -120,7 +121,7 @@
 .ss-cartel .jg-sello { background:#fff; font-size:clamp(15px, 5.5cqmin, 46px); border-width:max(3px, .5cqmin); }
 .ss-cartel small { padding:.15em .6em; border-radius:999px; background:rgba(255,255,255,.92); color:#14532d; font-size:clamp(13px, 3.4cqmin, 26px); font-weight:800; }
 .ss-chispas { position:absolute; inset:0; z-index:8; pointer-events:none; }
-.ss-explica { position:absolute; left:50%; top:3cqh; z-index:7; translate:-50% 0; display:flex; flex-direction:column; align-items:center; gap:1cqh; width:min(94cqw, 980px); padding:1.6cqh 3cqw; border-radius:clamp(13px, 3cqmin, 26px); background:rgba(15,23,42,.9); color:#fff; text-align:center; box-shadow:0 1.4cqh 3cqh rgba(0,0,0,.35); animation:jg-rebota .4s cubic-bezier(.34, 1.56, .64, 1) both; }
+.ss-explica { position:absolute; left:50%; top:3cqh; z-index:7; translate:-50% 0; display:flex; flex-direction:column; align-items:center; gap:1cqh; width:min(94cqw, 980px); padding:1.6cqh 3cqw; border-radius:clamp(13px, 3cqmin, 26px); background:rgba(15,23,42,.9); color:#fff; text-align:center; box-shadow:0 1.4cqh 3cqh rgba(0,0,0,.35); animation:jg-rebota .25s cubic-bezier(.34, 1.56, .64, 1) both; }
 .ss-explica.bien { background:rgba(20,83,45,.88); }
 .ss-oro { color:var(--ss-oro); font-size:clamp(22px, min(11cqh, 8cqw), 96px); font-weight:800; line-height:1.05; text-shadow:0 .4cqh 0 rgba(0,0,0,.35); }
 .ss-fuerte { font-weight:900; font-size:1.15em; text-decoration:underline; text-decoration-thickness:.1em; text-underline-offset:.12em; }
@@ -195,6 +196,12 @@
 .ss-juego.terminado .ss-centro { visibility:hidden; }
 .ss-juego[data-vista="cara"] .ss-centro { grid-template-columns:auto minmax(0, 1fr); grid-template-areas:"carrera carrera" "tiempo barra"; row-gap:4px; }
 .ss-juego[data-vista="cara"] .ss-centro .cu-barra { justify-content:flex-end; }
+/* «Individual» en una pantalla estrecha: la pista de orillas en su propia fila, a lo ancho (revisión del 2-12-2026: al
+   lado de los botones quedaba en unos 40 px y no se veía el avance) */
+@media (max-width:700px) {
+  .ss-juego.ss-solo .ss-centro { grid-template-columns:auto minmax(0, 1fr); grid-template-areas:"carrera carrera" "tiempo barra"; row-gap:4px; --ss-mini:24px; }
+  .ss-juego.ss-solo .ss-centro .cu-barra { justify-content:flex-end; }
+}
 
 /* La pausa */
 .ss-capa { position:absolute; inset:0; z-index:9; display:flex; align-items:center; justify-content:center; }
@@ -211,6 +218,30 @@
 .ss-portada-pj { position:absolute; z-index:6; display:flex; transform:translateX(-50%); }
 .ss-portada-pj.p0 { left:50%; bottom:calc(var(--ss-suelo) + 22cqh); transform:translateX(-50%) rotate(-8deg); }
 .ss-portada-pj.p1 { left:93%; bottom:var(--ss-suelo); transform:translateX(-70%); }
+
+/* ── El dibujo de «Quién juega» en los ajustes: dos ríos frente a frente, o uno solo con la copa del récord ── */
+.ss-qj { position:relative; display:flex; flex-direction:column; width:100%; height:100%; }
+.ss-qj-rio { --ss-suelo:36cqh; --ss-qj-pj:46cqh; position:relative; flex:1; min-height:0; overflow:hidden; container-type:size; isolation:isolate;
+  background:linear-gradient(#7dd3fc, #bae6fd 55%, #e0f2fe); box-shadow:inset 5px 0 0 var(--eq-c, #7c3aed); }
+.ss-qj-rio.e0 { --eq-c:#dc2626; }
+.ss-qj-rio.e1 { --eq-c:#2563eb; }
+.ss-qj-rio.solo { --eq-c:#7c3aed; --ss-suelo:30cqh; --ss-qj-pj:40cqh; }
+.ss-qj-rio.espejo { transform:scaleX(-1); }
+.ss-qj-rio .ss-orilla.salida { width:22cqw; }
+.ss-qj-rio .ss-orilla.llegada { left:82cqw; transition:none; }
+.ss-qj-corte { flex:none; height:3px; background:repeating-linear-gradient(90deg, #fde047 0 10px, transparent 10px 18px); }
+/* En el portátil y la pantalla digital se juega lado a lado: así lo enseña el dibujo */
+.ss-qj.lado { flex-direction:row; }
+.ss-qj.lado .ss-qj-corte { width:3px; height:auto; background:repeating-linear-gradient(180deg, #fde047 0 10px, transparent 10px 18px); }
+.ss-qj.lado .ss-qj-rio { --ss-suelo:30cqh; --ss-qj-pj:34cqh; }
+.ss-qj-piedra { position:absolute; left:var(--x); bottom:calc(var(--ss-suelo) - 9cqh); z-index:5; width:12cqw; height:13cqh; transform:translateX(-50%);
+  border-radius:46% 46% 40% 40% / 58% 58% 42% 42%; background:radial-gradient(ellipse at 38% 28%, #fafaf9, #e7e5e4 45%, #a8a29e); }
+.ss-qj-piedra.fuerte { box-shadow:0 0 0 2px var(--eq-c); background:radial-gradient(ellipse at 38% 28%, #fff, #fef3c7 50%, #d6d3d1); }
+.ss-qj-pj { position:absolute; left:10cqw; bottom:var(--ss-suelo); z-index:6; display:flex; transform:translateX(-50%); }
+.ss-qj-record { position:absolute; right:4cqw; top:8cqh; z-index:6; display:flex; align-items:center; justify-content:center; width:30cqh; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, #fef9c3, #fde047 60%, #eab308); box-shadow:0 0 0 2px #fff, 0 3px 10px rgba(0,0,0,.25); color:#854d0e; }
+.ss-qj-record svg { width:60%; height:60%; }
+.ss-qj-estrella { position:absolute; right:-6%; top:-8%; font-size:12cqh; line-height:1; color:#fff; text-shadow:0 0 4px #ca8a04; }
 
 /* ── Móvil cara a cara: más compacto ── */
 @media (max-width:600px), (max-height:520px) {

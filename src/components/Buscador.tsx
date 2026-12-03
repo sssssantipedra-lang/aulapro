@@ -1,17 +1,17 @@
 /**
  * El buscador general (18-11-2026): «¿Qué quieres hacer?». Una caja para ir a
  * cualquier pantalla, clase, alumno, rúbrica, diana, escala, situación de
- * aprendizaje o ficha. Se abre con el botón «Buscar» del menú o con Ctrl+K
+ * aprendizaje, ficha o juego para la clase. Se abre con el botón «Buscar» del menú o con Ctrl+K
  * (⌘K en Mac); flechas para moverse, Intro para ir y Esc para cerrar. Qué
  * encuentra y en qué orden, en `lib/buscador.ts`.
  */
 import { useMemo, useState } from 'react';
-import { BookOpen, ClipboardCheck, CornerDownLeft, FileText, LayoutGrid, Search, Target, ThumbsUp, User, Users } from 'lucide-react';
+import { BookOpen, ClipboardCheck, CornerDownLeft, FileText, Gamepad2, LayoutGrid, Search, Target, ThumbsUp, User, Users } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { buscar, NOMBRE_TIPO, type DatosDelBuscador, type Resultado, type TipoResultado } from '../lib/buscador';
 
 const ICONO: Record<TipoResultado, typeof Search> = {
-  pantalla: LayoutGrid, clase: Users, alumno: User, rubrica: ClipboardCheck, diana: Target, escala: ThumbsUp, sda: BookOpen, ficha: FileText,
+  pantalla: LayoutGrid, clase: Users, alumno: User, rubrica: ClipboardCheck, diana: Target, escala: ThumbsUp, sda: BookOpen, ficha: FileText, juego: Gamepad2,
 };
 
 export function Buscador({ datos, onElegir, onCerrar }: {

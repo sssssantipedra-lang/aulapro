@@ -44,9 +44,15 @@ export const PASO: Readonly<Record<Tramo, { paso: number; turbo: number }>> = {
   e12: { paso: 700, turbo: 470 },
   e34: { paso: 650, turbo: 430 },
 };
-/** La velocidad de los ajustes: multiplica el tiempo por piedra. */
-export const RITMOS = { lenta: 1.35, normal: 1, rapida: 0.85 } as const;
+/**
+ * La velocidad de los ajustes (en todos los tramos desde el 2-12-2026): multiplica el tiempo por piedra, la vista
+ * previa, el salto grande y, en «Contar sílabas», el saltito de cada «¡Salta!» y el ritmo al que se encienden las
+ * piedras buenas tras un fallo. «Muy lenta», del 2-12-2026; «Rápida», de ×0,85 a ×0,75 en la revisión del mismo día
+ * (apenas se notaba), con la simulación de azar contra pensar en verde.
+ */
+export const RITMOS = { muylenta: 1.8, lenta: 1.35, normal: 1, rapida: 0.75 } as const;
 export type Ritmo = keyof typeof RITMOS;
+export const esRitmo = (x: unknown): x is Ritmo => typeof x === 'string' && Object.hasOwn(RITMOS, x);
 
 /** La vista previa de una palabra, con el Turbo. */
 export const PREVIA = 1500;
@@ -63,15 +69,36 @@ export const esFraseGigante = (f: FraseAnalizada): boolean => f.palabras.length 
 export const SALTITO = 250;
 /** El salto grande hasta la orilla. */
 export const VUELO = 600;
-/** El tiempo para decidir la tilde, y lo mínimo para elegir la vocal. */
+/**
+ * El tiempo para decidir la tilde, y lo mínimo para elegir la vocal: los de partida. El docente elige otro en «Tiempo
+ * para la tilde» (2-12-2026, `SEGUNDOS_TILDE`, 0 es «Sin prisa»); la vocal tiene siempre la mitad como mínimo.
+ */
 export const PIENSA_TILDE = 5000;
 export const MIN_VOCAL = 2500;
+/** Las opciones de «Tiempo para la tilde», en segundos; 0, sin prisa (sin reloj). */
+export const SEGUNDOS_TILDE = [3, 5, 8, 0] as const;
+/**
+ * En la muerte súbita, «Sin prisa» también tiene plazo (revisión del 2-12-2026): la ronda acaba cuando los dos equipos
+ * han terminado su gigante, y un equipo que no contestara la tilde dejaba la partida parada para siempre.
+ */
+export const PIENSA_DESEMPATE = 8000;
 /** La palabra bien escrita en dorado tras un acierto. */
 export const BIEN = 1800;
 /** Caer al agua y salir sacudiéndose. */
 export const CAIDA = 1100;
 /** La explicación tras un fallo (la piedra buena, la palabra en dorado y la regla). */
 export const EXPLICA = 2500;
+/**
+ * «Tiempo para leer el error» (2-12-2026): multiplica la explicación tras un fallo. Como esa explicación es también lo
+ * que cuesta fallar (el equipo espera), nunca baja de `ESPERA_FALLO`: si no, tocar al azar compensaría. «Largo», 6 s
+ * desde la revisión del mismo día (con 4 s no daba para leer en voz alta una regla de 5.º y 6.º); para comentarla con
+ * calma está la pausa.
+ */
+export const LECTURAS = { corto: 0.6, normal: 1, largo: 2.4 } as const;
+export type Lectura = keyof typeof LECTURAS;
+export const esLectura = (x: unknown): x is Lectura => typeof x === 'string' && Object.hasOwn(LECTURAS, x);
+/** Lo mínimo que espera un equipo tras un fallo, después de caer al agua (si cae), con cualquier ajuste. */
+export const ESPERA_FALLO = 1500;
 /** En «Contar sílabas», cada piedra buena se enciende con su sílaba a este ritmo. */
 export const POR_SILABA = 500;
 /** Como mucho, seis piedras. */
@@ -386,17 +413,49 @@ export const DEF_SALTASILABAS: DefinicionAjustes = {
       soloEn: ['p34', 'p56', 'e12', 'e34'],
     },
     {
-      clave: 'ritmo', titulo: 'Velocidad',
-      opciones: [{ id: 'lenta', nombre: 'Lenta', ejemplo: '🐢' }, { id: 'normal', nombre: 'Normal@@salta', ejemplo: '🚶' }, { id: 'rapida', nombre: 'Rápida', ejemplo: '🐇' }],
-      deTramo: () => 'normal',
+      // En todos los tramos (2-12-2026); en «Contar sílabas», los saltos y el ritmo al que se encienden las piedras. No
+      // depende del tramo: se conserva al cambiar de nivel (revisión del mismo día), como los otros dos tiempos
+      clave: 'ritmo', titulo: 'Velocidad', grupo: 'tiempos',
+      ayuda: t => (t === 'p12'
+        ? 'Aquí no hay prisa: solo cambia lo rápido que salta el personaje.'
+        : 'Lo rápido que corre el personaje de piedra en piedra: con más lenta, hay más tiempo para marcar la sílaba fuerte.'),
+      opciones: [
+        { id: 'muylenta', nombre: 'Muy lenta', ejemplo: '🐌' }, { id: 'lenta', nombre: 'Lenta', ejemplo: '🐢' },
+        { id: 'normal', nombre: 'Normal@@salta', ejemplo: '🚶' }, { id: 'rapida', nombre: 'Rápida', ejemplo: '🐇' },
+      ],
+      dePartida: 'normal',
+    },
+    {
+      // Donde hay tilde que decidir (todos menos «Contar sílabas»): no depende del tramo, así que se conserva al cambiarlo
+      clave: 'piensa', titulo: 'Tiempo para decidir la tilde', grupo: 'tiempos',
+      ayuda: t => (t === 'p34'
+        ? 'Cuánto tiempo hay, ya en la orilla, para decidir si la palabra lleva tilde.'
+        : 'Cuánto tiempo hay, ya en la orilla, para decidir si la palabra lleva tilde y en qué vocal.'),
+      opciones: SEGUNDOS_TILDE.map(s => ({ id: s, nombre: s ? `${s} s` : 'Sin prisa' })),
+      dePartida: PIENSA_TILDE / 1000,
       soloEn: ['p34', 'p56', 'e12', 'e34'],
     },
     {
-      clave: 'modo', titulo: 'Quién juega',
-      opciones: [{ id: 'equipos', nombre: 'Dos equipos', ejemplo: '🔴🔷' }, { id: 'clase', nombre: 'Toda la clase', ejemplo: '🏫' }],
-      deTramo: () => 'equipos',
+      clave: 'lectura', titulo: 'Tiempo para leer el error', grupo: 'tiempos',
+      ayuda: () => 'Cuánto se queda a la vista la explicación de un fallo. Para comentarla con calma, la pausa (Espacio).',
+      opciones: [{ id: 'corto', nombre: 'Corto@@salta' }, { id: 'normal', nombre: 'Normal@@salta' }, { id: 'largo', nombre: 'Largo@@salta' }],
+      dePartida: 'normal',
+    },
+    {
+      // Con tarjetas grandes y su dibujo (2-12-2026); los ids de antes, para no perder lo guardado. Claves propias
+      // (`@@salta`): «En parejas» ya era el agrupamiento de la pizarra, y un «Individual» genérico se traduciría igual
+      // en cualquier sitio de la app
+      clave: 'modo', titulo: 'Quién juega', tarjetas: true,
+      opciones: [
+        { id: 'equipos', nombre: 'En parejas@@salta', linea: 'Dos equipos, o dos alumnos, uno contra otro, con la pantalla partida.' },
+        { id: 'clase', nombre: 'Individual@@salta', linea: 'Un solo río contra el récord: juega un alumno o toda la clase a la vez, con un portavoz.' },
+      ],
+      dePartida: 'equipos',
     },
   ],
+  grupos: {
+    tiempos: { titulo: 'Ritmo y tiempos para pensar' },
+  },
   idiomaVoz: 'es',
 };
 
@@ -458,6 +517,10 @@ export interface PartidaSalta {
   limite: number;
   turboPermitido: boolean;
   ritmo: Ritmo;
+  /** El tiempo para decidir la tilde (ms); 0, sin prisa. */
+  piensa: number;
+  /** Cuánto dura la explicación tras un fallo. */
+  lectura: Lectura;
   /** «Toda la clase»: juega solo el primer equipo. */
   solo: boolean;
   items: readonly ItemSalta[];
@@ -495,9 +558,18 @@ export interface OpcionesSalta {
   minutos: number;
   turbo: boolean;
   ritmo?: Ritmo;
+  /** «Tiempo para la tilde», en segundos; 0, sin prisa. De partida, 5. */
+  segundosTilde?: number;
+  lectura?: Lectura;
   solo?: boolean;
   vistos?: readonly string[];
   revancha?: readonly string[];
+}
+
+/** «Tiempo para la tilde» en ms: lo de partida si no es una de las opciones. */
+function piensaDe(segundos: unknown): number {
+  const s = SEGUNDOS_TILDE.find(x => x === segundos);
+  return s === undefined ? PIENSA_TILDE : s * 1000;
 }
 
 const equipoNuevo = (): EquipoSalta => ({
@@ -510,7 +582,8 @@ export function nuevaPartidaSalta(o: OpcionesSalta): PartidaSalta {
   const az = azarConSemilla(o.semilla);
   let p: PartidaSalta = {
     tramo: o.tramo, modo: modoDeTramo(o.tramo), objetivo: o.objetivo, limite: Math.max(0, o.minutos) * 60_000,
-    turboPermitido: o.turbo && o.tramo !== 'p12', ritmo: o.ritmo ?? 'normal', solo: !!o.solo,
+    turboPermitido: o.turbo && o.tramo !== 'p12', ritmo: esRitmo(o.ritmo) ? o.ritmo : 'normal', solo: !!o.solo,
+    piensa: piensaDe(o.segundosTilde), lectura: esLectura(o.lectura) ? o.lectura : 'normal',
     items: o.items, gigantes: o.gigantes.length ? o.gigantes : o.items,
     reparto: nuevoReparto(az.semilla(), { vistos: o.vistos, revancha: o.revancha, recientes: RECIENTES }),
     repartoG: nuevoReparto(az.semilla(), { vistos: o.vistos, recientes: RECIENTES }),
@@ -534,6 +607,20 @@ export function pasoDe(p: Pick<PartidaSalta, 'tramo' | 'ritmo'>, turbo: boolean,
 export const previaDe = (p: Pick<PartidaSalta, 'ritmo'> & Partial<Pick<PartidaSalta, 'tramo'>>, item?: ItemSalta | null): number =>
   Math.round((item?.frase ? PREVIA_FRASE[p.tramo ?? 'e12'] ?? 3000 : PREVIA) * RITMOS[p.ritmo]);
 
+/** El salto grande hasta la orilla, con la velocidad de los ajustes. */
+export const vueloDe = (p: Pick<PartidaSalta, 'ritmo'>): number => Math.round(VUELO * RITMOS[p.ritmo]);
+
+/** En «Contar sílabas», lo que dura el saltito de cada «¡Salta!» y el ritmo de las piedras buenas tras un fallo. */
+export const saltoContarDe = (p: Pick<PartidaSalta, 'ritmo'>): number => Math.round(SALTITO * RITMOS[p.ritmo]);
+export const porSilabaDe = (p: Pick<PartidaSalta, 'ritmo'>): number => Math.round(POR_SILABA * RITMOS[p.ritmo]);
+
+/** El plazo para la tilde ahora: el elegido; sin prisa, ninguno (0), salvo en la muerte súbita (`PIENSA_DESEMPATE`). */
+export const plazoTilde = (p: Pick<PartidaSalta, 'piensa' | 'fase'>): number =>
+  (p.piensa > 0 ? p.piensa : p.fase === 'desempate' ? PIENSA_DESEMPATE : 0);
+
+/** El mínimo para elegir la vocal: la mitad del plazo para la tilde (sin plazo, sin reloj). */
+export const minVocalDe = (p: Pick<PartidaSalta, 'piensa' | 'fase'>): number => Math.round(plazoTilde(p) * (MIN_VOCAL / PIENSA_TILDE));
+
 /** Lo que dura un saltito con ese paso. */
 export const saltitoDe = (paso: number): number => Math.min(SALTITO, Math.round(paso * 0.6));
 
@@ -556,9 +643,17 @@ export function puedeMarcar(e: EquipoSalta, piedra: number): boolean {
   return !fijada(e, piedra);
 }
 
-/** Lo que dura la explicación de un fallo: en «Contar sílabas», lo que tardan en encenderse las piedras y un poco. */
-export const duracionExplica = (p: PartidaSalta, e: EquipoSalta): number =>
-  (p.modo === 'contar' ? Math.max(EXPLICA, (e.item?.silabas.length ?? 0) * POR_SILABA + 1300) : e.item?.frase ? EXPLICA_FRASE : EXPLICA);
+/**
+ * Lo que dura la explicación de un fallo, con «Tiempo para leer el error»: en «Contar sílabas», lo que tardan en
+ * encenderse las piedras (con la velocidad) y un poco; en una frase, la de las frases. Nunca menos que `ESPERA_FALLO`,
+ * que es lo que cuesta fallar.
+ */
+export function duracionExplica(p: PartidaSalta, e: EquipoSalta): number {
+  const f = LECTURAS[p.lectura] ?? 1;
+  const base = Math.round((e.item?.frase ? EXPLICA_FRASE : EXPLICA) * f);
+  const d = p.modo === 'contar' ? Math.max(base, (e.item?.silabas.length ?? 0) * porSilabaDe(p) + Math.round(1300 * f)) : base;
+  return Math.max(ESPERA_FALLO, d);
+}
 
 /** El tiempo que queda (ms), o `null` sin límite. */
 export const restante = (p: PartidaSalta): number | null => (p.limite > 0 ? Math.max(0, p.limite - p.ahora) : null);
@@ -735,13 +830,17 @@ function avanzarEquipo(p: PartidaSalta, i: IndiceEquipo): PartidaSalta {
       }
       return q;
     }
-    case 'vuelo':
-      if (t < VUELO) return p;
+    case 'vuelo': {
+      const vuelo = vueloDe(p);
+      if (t < vuelo) return p;
       if (p.modo === 'contar' || item.frase) return acertar(p, i);
-      return conEquipo(p, i, { fase: 'tilde', desde: e.desde + VUELO, hasta: e.desde + VUELO + PIENSA_TILDE });
+      const plazo = plazoTilde(p);
+      return conEquipo(p, i, { fase: 'tilde', desde: e.desde + vuelo, hasta: plazo > 0 ? e.desde + vuelo + plazo : 0 });
+    }
     case 'tilde':
     case 'vocal':
-      if (p.ahora >= e.hasta) return fallar(p, i, 'tiempo', 'explica');
+      // Sin prisa (`piensa` 0), sin reloj (`hasta` 0), salvo en la muerte súbita
+      if (e.hasta > 0 && p.ahora >= e.hasta) return fallar(p, i, 'tiempo', 'explica');
       return p;
     case 'bien':
       return t >= BIEN ? acabarPalabra(p, i) : p;
@@ -821,7 +920,7 @@ export function reducirSalta(p: PartidaSalta, a: AccionSalta): PartidaSalta {
       const q = conEquipo(p, i, { conTilde: a.con });
       if (a.con !== item.tilde) return fallar(q, i, 'tilde', 'explica');
       if (a.con && pideVocal(p.tramo, item)) {
-        return conEquipo(q, i, { fase: 'vocal', desde: p.ahora, hasta: Math.max(e.hasta, p.ahora + MIN_VOCAL) });
+        return conEquipo(q, i, { fase: 'vocal', desde: p.ahora, hasta: e.hasta > 0 ? Math.max(e.hasta, p.ahora + minVocalDe(p)) : 0 });
       }
       return acertar(q, i);
     }
@@ -881,13 +980,13 @@ export function figuraDe(p: PartidaSalta, i: IndiceEquipo): Figura {
     }
     case 'contar': {
       const k = e.pisadas;
-      const f = recorta((p.ahora - e.ultimoSalto) / SALTITO);
+      const f = recorta((p.ahora - e.ultimoSalto) / saltoContarDe(p));
       if (k > 0 && f < 1) return { x: k - 2 + f, alto: arco(f, 0.45), pose: 'carrera', agua: false, estela: false, giro: 0 };
       return quieto(k - 1);
     }
     case 'vuelo': {
       const desdeX = p.modo === 'contar' || e.item?.frase ? n - 1 : e.item!.tonica;
-      const f = recorta(t / VUELO);
+      const f = recorta(t / vueloDe(p));
       return { x: desdeX + f * (n - desdeX), alto: arco(f, p.modo === 'contar' ? 0.9 : 1.9), pose: 'carrera', agua: false, estela: p.modo !== 'contar', giro: p.modo === 'contar' ? 0 : f * 360 };
     }
     case 'tilde': case 'vocal': return quieto(n);
@@ -925,8 +1024,16 @@ export const dificilesDePartida = (p: PartidaSalta): string[] => [...p.equipos[0
 /** Lo que salió en la partida (los dos equipos), para no repetirlo en las siguientes. */
 export const dadosDePartida = (p: PartidaSalta): string[] => [...p.equipos[0].dados, ...p.equipos[1].dados];
 
-/* ── El récord de «Toda la clase»: la mejor racha de orillas seguidas, por tramo y foco, en el dispositivo ── */
+/* ── El récord de «Individual»: la mejor racha de orillas seguidas, por tramo y foco, en el dispositivo ── */
 const CLAVE_RECORD = 'aulapro_saltasilabas_record';
+
+/**
+ * La clave del récord de una partida: tramo y foco y, con «Sin prisa», aparte (revisión del 2-12-2026: sin reloj para
+ * la tilde no hay fallos por tiempo y la racha no se puede comparar con la de una partida con reloj). La velocidad y el
+ * tiempo para leer el error no cambian lo que cuesta acertar, así que no separan.
+ */
+export const claveRecordSalta = (tramo: Tramo, foco: string, piensa: number): string =>
+  `${tramo}|${foco}${piensa === 0 && tramo !== 'p12' ? '|sinprisa' : ''}`;
 
 export function leerRecordSalta(clave: string): number {
   try {
