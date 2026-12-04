@@ -4,9 +4,9 @@
  *
  * - `Boton` (en `Boton.tsx`): las teclas de un juego actúan al tocarlas (`pointerdown`, que el navegador da aunque haya dos dedos a la
  *   vez); los demás botones (`alSoltar`), con el `click` de siempre, al soltar.
- * - `useJuegoAbierto`: mientras el juego está abierto, la página de debajo no se desplaza, la pantalla no se apaga
- *   (`wakeLock`), los atajos con Ctrl o ⌘ de la app no le llegan, Escape sale y, si el juego se oculta (la pizarra
- *   sigue montada al ir a otra pantalla), se cierra solo. Devuelve el tamaño del juego.
+ * - `useJuegoAbierto`: mientras el juego está abierto, la página de debajo no se desplaza ni recibe el foco (`inert`),
+ *   la pantalla no se apaga (`wakeLock`), los atajos con Ctrl o ⌘ de la app no le llegan, Escape sale y, si el juego
+ *   se oculta (la pizarra sigue montada al ir a otra pantalla), se cierra solo. Devuelve el tamaño del juego.
  * - `usePantallaCompleta`, `useConfeti` (en un lienzo dentro del juego, para que se vea a pantalla completa) y
  *   `useSegundoToque` (salir en mitad de una partida pide tocar dos veces).
  * La raíz de cada juego lleva la clase `juego-abierto`: con ella la versión nueva de la app no se instala
@@ -80,6 +80,31 @@ export function useJuegoAbierto(rootRef: RefObject<HTMLElement | null>, onClose:
     window.addEventListener('keydown', atajo, true);
     return () => window.removeEventListener('keydown', atajo, true);
   }, []);
+
+  /*
+   * El juego es una ventana modal (`aria-modal`): mientras está abierto, lo de debajo (la pantalla de la app, el botón
+   * de la ayuda, otras ventanas) queda `inert`, así que Tab no sale del juego ni el lector de pantalla lee lo que no se
+   * ve. Se marcan los hermanos de cada antepasado de la raíz, hasta `body`, que había al abrirlo: lo que el juego abre
+   * después en un portal a `body` (el teclado de los nombres, el repaso ampliado) no lo es. Al cerrar se quita solo lo
+   * que se puso aquí y el foco vuelve a lo que lo tenía (la tarjeta de la galería, el mando de la pizarra).
+   */
+  useEffect(() => {
+    const raiz = rootRef.current;
+    if (!raiz || typeof document === 'undefined') return;
+    const antes = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const puestos: Element[] = [];
+    for (let el: Element | null = raiz; el && el !== document.body && el.parentElement; el = el.parentElement) {
+      for (const hermano of el.parentElement.children) {
+        if (hermano === el || hermano.hasAttribute('inert') || hermano.tagName === 'SCRIPT' || hermano.tagName === 'STYLE') continue;
+        hermano.setAttribute('inert', '');
+        puestos.push(hermano);
+      }
+    }
+    return () => {
+      for (const el of puestos) el.removeAttribute('inert');
+      if (antes?.isConnected && !raiz.contains(antes)) antes.focus({ preventScroll: true });
+    };
+  }, [rootRef]);
 
   /* ── Escape sale del juego ── */
   useEffect(() => {

@@ -10,6 +10,10 @@
  * `ayuda`, una línea bajo el título; con `grupo`, junto a los de su grupo en un pliegue con lo elegido a la vista
  * (revisión del mismo día: con los tiempos nuevos, la lista ocupaba tres pantallas).
  *
+ * Dos opciones más, opcionales (4-12-2026, «El ahorcado»): `primero` lleva unos ajustes propios (con tarjetas o no) al
+ * principio, antes del nivel, en ese orden; `ocultar` quita el nivel, qué se trabaja o la duración cuando no cuentan
+ * (en «Escribe la palabra» no hay banco). Sin ellas, todo sale como siempre.
+ *
  * Usa la base de estilos de `cuerda.css` (`.cu-ajustes`, `.cu-opcion`) y la lista se desplaza con el dedo si no cabe.
  * Los nombres de las opciones llegan en castellano y se traducen aquí: cada juego pone sus textos en su archivo de
  * `i18n/tanda/`.
@@ -113,7 +117,7 @@ function Grupo<V extends ValorAjuste>({ titulo, opciones, valor, onElegir, corta
   );
 }
 
-export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra, onVolver, textoVolver, onEmpezar, dibujo }: {
+export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra, onVolver, textoVolver, onEmpezar, dibujo, primero, ocultar }: {
   def: DefinicionAjustes;
   ajustes: Ajustes;
   onCambiar: (a: Ajustes) => void;
@@ -128,17 +132,31 @@ export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra
   onEmpezar: () => void;
   /** El dibujo de cada tarjeta de un ajuste propio con `tarjetas` (la clave del ajuste, la opción y si está elegida). */
   dibujo?: (clave: string, id: ValorAjuste, elegida: boolean) => ReactNode;
+  /** Opcional: las claves de los ajustes propios que van al principio, antes del nivel, en este orden. */
+  primero?: readonly string[];
+  /** Opcional: lo que no se enseña (el nivel, qué se trabaja o la duración). */
+  ocultar?: readonly ('tramo' | 'foco' | 'duracion')[];
 }) {
   const { t } = useI18n();
   const voz = useVoz(def.idiomaVoz ?? null);
   const nombreTramo = (x: Tramo) => t(TRAMOS.find(y => y.id === x)!.nombre);
   const focos = focosDe(def, ajustes.tramo);
   const todas = propiasDe(def, ajustes.tramo);
-  const enTarjetas = todas.filter(o => o.tarjetas);
-  const propias = todas.filter(o => !o.tarjetas);
+  const arriba = (primero ?? []).map(c => todas.find(o => o.clave === c)).filter((o): o is OpcionPropia => !!o);
+  const resto = todas.filter(o => !arriba.includes(o));
+  const enTarjetas = resto.filter(o => o.tarjetas);
+  const propias = resto.filter(o => !o.tarjetas);
+  const sin = (que: 'tramo' | 'foco' | 'duracion') => !!ocultar?.includes(que);
   const cambiar = (parcial: Partial<Ajustes>) => onCambiar({ ...ajustes, ...parcial });
   const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(new Set());
   const grupoDe = (o: OpcionPropia) => (o.grupo && def.grupos?.[o.grupo] ? o.grupo : null);
+  const tarjetas = (o: OpcionPropia) => (
+    <GrupoTarjetas
+      key={o.clave} titulo={o.titulo} opciones={o.opciones} valor={ajustes.propias[o.clave]}
+      onElegir={v => cambiar({ propias: { ...ajustes.propias, [o.clave]: v } })}
+      dibujo={dibujo ? (id, sel) => dibujo(o.clave, id, sel) : undefined}
+    />
+  );
   const grupo = (o: OpcionPropia) => (
     <Grupo
       key={o.clave} titulo={o.titulo} opciones={o.opciones} valor={ajustes.propias[o.clave]} corta ayuda={o.ayuda?.(ajustes.tramo)}
@@ -179,6 +197,9 @@ export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra
     <div className="cu-ajustes aj">
       <div className="cu-ajustes-lista">
         <div className="cu-ajustes-in">
+          {arriba.map(o => (o.tarjetas ? tarjetas(o) : grupo(o)))}
+
+          {!sin('tramo') && <>
           <h2 className="cu-h2">{t('Elige el nivel')}</h2>
           {tramoClase && clase && (
             <p className="cu-pista">
@@ -205,29 +226,24 @@ export function AjustesJuego({ def, ajustes, onCambiar, clase, tramoClase, extra
               );
             })}
           </div>
+          </>}
 
-          {focos.length > 1 && (
+          {!sin('foco') && focos.length > 1 && (
             <Grupo
               titulo={def.tituloFoco ?? 'Qué se trabaja'} opciones={focos} valor={ajustes.foco} onElegir={foco => cambiar({ foco })} lang={def.langFocos}
               pronto={def.focoPronto ? f => def.focoPronto!(ajustes.tramo, f) : undefined}
             />
           )}
-          {focos.length === 1 && (
+          {!sin('foco') && focos.length === 1 && (
             <p className="aj-unico"><span className="cu-signo aj-ejemplo" aria-hidden="true">{focos[0].ejemplo}</span>{def.langFocos ? <span lang={def.langFocos}>{focos[0].nombre}</span> : t(focos[0].nombre)}</p>
           )}
 
-          <Grupo
+          {!sin('duracion') && <Grupo
             titulo={def.duracion.titulo} opciones={def.duracion.opciones} valor={ajustes.duracion} onElegir={duracion => cambiar({ duracion })} corta
             pronto={def.duracion.disponible ? d => !def.duracion.disponible!(ajustes, d) : undefined}
-          />
+          />}
 
-          {enTarjetas.map(o => (
-            <GrupoTarjetas
-              key={o.clave} titulo={o.titulo} opciones={o.opciones} valor={ajustes.propias[o.clave]}
-              onElegir={v => cambiar({ propias: { ...ajustes.propias, [o.clave]: v } })}
-              dibujo={dibujo ? (id, sel) => dibujo(o.clave, id, sel) : undefined}
-            />
-          ))}
+          {enTarjetas.map(tarjetas)}
 
           {bloques}
 

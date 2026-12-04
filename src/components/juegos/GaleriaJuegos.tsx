@@ -14,6 +14,7 @@ import { MonstruoDibujo } from './MonstruoDibujo';
 import { Avioneta } from './AvionPiezas';
 import { Personaje } from './Personaje';
 import { FormaPieza } from './PiezaPuzle';
+import { Horca } from './AhorcadoPiezas';
 import { useHueco } from './usoJuego';
 
 const ICONO: Record<AreaJuego, typeof Calculator> = {
@@ -133,6 +134,25 @@ function PortadaJuego({ juego }: { juego: Juego }) {
           ))}
         </span>
         <span className="jg-puzle-m"><Personaje id={personajes[0]} pose="quieto" alto="100%" /></span>
+      </span>
+    );
+  }
+  if (juego.id === 'ahorcado') {
+    // «El ahorcado» (4-12-2026): la horca de líneas sobre blanco y una palabra a medias. Con estilos en línea: los de
+    // `ahorcado.css` llegan con el juego, no con la galería
+    const casilla: CSSProperties = {
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '1.4em', height: '1.7em',
+      color: '#0f172a', fontWeight: 900, borderBottom: '3px solid #1f2937',
+    };
+    return (
+      <span
+        className="jg-ahorcado" aria-hidden="true"
+        style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8%', padding: '6% 8%', background: '#fff' }}
+      >
+        <span style={{ height: '88%', aspectRatio: '200 / 240', display: 'flex' }}><Horca trazos={8} inicial={8} /></span>
+        <span style={{ display: 'flex', gap: 4, fontSize: 'clamp(12px, 2.2vw, 22px)' }}>
+          {['S', '', 'L'].map((x, k) => <span key={k} style={casilla}>{x}</span>)}
+        </span>
       </span>
     );
   }
