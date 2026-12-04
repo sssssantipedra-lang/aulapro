@@ -1,0 +1,385 @@
+/*
+ * «El ahorcado» (3-12-2026, components/juegos/ElAhorcado.tsx, AhorcadoPanel.tsx y AhorcadoPiezas.tsx): se importa
+ * desde el juego, no desde main.tsx. Usa la base de `cuerda.css` (`.cuerda`, `.cu-*`) y lo común de `juegos.css` (`.de`,
+ * `.jg-*`). Prefijo `ah-`. Un cielo de día con nubes y colinas; el personaje cuelga de un racimo de globos de código,
+ * nada de horcas. La palabra va en casillas blancas con letra oscura (7:1 o más) y el teclado, en teclas grandes que no
+ * bajan de 40 px. Todo se mide con el panel de cada equipo (`cqw`, `cqh`): crece de un móvil a una pantalla digital. En
+ * ESO (`.jg-eso`), sobrio: cielo de noche, globos de contorno y una colchoneta. Con «reducir movimiento», nada flota,
+ * nada revienta con trocitos y el personaje baja sin animación.
+ */
+.cuerda.ahorcado {
+  --ah-cielo:#7dd3fc; --ah-cielo-2:#e0f2fe; --ah-tinta:#0f172a; --ah-casilla:#ffffff; --ah-raya:#1e293b;
+  --ah-tecla:#ffffff; --ah-tecla-t:#0f172a; --ah-bien:#15803d; --ah-mal:#b91c1c; --ah-oro:#facc15;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(250,204,21,.22), transparent 42%),
+    radial-gradient(circle at 82% 88%, rgba(56,189,248,.18), transparent 45%),
+    #0c4a6e;
+}
+.cuerda.ahorcado.jg-eso { --ah-cielo:#1e293b; --ah-cielo-2:#334155; --ah-casilla:#0f172a; --ah-raya:#e2e8f0; --ah-tinta:#e2e8f0;
+  --ah-tecla:#1e293b; --ah-tecla-t:#e2e8f0; --ah-bien:#4ade80; --ah-mal:#fca5a5;
+  background:radial-gradient(circle at 15% 15%, rgba(56,189,248,.14), transparent 45%), #0b1120; }
+.cuerda.ahorcado .cu-ajustes-lista {
+  background:
+    linear-gradient(#0c4a6e 30%, rgba(12,74,110,0)) top / 100% 36px no-repeat local,
+    linear-gradient(rgba(12,74,110,0), #0c4a6e 70%) bottom / 100% 36px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(253,224,71,.45), transparent) top / 100% 14px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(253,224,71,.45), transparent) bottom / 100% 14px no-repeat scroll;
+}
+.cuerda.ahorcado.jg-eso .cu-ajustes-lista {
+  background:
+    linear-gradient(#0b1120 30%, rgba(11,17,32,0)) top / 100% 36px no-repeat local,
+    linear-gradient(rgba(11,17,32,0), #0b1120 70%) bottom / 100% 36px no-repeat local;
+}
+
+/* ── Portada ── */
+.ah-titulo { text-shadow:0 4px 0 #075985, 0 8px 24px rgba(0,0,0,.5); }
+.ah-como { margin:0; max-width:860px; font-size:clamp(14px, 2.3vmin, 26px); line-height:1.35; color:rgba(255,255,255,.92); }
+.ah-equipos { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(10px, 3vmin, 40px); }
+.ah-eq.e0 { --cu-c:#dc2626; }
+.ah-eq.e1 { --cu-c:#2563eb; }
+.ah-teclas-aj { margin:8px 0 0; font-size:clamp(12px, 1.7vmin, 18px); color:rgba(255,255,255,.75); }
+.ah-portada { max-width:min(640px, 90vw); max-height:34vh; border-radius:22px; object-fit:cover; box-shadow:0 14px 36px rgba(0,0,0,.4); }
+.ah-portada-codigo { position:relative; display:flex; align-items:center; justify-content:space-between; gap:2vmin; width:min(900px, 94vw); height:clamp(130px, 28vh, 320px);
+  padding:2vmin 3vmin; border-radius:24px; overflow:hidden; background:linear-gradient(180deg, var(--ah-cielo) 0%, var(--ah-cielo-2) 100%); box-shadow:0 14px 36px rgba(0,0,0,.4); }
+.ah-portada-codigo .ah-colgado-mini { height:100%; }
+.ah-portada-palabra { display:flex; gap:clamp(4px, 1vmin, 12px); align-self:flex-end; margin-bottom:2vmin; }
+.ah-portada-palabra .ah-casilla { --ah-c:clamp(22px, 6vmin, 64px); }
+@media (max-width: 560px) { .ah-portada-palabra .ah-casilla { --ah-c:clamp(18px, 5vmin, 40px); } }
+
+/* ── Un personaje colgado, quieto (portada y «Quién juega») ── */
+.ah-colgado-mini { position:relative; display:flex; flex-direction:column; align-items:center; height:100%; aspect-ratio:.55; flex:none; }
+.ah-colgado-mini .ah-arriba { flex:0 0 52%; width:100%; display:flex; }
+.ah-colgado-mini .ah-pj { position:relative; flex:1; min-height:0; display:flex; justify-content:center; margin-top:-4%; }
+.ah-colgado-mini.flota { animation:ah-flota 2.4s ease-in-out infinite alternate; }
+.quieta .ah-colgado-mini.flota { animation:none; }
+@keyframes ah-flota { from { transform:translateY(4%); } to { transform:translateY(-4%); } }
+
+/* ── «Quién juega» ── */
+.ah-qj { position:relative; display:flex; align-items:stretch; justify-content:space-around; width:100%; height:100%; padding:6% 4% 0;
+  background:linear-gradient(180deg, #7dd3fc, #e0f2fe); }
+.ah-qj .ah-colgado-mini { height:94%; align-self:flex-end; }
+.ah-qj-corte { flex:none; width:3px; background:repeating-linear-gradient(180deg, #ca8a04 0 10px, transparent 10px 18px); }
+.ah-qj-record { align-self:center; display:flex; align-items:center; justify-content:center; width:30%; aspect-ratio:1; border-radius:50%; background:#fde047; color:#854d0e; box-shadow:0 4px 10px rgba(0,0,0,.25); }
+.ah-qj-record svg { width:60%; height:60%; }
+
+/* ── La franja del centro: los puntos, la palabra en juego, el tiempo y lo del docente ── */
+.ah-centro { display:flex; align-items:center; justify-content:center; gap:clamp(8px, 1.6vmin, 20px); flex-wrap:wrap; padding:2px 6px; color:#fff; }
+.ah-marcador { display:flex; gap:clamp(8px, 2vmin, 22px); }
+.ah-marca { display:inline-flex; align-items:center; gap:6px; padding:2px 12px; border-radius:999px; background:rgba(255,255,255,.14); font-size:clamp(16px, 2.6vmin, 30px); font-weight:900; font-variant-numeric:tabular-nums; }
+.ah-marca.e0 { box-shadow:inset 0 0 0 2px #f87171; }
+.ah-marca.e1 { box-shadow:inset 0 0 0 2px #60a5fa; }
+.ah-solo .ah-marca { box-shadow:inset 0 0 0 2px #c4b5fd; }
+.ah-ronda { font-size:clamp(13px, 2vmin, 22px); font-weight:800; color:rgba(255,255,255,.9); }
+.ah-centro.desempate .ah-ronda { padding:4px 12px; border-radius:999px; background:#fde047; color:#1e1b4b; }
+.ah-tope { padding:2px 10px; border-radius:999px; background:#fde047; color:#1e1b4b; font-weight:900; font-size:clamp(15px, 2.4vmin, 26px); font-variant-numeric:tabular-nums; }
+.ah-tope.ultimo { background:#fca5a5; color:#450a0a; }
+.ah-saltos { display:inline-flex; gap:6px; }
+.ah-saltar { display:inline-flex; align-items:center; gap:4px; min-width:44px; min-height:40px; padding:4px 10px; border:2px solid rgba(255,255,255,.35); border-radius:12px; background:rgba(255,255,255,.1); color:#fff; font:inherit; font-weight:800; }
+.ah-saltar:disabled { opacity:.35; }
+.ah-saltar.armada { background:#fde047; color:#1e1b4b; border-color:#fde047; }
+.ah-saltar .eq-forma { font-size:14px; }
+.ah-saltar.e0 .eq-forma { color:#f87171; }
+.ah-saltar.e1 .eq-forma { color:#60a5fa; }
+.ah-saltar.armada .eq-forma { color:inherit; }
+.ah-seguir { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:6px 18px; border:none; border-radius:999px; background:linear-gradient(180deg, #15803d, #166534); color:#fff; font:inherit; font-size:clamp(16px, 2.4vmin, 26px); font-weight:900; box-shadow:0 4px 0 #14532d; }
+.ah-seguir-s { display:inline-flex; align-items:center; justify-content:center; min-width:1.6em; height:1.6em; border-radius:50%; background:rgba(0,0,0,.25); font-size:.8em; font-variant-numeric:tabular-nums; }
+.de[data-vista="cara"] .ah-centro { flex-wrap:nowrap; gap:6px; }
+.de[data-vista="cara"] .ah-ronda { display:none; }
+.ah-juego.terminado .ah-centro { visibility:hidden; }
+
+/* ── El panel de un equipo ── */
+.ah-panel { container-type:size; container-name:ah; position:relative; min-height:0; overflow:hidden;
+  border-radius:clamp(10px, 2cqmin, 22px); background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 3px var(--eq-c, #7c3aed); }
+.ah-rejilla { position:absolute; inset:0; display:grid;
+  grid-template-columns:minmax(0, 1fr) auto;
+  grid-template-rows:minmax(0, 1fr) auto auto;
+  grid-template-areas:"escena escena" "palabra palabra" "letras acciones";
+  gap:clamp(4px, 1.2cqh, 12px);
+  padding:clamp(5px, 1.2cqmin, 14px);
+}
+.ah-teclado { display:contents; }
+.ah-escena { grid-area:escena; position:relative; min-height:0; overflow:hidden; border-radius:clamp(8px, 1.6cqmin, 18px); }
+.ah-palabra { grid-area:palabra; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
+.ah-letras { grid-area:letras; display:grid; grid-template-columns:repeat(var(--ah-fila, 7), minmax(0, 1fr)); gap:clamp(3px, .8cqmin, 8px); min-width:0;
+  --ah-filas:4; --ah-th:clamp(40px, calc(36cqh / var(--ah-filas)), 84px); }
+.ah-acciones { grid-area:acciones; display:flex; flex-direction:column; gap:clamp(3px, .8cqmin, 8px); width:clamp(64px, 18cqw, 150px); }
+/* Alto (un móvil en vertical en «Individual», una tableta en vertical en columnas): las acciones, en una fila debajo
+   de las letras, que así ocupan todo el ancho (siete teclas de 40 px o más en un móvil de 360 px) */
+@container ah (max-aspect-ratio: 3 / 4) {
+  .ah-rejilla { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto auto auto; grid-template-areas:"escena" "palabra" "letras" "acciones"; }
+  .ah-acciones { flex-direction:row; width:auto; }
+  .ah-acciones > .ah-accion { min-height:clamp(44px, 7cqh, 80px); font-size:clamp(13px, min(3.4cqh, 4.4cqw), 28px); }
+  .ah-acciones > .ah-accion.lo-se { font-size:clamp(15px, min(4cqh, 5cqw), 32px); }
+}
+
+/* Ancho (un móvil en horizontal, una tableta en vertical cara a cara): 9 por fila y «¡Lo sé!» junto a la palabra */
+@container ah (min-aspect-ratio: 23 / 20) {
+  .ah-rejilla { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"escena escena" "palabra acciones" "letras letras"; }
+  .ah-letras { --ah-fila:9; --ah-filas:3; --ah-th:clamp(40px, calc(34cqh / var(--ah-filas)), 84px); }
+  .ah-acciones { flex-direction:row; width:auto; align-self:center; }
+  /* Cada acción, de un ancho fijo y con la letra medida por él: si no, «Comprobar» se salía (y empujaba a la palabra) */
+  .ah-acciones > .ah-accion { flex:0 0 auto; width:clamp(64px, 13cqw, 170px); min-height:clamp(44px, 12cqh, 80px); padding:4px 2px; font-size:clamp(11px, min(4cqh, 1.9cqw), 26px); }
+  .ah-acciones > .ah-accion.lo-se { font-size:clamp(14px, min(5cqh, 2.6cqw), 32px); }
+  /* Escribiendo «¡Lo sé!», las tres acciones quitan ancho a la palabra: en una sola fila, con las casillas medidas con
+     el ancho que queda (antes se partía en dos filas y se comía el cielo y la definición) */
+  .ah-panel.escribiendo .ah-casillas { flex-wrap:nowrap;
+    --ah-c:clamp(14px, min(calc((100cqw - 3 * clamp(64px, 13cqw, 170px) - 56px) / (var(--n, 8) * 1.15)), 12cqh), 84px); }
+}
+/* Muy ancho («Individual» en un portátil o una pantalla digital): 14 por fila, en dos filas */
+@container ah (min-aspect-ratio: 19 / 10) {
+  .ah-letras { --ah-fila:14; --ah-filas:2; --ah-th:clamp(40px, calc(32cqh / var(--ah-filas)), 88px); }
+}
+
+/* ── La escena: el cielo, el personaje colgado y la pista ── */
+.ah-cielo { position:absolute; inset:0; overflow:hidden; background:linear-gradient(180deg, var(--ah-cielo) 0%, var(--ah-cielo-2) 100%); background-size:cover; background-position:center bottom; }
+.ah-cielo.con-fondo { background-color:var(--ah-cielo); }
+.ah-nube { position:absolute; width:22%; aspect-ratio:3; border-radius:999px; background:#fff; opacity:.85; box-shadow:18% -30% 0 -2% #fff; }
+.ah-nube::before { content:''; position:absolute; left:18%; bottom:40%; width:45%; aspect-ratio:1; border-radius:50%; background:#fff; }
+.ah-nube.n1 { top:10%; left:46%; animation:ah-nube 26s linear infinite alternate; }
+.ah-nube.n2 { top:28%; left:72%; width:16%; opacity:.7; animation:ah-nube 34s linear infinite alternate-reverse; }
+.quieta .ah-nube { animation:none; }
+@keyframes ah-nube { from { transform:translateX(-12%); } to { transform:translateX(12%); } }
+.ah-colina { position:absolute; bottom:-30%; border-radius:50%; }
+.ah-colina.c1 { left:-15%; width:75%; height:55%; background:#86efac; }
+.ah-colina.c2 { right:-20%; width:80%; height:48%; background:#4ade80; }
+.jg-eso .ah-nube, .jg-eso .ah-colina { display:none; }
+.jg-eso .ah-cielo:not(.con-fondo) { background:
+  radial-gradient(1.5px 1.5px at 20% 20%, #e2e8f0, transparent), radial-gradient(1.5px 1.5px at 70% 35%, #e2e8f0, transparent),
+  radial-gradient(1px 1px at 45% 12%, #cbd5e1, transparent), radial-gradient(1px 1px at 85% 15%, #cbd5e1, transparent),
+  linear-gradient(180deg, #0f172a, #1e293b); }
+
+/* El suelo: un charco con su onda, un montón de hojas o, en ESO, una colchoneta */
+.ah-suelo { position:absolute; left:6%; bottom:2%; width:34%; height:12%; z-index:1; }
+.ah-suelo.img { object-fit:contain; object-position:center bottom; }
+.ah-suelo.charco { border-radius:50%; background:radial-gradient(ellipse at 50% 40%, #93c5fd, #3b82f6 70%); box-shadow:inset 0 -3px 0 rgba(30,64,175,.35); }
+.ah-onda { position:absolute; inset:20% 25%; border-radius:50%; border:2px solid rgba(255,255,255,.7); opacity:0; }
+.ah-suelo.salpica .ah-onda { animation:ah-onda 1s ease-out 2; }
+@keyframes ah-onda { from { transform:scale(.4); opacity:1; } to { transform:scale(1.6); opacity:0; } }
+.ah-suelo.hojas { }
+.ah-hoja { position:absolute; bottom:0; left:calc(8% + var(--j) * 12%); width:22%; aspect-ratio:1.6; border-radius:0 70% 0 70%; background:hsl(calc(20 + var(--j) * 9), 85%, 48%); transform:rotate(calc(var(--j) * 37deg - 60deg)); }
+.ah-suelo.hojas.salpica .ah-hoja { animation:ah-hoja .9s ease-out both; }
+@keyframes ah-hoja { 40% { transform:translateY(-60%) rotate(calc(var(--j) * 70deg)); } }
+.ah-suelo.colchoneta { left:5%; width:36%; height:9%; border-radius:6px; background:repeating-linear-gradient(90deg, #475569 0 20%, #64748b 20% 21%); box-shadow:0 0 0 2px #94a3b8; }
+
+/* El personaje colgado: sube y baja con los globos que le quedan (`--alt`, de 0 a 1) */
+.ah-colgado { --ah-sube:max(8%, 32% - 42px); position:absolute; left:6%; width:36%; height:66%; bottom:calc(3% + var(--alt) * var(--ah-sube)); z-index:2; display:flex; flex-direction:column; align-items:center;
+  transition:bottom .6s cubic-bezier(.3, 1.3, .5, 1); }
+.ah-colgado .ah-arriba { flex:0 0 46%; width:100%; min-height:0; display:flex; justify-content:center; }
+.ah-colgado .ah-pj { position:relative; flex:1; min-height:0; display:flex; justify-content:center; margin-top:-2%; --pj-max-w:100%; }
+/* El cordel del racimo baja hasta el personaje, que lo agarra (queda detrás de él) */
+.ah-colgado .ah-pj::before, .ah-colgado-mini .ah-pj::before { content:''; position:absolute; left:calc(50% - 1px); top:-2%; height:44%; width:2px; border-radius:1px; background:#475569; }
+.ah-colgado .ah-pj > *, .ah-colgado-mini .ah-pj > * { position:relative; }
+.jg-eso .ah-colgado .ah-pj::before { background:#94a3b8; }
+.ah-colgado.cuelga { animation:ah-flota 2.6s ease-in-out infinite alternate; }
+.ah-colgado.cae { bottom:2%; transition:bottom 1.2s cubic-bezier(.35, .1, .5, 1); }
+.ah-colgado.abajo { bottom:2%; transition:none; }
+.ah-colgado.sube { bottom:calc(3% + var(--ah-sube) + 8%); transition:bottom 1s cubic-bezier(.2, 1.4, .5, 1); }
+.quieta .ah-colgado, .quieta .ah-colgado.cuelga { animation:none; transition:none; }
+.ah-racimo { width:100%; height:100%; overflow:visible; }
+.ah-paracaidas { width:100%; height:100%; overflow:visible; }
+.ah-tela { fill:#f97316; stroke:#9a3412; stroke-width:1.5; }
+.ah-gajos { fill:none; stroke:#fff7ed; stroke-width:1.2; opacity:.7; }
+.ah-cordel { fill:none; stroke:#334155; stroke-width:.8; }
+.jg-eso .ah-tela { fill:none; stroke:#e2e8f0; stroke-width:2; }
+.jg-eso .ah-cordel { stroke:#94a3b8; }
+
+/* Los globos: cada uno, en su sitio; el que revienta se encoge y suelta unos trocitos (sin restos) */
+.ah-hilo { fill:none; stroke:#475569; stroke-width:.8; }
+.ah-globo-g { transform-box:fill-box; transform-origin:center; transition:transform .25s ease-in, opacity .25s ease-in; }
+.ah-brillo { fill:rgba(255,255,255,.6); }
+.ah-nudo { stroke:none; }
+.ah-globo.fuera .ah-globo-g { transform:scale(0); opacity:0; }
+.ah-globo.fuera .ah-hilo { opacity:0; transition:opacity .2s .1s; }
+.ah-pop circle { opacity:0; transform-box:fill-box; transform-origin:center; animation:ah-pop .45s ease-out both; }
+@keyframes ah-pop {
+  from { opacity:1; transform:translate(0, 0); }
+  to { opacity:0; transform:translate(calc(cos(var(--j) * 60deg) * 14px), calc(sin(var(--j) * 60deg) * 14px)); }
+}
+.quieta .ah-pop { display:none; }
+.quieta .ah-globo-g { transition:none; }
+.ah-globo.oro ellipse:first-of-type { stroke:#a16207; stroke-width:1.2; }
+.jg-eso .ah-globo-g ellipse:first-of-type { fill:transparent !important; stroke:#e2e8f0; stroke-width:1.6; }
+.jg-eso .ah-globo.oro .ah-globo-g ellipse:first-of-type { stroke:var(--ah-oro); }
+.jg-eso .ah-nudo { fill:#e2e8f0 !important; }
+.jg-eso .ah-brillo { display:none; }
+.jg-eso .ah-hilo { stroke:#94a3b8; }
+.jg-eso .ah-colgado .pj { filter:drop-shadow(0 0 1.5px rgba(226,232,240,.85)) drop-shadow(0 0 10px rgba(148,163,184,.45)); }
+
+/* La pista, a la derecha del cielo */
+.ah-pista { position:absolute; right:3%; top:6%; bottom:6%; width:52%; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  padding:clamp(4px, 1.4cqmin, 14px); border-radius:clamp(8px, 1.6cqmin, 18px); background:rgba(255,255,255,.94); color:var(--ah-tinta); box-shadow:0 4px 14px rgba(15,23,42,.18); text-align:center; }
+.jg-eso .ah-pista { background:#0f172a; color:#e2e8f0; border:1.5px solid rgba(148,163,184,.35); box-shadow:none; }
+.ah-dibujo { flex:1; min-height:0; max-width:100%; object-fit:contain; }
+.ah-pista.con-dibujo.con-def .ah-dibujo { flex:0 1 50%; }
+.ah-cat { display:inline-flex; align-items:center; gap:4px; padding:1px 10px; border-radius:999px; background:#e0f2fe; color:#075985; font-weight:800; font-size:clamp(11px, min(4.6cqh, 3.6cqw), 22px); }
+.jg-eso .ah-cat { background:#1e293b; color:#bae6fd; }
+.ah-def { margin:0; font-weight:700; line-height:1.2; font-size:clamp(12px, min(6cqh, 4.2cqw), 34px); overflow:auto; max-height:100%; }
+.ah-voz { position:absolute; right:4px; bottom:4px; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border:none; border-radius:50%; background:#0284c7; color:#fff; }
+.ah-pista .ah-voz { width:clamp(32px, 7cqmin, 44px); height:clamp(32px, 7cqmin, 44px); }
+/* El contorno amarillo del foco no se ve sobre la pista y la tarjeta blancas de Primaria (1,3:1): ahí, azul oscuro */
+.ahorcado:not(.jg-eso) .ah-pista .ah-voz:focus-visible, .ahorcado:not(.jg-eso) .ah-tarjeta .ah-voz:focus-visible { outline-color:#1e3a8a; }
+
+.ah-nombre { min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:1px 10px; border-radius:999px;
+  background:var(--eq-c, #7c3aed); color:#fff; font-weight:900; font-size:clamp(12px, 4cqh, 20px); }
+.ah-nombre:empty { display:none; }
+.ah-rotulo { position:absolute; left:8px; top:6px; z-index:4; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; max-width:44%; }
+.ah-globos-n { flex:none; padding:1px 8px; border-radius:999px; background:rgba(15,23,42,.65); color:#fff; font-weight:900; font-size:clamp(12px, 4cqh, 20px); font-variant-numeric:tabular-nums; }
+.ah-cartel { position:absolute; inset:auto 0 40% 0; z-index:6; margin:0 auto; width:max-content; max-width:90%; padding:6px 18px; border-radius:999px; background:#fde047; color:#1e1b4b; font-weight:900; font-size:clamp(16px, 7cqh, 40px);
+  box-shadow:0 6px 18px rgba(0,0,0,.25); animation:ah-cartel .35s cubic-bezier(.2, 1.4, .5, 1) both; }
+.quieta .ah-cartel { animation:none; }
+@keyframes ah-cartel { from { transform:scale(.6); opacity:0; } }
+.ah-insignia { position:absolute; right:3%; top:50%; z-index:5; width:52%; transform:translateY(-50%); display:flex; flex-wrap:wrap; justify-content:center; gap:0 .35em; padding:6px 12px; border-radius:16px; font-weight:900; font-size:clamp(13px, min(6cqh, 4cqw), 30px); line-height:1.2; text-align:center;
+  animation:ah-cartel .35s cubic-bezier(.2, 1.4, .5, 1) both; }
+.quieta .ah-insignia { animation:none; }
+.ah-insignia.bien { background:#dcfce7; color:#14532d; box-shadow:0 0 0 2px #22c55e; }
+.ah-insignia.mal { background:#fee2e2; color:#7f1d1d; box-shadow:0 0 0 2px #ef4444; }
+.ah-ayuda { padding:1px 8px; border-radius:999px; background:#fef9c3; color:#713f12; box-shadow:0 0 0 2px var(--ah-oro); font-weight:900; font-size:clamp(11px, 3.6cqh, 18px); white-space:nowrap; }
+.ah-prisa { flex:none; padding:2px 12px; border-radius:999px; background:#fde047; color:#1e1b4b; font-weight:900; font-size:clamp(13px, min(5cqh, 3.6cqw), 26px); font-variant-numeric:tabular-nums; }
+
+/* ── La palabra en casillas ── */
+.ah-casillas { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(3px, .8cqw, 10px);
+  --ah-c:clamp(22px, min(calc(90cqw / (var(--n, 8) * 1.2)), 11cqh), 76px); }
+@container ah (min-aspect-ratio: 23 / 20) {
+  .ah-casillas { --ah-c:clamp(22px, min(calc(64cqw / (var(--n, 8) * 1.2)), 12cqh), 84px); }
+}
+.ah-casilla { display:inline-flex; align-items:center; justify-content:center; width:calc(var(--ah-c) * .92); height:calc(var(--ah-c) * 1.18); border-radius:6px;
+  background:var(--ah-casilla); color:var(--ah-tinta); font-weight:900; font-size:calc(var(--ah-c) * .82); line-height:1;
+  box-shadow:inset 0 calc(var(--ah-c) * -.08) 0 var(--ah-raya); }
+.ah-casilla.sola { background:transparent; box-shadow:none; color:#fff; width:auto; min-width:calc(var(--ah-c) * .3); }
+.ah-casilla.espacio { width:calc(var(--ah-c) * .5); }
+.ah-casilla.hueco.escrita { color:#1d4ed8; }
+.jg-eso .ah-casilla.hueco.escrita { color:#93c5fd; }
+.ah-casilla.hueco.cursor { box-shadow:inset 0 calc(var(--ah-c) * -.08) 0 #2563eb, 0 0 0 2px #2563eb; }
+.ah-casilla.falta { color:var(--ah-mal); background:#fff1f2; box-shadow:inset 0 0 0 2px var(--ah-mal); border:2px dashed transparent; }
+.jg-eso .ah-casilla.falta { background:#450a0a; }
+.ah-panel.escribiendo .ah-casillas { padding:4px; border-radius:10px; box-shadow:0 0 0 3px #2563eb; }
+.ah-no-estan { margin:0; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:2px 8px; font-weight:800; color:#fff; font-size:clamp(12px, 3.6cqh, 20px); }
+.ah-no-estan s { color:#fecaca; }
+.cuerda.dislexia .ah-casilla { font-family:var(--jg-letra); }
+/*
+ * «Letra para dislexia»: la regla común (`.cuerda.dislexia .jg-contenido`, juegos.css) pone `font-size:1.08em`, que
+ * pisaba el tamaño de cada texto de la pista y de la tarjeta (la definición bajaba de 34 a 17 px en una pantalla
+ * digital). Aquí, el mismo tamaño de siempre por 1,08, con más especificidad que la común.
+ */
+.cuerda.ahorcado.dislexia .ah-cat { font-size:calc(clamp(11px, min(4.6cqh, 3.6cqw), 22px) * 1.08); }
+/* La definición, en Lexend (más ancha y con más espacio), un poco por debajo del 1,08: si no, no cabía en la pista */
+.cuerda.ahorcado.dislexia .ah-def { font-size:clamp(12px, min(5.4cqh, 3.8cqw), 32px); }
+.cuerda.ahorcado.dislexia .ah-t-silabas { font-size:calc(clamp(14px, 5cqh, 28px) * 1.08); }
+.cuerda.ahorcado.dislexia .ah-t-pista { font-size:calc(clamp(12px, 4.2cqh, 22px) * 1.08); }
+.cuerda.ahorcado.dislexia .ah-t-regla { font-size:calc(clamp(12px, 4.2cqh, 22px) * 1.08); }
+
+/* ── El teclado ── */
+.ah-tecla { position:relative; display:inline-flex; align-items:center; justify-content:center; min-width:0; height:var(--ah-th); min-height:40px; padding:0; border:none; border-radius:clamp(6px, 1.2cqmin, 14px);
+  background:var(--ah-tecla); color:var(--ah-tecla-t); font:inherit; font-weight:900; font-size:calc(var(--ah-th) * .5); box-shadow:0 3px 0 rgba(15,23,42,.35); touch-action:none; }
+.cuerda.dislexia .ah-tecla { font-family:var(--jg-letra); }
+.ah-tecla.pulsada { transform:translateY(2px); box-shadow:0 1px 0 rgba(15,23,42,.35); }
+.ah-tecla.esta { background:#dcfce7; color:#14532d; box-shadow:inset 0 0 0 2px #16a34a; }
+.ah-tecla.no { background:#e2e8f0; color:#64748b; box-shadow:none; }
+.ah-tecla.no .ah-tecla-l { text-decoration:line-through; text-decoration-thickness:3px; text-decoration-color:var(--ah-mal); }
+.jg-eso .ah-tecla { border:1.5px solid rgba(148,163,184,.4); box-shadow:none; }
+.jg-eso .ah-tecla.esta { background:#14532d; color:#bbf7d0; }
+.jg-eso .ah-tecla.no { background:#0f172a; color:#64748b; }
+.ah-tecla-m { position:absolute; right:3px; top:1px; font-size:max(11px, calc(var(--ah-th) * .26)); line-height:1; }
+.ah-tecla.esta .ah-tecla-m { color:#15803d; }
+.jg-eso .ah-tecla.esta .ah-tecla-m, .jg-eso .ah-panel.escribiendo .ah-tecla.esta .ah-tecla-m { color:#86efac; }
+.ah-tecla.no .ah-tecla-m { color:var(--ah-mal); }
+/* Lo que no se puede pulsar lleva `aria-disabled` (no `disabled`): así no pierde el foco del teclado */
+.ah-tecla[aria-disabled="true"], .ah-accion[aria-disabled="true"] { cursor:default; }
+.ah-tecla[aria-disabled="true"].pulsada { transform:none; }
+.ah-tecla[aria-disabled="true"]:not(.esta):not(.no) { opacity:.55; }
+.ah-panel.escribiendo .ah-tecla[aria-disabled="true"] { opacity:.55; }
+.ah-panel.escribiendo .ah-tecla.esta, .ah-panel.escribiendo .ah-tecla.no { background:var(--ah-tecla); color:var(--ah-tecla-t); box-shadow:0 3px 0 rgba(15,23,42,.35); }
+.ah-panel.escribiendo .ah-tecla .ah-tecla-l { text-decoration:none; }
+/* Mientras espera tras un fallo, una barra que se vacía encima del teclado */
+.ah-teclado.espera .ah-letras { position:relative; }
+.ah-teclado.espera .ah-letras::after { content:''; position:absolute; left:0; right:0; top:-6px; height:4px; border-radius:999px; transform-origin:left; transform:scaleX(var(--espera, 0)); background:var(--ah-mal); }
+
+.ah-accion { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; flex:1; min-width:0; min-height:44px; padding:4px; border:none; border-radius:clamp(8px, 1.4cqmin, 16px);
+  font:inherit; font-weight:900; font-size:clamp(11px, min(4cqh, 2.8cqw), 26px); line-height:1.05; color:#fff; box-shadow:0 3px 0 rgba(0,0,0,.3); }
+/* «Comprobar», «Comprovar», «Cancel·lar»: la letra no depende de la tecla, así que, por si acaso, nunca se sale */
+.ah-accion > span { max-width:100%; overflow-wrap:anywhere; }
+.ah-accion[aria-disabled="true"] { opacity:.45; }
+.ah-accion.lo-se { background:linear-gradient(180deg, #f59e0b, #d97706); color:#1c1917; font-size:clamp(15px, min(5cqh, 4cqw), 32px); }
+/* Texto blanco de 13 a 16 px en el móvil: el verde, oscuro (5:1 o más en todo el botón) */
+.ah-accion.comprobar { background:linear-gradient(180deg, #15803d, #166534); box-shadow:0 3px 0 #14532d; }
+.ah-accion.borrar { background:#475569; }
+.ah-accion.cancelar { background:#64748b; }
+
+/* ── La tarjeta «La palabra», encima del panel al acabar la ronda ── */
+.ah-capa-tarjeta { position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; padding:clamp(6px, 2cqmin, 20px); background:rgba(15,23,42,.55); }
+.ah-tarjeta { position:relative; display:flex; flex-direction:column; align-items:center; gap:clamp(4px, 1.4cqh, 14px); width:min(100%, 760px); max-height:100%; overflow:auto;
+  padding:clamp(10px, 2.6cqmin, 26px); border-radius:clamp(12px, 2.4cqmin, 24px); background:#fff; color:#0f172a; text-align:center; box-shadow:0 14px 36px rgba(0,0,0,.35);
+  animation:ah-cartel .35s cubic-bezier(.2, 1.4, .5, 1) both; }
+.quieta .ah-tarjeta { animation:none; }
+.jg-eso .ah-tarjeta { background:#1e293b; color:#e2e8f0; border:1.5px solid rgba(148,163,184,.35); }
+/* Las casillas de la tarjeta se miden con la tarjeta (no con el panel): si no, una palabra larga no cabía en una fila */
+.ah-tarjeta { container-type:inline-size; container-name:ahc; }
+.ah-tarjeta .ah-casillas { gap:clamp(2px, .8cqw, 8px); --ah-c:clamp(16px, min(calc(84cqw / (var(--n, 8) * 1.05)), 9cqh), 64px); }
+.ah-t-regla .ah-sin-corte { white-space:nowrap; }
+.ah-tarjeta .ah-casilla { background:#f1f5f9; }
+.ah-tarjeta .ah-casilla.sola { background:transparent; color:inherit; }
+.jg-eso .ah-tarjeta .ah-casilla { background:#0f172a; }
+.ah-tarjeta .ah-casilla.falta { background:#fff1f2; }
+.jg-eso .ah-tarjeta .ah-casilla.falta { background:#450a0a; }
+.ah-t-estado { margin:0; display:flex; align-items:center; gap:10px; font-weight:900; font-size:clamp(16px, 6cqh, 34px); }
+.ah-tarjeta.resuelta .ah-t-estado { color:var(--ah-bien); }
+.ah-tarjeta:not(.resuelta) .ah-t-estado { color:var(--ah-mal); }
+.ah-t-puntos { padding:1px 10px; border-radius:999px; background:#fde047; color:#1e1b4b; }
+.ah-t-silabas { margin:0; font-weight:800; letter-spacing:.06em; font-size:clamp(14px, 5cqh, 28px); color:#475569; }
+.jg-eso .ah-t-silabas { color:#94a3b8; }
+.ah-t-pista { margin:0; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 10px; font-size:clamp(12px, 4.2cqh, 22px); }
+.ah-t-dibujo { width:clamp(40px, 16cqh, 120px); height:clamp(40px, 16cqh, 120px); object-fit:contain; }
+.ah-t-cat { padding:1px 10px; border-radius:999px; background:#e0f2fe; color:#075985; font-weight:800; }
+.jg-eso .ah-t-cat { background:#0f172a; color:#bae6fd; }
+.ah-t-def { font-weight:600; }
+.ah-t-regla { margin:0; padding:6px 12px; border-radius:12px; background:#fef9c3; color:#713f12; font-weight:700; font-size:clamp(12px, 4.2cqh, 22px); }
+.jg-eso .ah-t-regla { background:#422006; color:#fde68a; }
+.ah-t-trampa { margin:0; font-weight:900; color:#a16207; font-size:clamp(12px, 4cqh, 20px); }
+.jg-eso .ah-t-trampa { color:#fde047; }
+
+/* ── Pausa y final ── */
+.ah-capa { position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; background:rgba(12,74,110,.72); }
+.ah-pausa { display:flex; flex-direction:column; align-items:center; gap:18px; }
+.ah-pausa-t { font-size:clamp(30px, 7vmin, 80px); font-weight:900; color:#fff; }
+.ah-trofeo { width:clamp(80px, 16vmin, 180px); height:auto; }
+/* El final de «Individual» en un móvil: la barra en una sola fila (partida en dos, la tarjeta tapaba media X) */
+.ahorcado .ah-fin-solo > .cu-barra-fija { width:max-content; max-width:calc(100% - 20px); }
+.ah-rp { font-weight:900; letter-spacing:.04em; }
+
+/* Cara a cara en un móvil: el cielo, más bajo, y la pista con letra más pequeña */
+@container ah (max-height: 300px) {
+  .ah-nombre, .ah-globos-n, .ah-ayuda { font-size:12px; }
+}
+
+/* Con la palabra acabada, la pista se apaga debajo del aviso */
+.ah-panel[class*=" fin-"] .ah-pista { opacity:.3; }
+
+/* En un panel bajo (un móvil), sin la línea «No están»: el teclado ya las enseña tachadas, y el cielo gana sitio */
+@container ah (max-height: 420px) {
+  .ah-no-estan { display:none; }
+  /* Y la pista, más apretada: si no, la última línea de una definición larga se perdía sin aviso (844 x 390) */
+  .ah-pista { padding:clamp(3px, 1cqmin, 8px) clamp(4px, 1.2cqmin, 10px); gap:2px; }
+  .ah-cat { padding:0 8px; font-size:clamp(10px, min(4cqh, 3.2cqw), 18px); }
+  .ah-def { font-size:clamp(11px, min(5cqh, 3.4cqw), 30px); line-height:1.15; }
+  .cuerda.ahorcado.dislexia .ah-cat { font-size:calc(clamp(10px, min(4cqh, 3.2cqw), 18px) * 1.08); }
+  .cuerda.ahorcado.dislexia .ah-def { font-size:calc(clamp(11px, min(4.6cqh, 3.1cqw), 28px) * 1.08); }
+}
+
+/* El móvil cara a cara: la franja del centro en una sola fila, sin la pantalla completa ni el tiempo (sale en la pista) */
+@media (max-width: 560px) {
+  .ah-juego[data-vista="cara"] .ah-centro { gap:4px; padding:2px; justify-content:space-between; }
+  .ah-juego[data-vista="cara"] .ah-centro .cu-barra { gap:4px; flex-wrap:nowrap; }
+  .ah-juego[data-vista="cara"] .ah-centro .cu-ico { width:38px; height:38px; border-radius:12px; }
+  .ah-juego[data-vista="cara"] .ah-centro .cu-ico.completa, .ah-juego[data-vista="cara"] .ah-tope { display:none; }
+  .ah-juego[data-vista="cara"] .ah-marca { padding:2px 8px; font-size:16px; }
+  .ah-juego[data-vista="cara"] .ah-marcador, .ah-juego[data-vista="cara"] .ah-saltos { gap:4px; }
+  .ah-juego[data-vista="cara"] .ah-saltar { min-width:38px; min-height:38px; padding:2px 5px; gap:2px; }
+  .ah-juego[data-vista="cara"] .ah-seguir { min-height:40px; padding:4px 10px; font-size:16px; }
+  /* «Seguir», solo con la flecha y la cuenta: con la palabra no cabía en la fila (sigue diciéndolo al lector de pantalla) */
+  .ah-juego[data-vista="cara"] .ah-seguir-t { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+}
+/* Un móvil estrecho (360 px): los puntos, sin la forma del equipo (el borde ya dice de quién son) */
+@media (max-width: 400px) {
+  .ah-juego[data-vista="cara"] .ah-marca .eq-forma { display:none; }
+  .ah-juego[data-vista="cara"] .ah-marca { padding:2px 10px; }
+}

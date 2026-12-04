@@ -1050,6 +1050,19 @@ personaje; en 1.º y 2.º no da más tiempo, allí no hay prisa), el tiempo para
 decidir la tilde (3, 5 u 8 s o sin prisa) y el tiempo para leer el error
 (corto, normal o largo, 6 s). Para comentar un error con calma, la pausa
 (Espacio).
+JUEGO «EL AHORCADO» (Lengua castellana, Valenciano e Inglés, de 1.º de
+Primaria a 4.º de ESO): el mismo juego en las tres áreas, sin horca: el
+personaje de cada equipo cuelga de un racimo de globos y cada letra que no
+está revienta uno; sin globos, aterriza despacio con un paracaídas, y al
+resolver la palabra sube y celebra. La pista es un dibujo en 1.º y 2.º y una
+definición después. Las palabras van en la lengua del área desde la que se
+abre (se cambia en «Lengua de las palabras»); en castellano y en valenciano,
+la pantalla de la partida también, y en inglés sigue en el idioma de la app.
+La tilde y la diéresis se ponen solas. «¡Lo sé!» deja escribir los huecos
+que faltan: bien da puntos extra y mal revienta dos globos. «Quién juega»:
+«En parejas» (dos equipos, con la pantalla partida) o «Individual» (un solo
+panel contra el récord; solo aquí escribe el teclado del ordenador). Al
+acabar cada palabra se ve entera, con sus sílabas, la pista y su regla.
 
 === REUNIONES Y FORMACIONES (grupo «Más») ===
 

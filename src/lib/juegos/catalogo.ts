@@ -31,8 +31,8 @@ export const AREAS: readonly { id: AreaJuego; nombre: string; color: string }[] 
 /** Cuántos juegos tendrá cada área, si `PREVISTOS` no dice otra cosa. */
 export const POR_AREA = 2;
 
-/** Los juegos previstos en las áreas que no tienen `POR_AREA` (Lengua castellana: Saltasílabas, Puzlabras y el tren). */
-export const PREVISTOS: Partial<Record<AreaJuego, number>> = { castellano: 3 };
+/** Los juegos previstos en las áreas que no tienen `POR_AREA` (Lengua castellana: Saltasílabas, Puzlabras, el tren y el ahorcado). */
+export const PREVISTOS: Partial<Record<AreaJuego, number>> = { castellano: 4 };
 
 /** Cuántos juegos tendrá un área. */
 export const previstosEn = (a: AreaJuego): number => PREVISTOS[a] ?? POR_AREA;
@@ -100,6 +100,13 @@ export const JUEGOS: readonly Juego[] = [
     descripcion: 'Cada equipo monta la palabra de la pista encajando piezas. Cuidado con las gemelas: se parecen mucho y no van.',
     tramos: ['p12', 'p34', 'p56'], tramosEn: { valenciano: ['p12', 'p34', 'p56'] }, color: '#d97706',
     cargar: () => import('../../components/juegos/Puzlabras'),
+  },
+  {
+    id: 'ahorcado', area: 'castellano', otrasAreas: ['valenciano', 'ingles'], nombre: 'El ahorcado',
+    descripcion: 'Cada equipo adivina su palabra letra a letra. Cada letra que no está revienta un globo y el personaje baja; sin globos, aterriza en paracaídas.',
+    // Los cinco tramos en las tres lenguas (lib/juegos/ahorcadoAjustes.ts, `TRAMOS_AHORCADO`): la lengua de las palabras es la del área
+    tramos: TODOS, tramosEn: { valenciano: TODOS, ingles: TODOS }, color: '#0891b2',
+    cargar: () => import('../../components/juegos/ElAhorcado'),
   },
   {
     id: 'tren', area: 'castellano', nombre: 'El tren de las frases',

@@ -14,6 +14,7 @@ import { MonstruoDibujo } from './MonstruoDibujo';
 import { Avioneta } from './AvionPiezas';
 import { Personaje } from './Personaje';
 import { FormaPieza } from './PiezaPuzle';
+import { Racimo } from './AhorcadoPiezas';
 import { useHueco } from './usoJuego';
 
 const ICONO: Record<AreaJuego, typeof Calculator> = {
@@ -133,6 +134,28 @@ function PortadaJuego({ juego }: { juego: Juego }) {
           ))}
         </span>
         <span className="jg-puzle-m"><Personaje id={personajes[0]} pose="quieto" alto="100%" /></span>
+      </span>
+    );
+  }
+  if (juego.id === 'ahorcado') {
+    // «El ahorcado»: el personaje del rojo colgado de sus globos (nada de horcas) y una palabra a medias. Con estilos en
+    // línea: los de `ahorcado.css` llegan con el juego, no con la galería
+    const casilla: CSSProperties = {
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '1.4em', height: '1.7em', borderRadius: 4,
+      background: '#fff', color: '#0f172a', fontWeight: 900, boxShadow: 'inset 0 -3px 0 #1e293b',
+    };
+    return (
+      <span
+        className="jg-ahorcado" aria-hidden="true"
+        style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '7%', padding: '4% 8% 0', background: 'linear-gradient(180deg, #7dd3fc, #e0f2fe)' }}
+      >
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', height: '96%', aspectRatio: '0.55' }}>
+          <span style={{ flex: '0 0 50%', width: '100%', display: 'flex' }}><Racimo max={6} quedan={6} /></span>
+          <span style={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'center' }}><Personaje id={personajes[0]} pose="quieto" alto="100%" /></span>
+        </span>
+        <span style={{ display: 'flex', gap: 4, alignSelf: 'center', fontSize: 'clamp(12px, 2.2vw, 22px)' }}>
+          {['G', '', 'O', '', 'O'].map((x, k) => <span key={k} style={casilla}>{x}</span>)}
+        </span>
       </span>
     );
   }

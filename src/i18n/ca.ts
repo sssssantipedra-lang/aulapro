@@ -36,6 +36,7 @@ import { CA as TANDA_JUEGOSSALTASILABAS_CA } from './tanda/juegosSaltasilabas';
 import { CA as TANDA_JUEGOSENCAIXA_CA } from './tanda/juegosEncaixa';
 import { CA as TANDA_JUEGOSAVION_CA } from './tanda/juegosAvion';
 import { CA as TANDA_JUEGOSPUZLE_CA } from './tanda/juegosPuzle';
+import { CA as TANDA_JUEGOSAHORCADO_CA } from './tanda/juegosAhorcado';
 import { CA as TANDA_JUEGOSTREN_CA } from './tanda/juegosTren';
 import { CA as TANDA_JUEGOSCACA_CA } from './tanda/juegosCaca';
 import { CA as TANDA_NOTIFICACIONES_CA } from './tanda/notificaciones';
@@ -2062,6 +2063,7 @@ export const CA: Record<string, string> = {
   ...TANDA_JUEGOSENCAIXA_CA,
   ...TANDA_JUEGOSAVION_CA,
   ...TANDA_JUEGOSPUZLE_CA,
+  ...TANDA_JUEGOSAHORCADO_CA,
   ...TANDA_JUEGOSTREN_CA,
   ...TANDA_JUEGOSCACA_CA,
   ...TANDA_NOTIFICACIONES_CA,

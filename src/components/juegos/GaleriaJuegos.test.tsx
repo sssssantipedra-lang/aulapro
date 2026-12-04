@@ -33,7 +33,8 @@ describe('el catálogo', () => {
     expect(t.findIndex(x => x.tipo === 'pronto')).toBe(pronto.length > 0 ? JUEGOS.length : -1);
     expect(tarjetasDeGaleria('matematicas').every(x => x.tipo === 'juego')).toBe(true);
     const ingles = tarjetasDeGaleria('ingles');
-    expect(ingles.filter(x => x.tipo === 'juego')).toHaveLength(JUEGOS.filter(j => j.area === 'ingles').length);
+    // Los de inglés y los de otra área que salen también en inglés («El ahorcado»)
+    expect(ingles.filter(x => x.tipo === 'juego')).toHaveLength(JUEGOS.filter(j => saleEn(j, 'ingles')).length);
     expect(ingles.filter(x => x.tipo === 'pronto')).toHaveLength(JUEGOS.filter(j => j.area === 'ingles').length < previstosEn('ingles') ? 1 : 0);
   });
 
@@ -49,8 +50,31 @@ describe('el catálogo', () => {
     if (faltanVa > 0) expect(va.find(x => x.tipo === 'pronto')).toMatchObject({ faltan: faltanVa });
     else expect(va.find(x => x.tipo === 'pronto')).toBeUndefined();
     expect(JUEGOS.filter(j => j.area === 'valenciano').map(j => j.id)).not.toContain('puzle');
-    // En Lengua castellana, con «El tren de las frases» (2-12-2026), están los tres previstos: sin «Próximamente»
+    // En Lengua castellana, con «El tren de las frases» (2-12-2026) y «El ahorcado» (3-12-2026), están los cuatro previstos: sin «Próximamente»
     expect(tarjetasDeGaleria('castellano').find(x => x.tipo === 'pronto')).toBeUndefined();
+  });
+
+  it('«El ahorcado» (3-12-2026) cuenta en Lengua castellana y sale también en Valenciano y en Inglés, con los cinco tramos', () => {
+    const j = JUEGOS.find(x => x.id === 'ahorcado')!;
+    expect(j.area).toBe('castellano');
+    expect(saleEn(j, 'valenciano')).toBe(true);
+    expect(saleEn(j, 'ingles')).toBe(true);
+    expect(saleEn(j, 'matematicas')).toBe(false);
+    expect(tarjetasDeGaleria('todas').filter(x => x.tipo === 'juego' && x.juego.id === 'ahorcado')).toHaveLength(1);
+    for (const area of ['castellano', 'valenciano', 'ingles'] as const) {
+      expect(tarjetasDeGaleria(area).some(x => x.tipo === 'juego' && x.juego.id === 'ahorcado' && x.area === area), area).toBe(true);
+    }
+    // No tapa el hueco de un juego previsto en Valenciano ni en Inglés
+    expect(JUEGOS.filter(x => x.area === 'valenciano' || x.area === 'ingles').map(x => x.id)).not.toContain('ahorcado');
+    expect(previstosEn('castellano')).toBe(JUEGOS.filter(x => x.area === 'castellano').length);
+  });
+
+  it('la galería abre «El ahorcado» desde Valenciano con su área', () => {
+    const onJugar = vi.fn();
+    render(<I18nProvider><GaleriaJuegos onJugar={onJugar} /></I18nProvider>);
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Área' })).getByRole('radio', { name: 'Valenciano' }));
+    fireEvent.click(screen.getByRole('button', { name: /El ahorcado/ }));
+    expect(onJugar).toHaveBeenCalledWith(expect.objectContaining({ id: 'ahorcado' }), 'valenciano');
   });
 });
 
