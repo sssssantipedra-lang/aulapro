@@ -4,7 +4,7 @@
  * texto de cada regla en los tres idiomas de la interfaz en `reglas-en.ts`. Inglés británico.
  */
 import { describe, expect, it } from 'vitest';
-import { firmasSinPareja, idsRepetidos } from '../../bancos';
+import { idsRepetidos } from '../../bancos';
 import { dibujoPorId, dibujosPara } from '../../dibujos';
 import type { Tramo } from '../../tramos';
 import {
@@ -196,7 +196,7 @@ describe('El ahorcado, banco en inglés: definiciones', () => {
   });
 });
 
-describe('El ahorcado, banco en inglés: los dos equipos', () => {
+describe('El ahorcado, banco en inglés: mínimos por foco', () => {
   it('cada tramo llega al mínimo en cada foco', () => {
     for (const { tramo, entradas } of LEIDOS) {
       const focos = tramo === 'p12' ? ['cortas', 'largas'] : ['vocabulario', 'ortografia'];
@@ -207,13 +207,6 @@ describe('El ahorcado, banco en inglés: los dos equipos', () => {
     }
   });
 
-  it('cada palabra tiene pareja de firma en su tramo y su foco', () => {
-    for (const { tramo, entradas } of LEIDOS) {
-      for (const f of new Set(entradas.map(e => e.foco))) {
-        expect(firmasSinPareja(entradas.filter(e => e.foco === f)), `${tramo} ${f}`).toEqual([]);
-      }
-    }
-  });
 });
 
 describe('El ahorcado, banco en inglés: ortografía', () => {

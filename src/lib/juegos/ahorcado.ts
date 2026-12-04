@@ -1,282 +1,213 @@
 /**
- * «El ahorcado» (3-12-2026, docs/JUEGOS_DISENO.md, apartado 16): la partida como reductor puro con semilla. Cada equipo
- * descubre su palabra letra a letra a partir de su pista (un dibujo o una definición), colgado de un racimo de globos:
+ * «El ahorcado» (rehecho el 4-12-2026, petición del dueño: «quita esos globos, haz solo la versión de 1 jugador, una
+ * línea (la horca) y con dos opciones: que alguien escriba la palabra y el resto la tenga que adivinar o que salga la
+ * definición y la tengan que adivinar; un botón de pista; fondo blanco»): la partida como reductor puro con semilla,
+ * para un solo panel (toda la clase o un alumno). Sin equipos, sin tiempos y sin puntos: un marcador sencillo.
  *
- * - **Letra que está**: se descubren a la vez todas sus casillas, también las que llevan tilde o diéresis (la A
- *   descubre «á» y «à»; la U, «ü»). Lo que sale solo (espacio, guion, apóstrofo y el punt volat de la l·l) ya está.
- * - **Letra que no está**: revienta un globo y el teclado de ese equipo espera (`bloqueoTras`: el del tramo, el doble y
- *   el triple con fallos seguidos). Sin globos, el personaje aterriza en paracaídas y la palabra no da puntos.
- * - **«¡Lo sé!»**: el equipo escribe los huecos que faltan, en orden. Bien: puntos extra por las letras distintas que
- *   faltaban (como mucho `MAX_EXTRA_LO_SE`). Mal: dos globos y `BLOQUEO_LO_SE`. Cancelar no cuesta nada.
- * - **Puntos** de una palabra resuelta: `PUNTOS_PALABRA`, uno por globo que queda, lo de «¡Lo sé!», uno por «¡Primero!»
- *   y `PUNTOS_RACHA` en la tercera palabra seguida perfecta. Una palabra sin resolver, 0.
- * - **El tope del otro**: si un equipo resuelve, al otro le quedan `TOPE_RESUELVE` (20 s en Primaria, 15 s en ESO); si
- *   aterriza o se salta su palabra, `TOPE_ATERRIZA` (30 s y 25 s), más largo a propósito: dejarse caer no mete prisa.
- *   Si ya corría uno, se queda el más corto.
- * - **Remontada amable**: quien va `REMONTADA` puntos o más por detrás recibe su siguiente palabra con un globo más.
- * - **Final**: más puntos; si empatan, más palabras resueltas; si siguen, hasta `MAX_DESEMPATE` palabras de desempate a
- *   la vez, sin tope, y gana la primera que se resuelva.
- * - **Que nadie copie**: la palabra n.º k de cada equipo tiene la misma firma (`firmaAhorcado`) y nunca es la misma.
- * - **Individual** (`solo`): un panel, sin tope ni «¡Primero!», contra el récord del dispositivo (`ahorcadoAjustes.ts`).
+ * - **Dos modos**: «Escribe la palabra» (`escrita`), donde alguien escribe la palabra secreta (y, si quiere, una pista
+ *   de una frase) y el resto la adivina, palabra a palabra y sin final; y «Adivina por la definición» (`definicion`),
+ *   con las palabras del banco (`bancos/ahorcado/`), sin repetir en la partida, y un final con el marcador.
+ * - **La horca**: `TRAZOS` trazos (base, poste, viga, refuerzo, cuerda, cabeza, cuerpo, dos brazos y dos piernas). Con
+ *   `fallosPermitidos` (6, 8 o 10) se empieza con los primeros `trazosIniciales(n)` ya dibujados y cada fallo añade uno;
+ *   con el último, la palabra se pierde.
+ * - **Letra que está**: se descubren todas sus casillas, también con tilde o diéresis (la A descubre «á» y «à»; la U,
+ *   «ü»). Lo que sale solo (espacio, guion, apóstrofo y el punt volat de la l·l) ya se ve.
+ * - **Letra que no está**: un trazo más. Sin espera (un solo jugador).
+ * - **«Resolver»**: se escribe la palabra entera; bien, se acierta; mal, un trazo más (uno, no dos).
+ * - **«Pista»**: descubre una letra que aún no está (todas sus casillas), al azar con la semilla; en el modo
+ *   `escrita`, la primera enseña la pista de texto de quien escribió la palabra, si la hay. Como mucho
+ *   `maxPistasDeLetra(palabra)` letras por palabra y nunca la última que falta. No dibuja trazo; se cuenta.
  *
- * El tiempo llega en las acciones (`{ tipo: 'tick', ahora }`, de `useBucle`, que no corre en pausa): nada de
- * `Date.now()` aquí dentro.
+ * No hay tiempo dentro: ninguna acción depende del reloj. El azar va en `semilla` (y en `reparto.semilla`).
  */
 import { azarConSemilla } from './azar';
 import { nuevoReparto, siguienteItem, type Reparto } from './bancos';
-import { otroEquipo, type IndiceEquipo } from './equipos';
-import { esEso, type Tramo } from './tramos';
-import { TECLADO, letraBase, letrasDe, type EntradaAhorcado, type LenguaAhorcado } from './bancos/ahorcado/tipos';
-
-export type { IndiceEquipo } from './equipos';
+import type { Tramo } from './tramos';
+import { SALEN_SOLOS, TECLADO, letraBase, letrasDe, type EntradaAhorcado, type LenguaAhorcado } from './bancos/ahorcado/tipos';
 
 export const ID_AHORCADO = 'ahorcado';
 
-/* ── Los tiempos y los puntos (se cambian aquí) ── */
+/* ── La horca y los fallos ── */
 
-/** El cartel «Palabra 3 de 7», con la pista ya a la vista y el teclado quieto. */
-export const PREVIA = 1500;
-/** Lo que espera el teclado de un equipo tras una letra que no está, por tramo. */
-export const BLOQUEO_LETRA: Readonly<Record<Tramo, number>> = { p12: 1500, p34: 1200, p56: 1200, e12: 1000, e34: 1000 };
-/** Tras `seguidos` letras falladas seguidas: el del tramo, el doble y el triple como mucho. */
-export const bloqueoTras = (t: Tramo, seguidos: number): number => BLOQUEO_LETRA[t] * Math.max(1, Math.min(3, seguidos));
-/** Lo que espera el teclado tras un «¡Lo sé!» fallado. */
-export const BLOQUEO_LO_SE = 2500;
-/** Los globos que cuesta un «¡Lo sé!» fallado. */
-export const GLOBOS_LO_SE = 2;
-/** Lo que le queda al otro equipo cuando uno resuelve su palabra (Primaria y ESO). */
-export const TOPE_RESUELVE = { primaria: 20_000, eso: 15_000 } as const;
-/** Lo que le queda al otro cuando uno aterriza o se salta su palabra: más, para que dejarse caer no meta prisa. */
-export const TOPE_ATERRIZA = { primaria: 30_000, eso: 25_000 } as const;
-export const topeResuelve = (t: Tramo): number => (esEso(t) ? TOPE_RESUELVE.eso : TOPE_RESUELVE.primaria);
-export const topeAterriza = (t: Tramo): number => (esEso(t) ? TOPE_ATERRIZA.eso : TOPE_ATERRIZA.primaria);
-/** Lo que se ven las tarjetas «La palabra» al acabar la ronda (o hasta «Seguir»). */
-export const LA_PALABRA = 7000;
-/** Lo que tarda el paracaídas en llegar al charco (para la pantalla). */
-export const CAIDA = 1200;
-/** Desde que se decide la partida hasta el final. */
-export const CIERRE = 2500;
-export const MAX_DESEMPATE = 3;
-/** Los ítems recientes que se evitan. */
-export const RECIENTES = 40;
-export const PUNTOS_PALABRA = 3;
-export const MAX_EXTRA_LO_SE = 5;
-export const PUNTO_PRIMERO = 1;
-/** Palabras seguidas perfectas (sin letra fallada ni «¡Lo sé!» fallado) para la racha, y lo que vale. */
-export const RACHA = 3;
-export const PUNTOS_RACHA = 2;
-/** Puntos por detrás para el globo de ayuda. */
-export const REMONTADA = 6;
+/** Los trazos de la horca: base, poste, viga, refuerzo, cuerda, cabeza, cuerpo, dos brazos y dos piernas. */
+export const TRAZOS = 11;
 
-/* ── La partida ── */
+/** Los fallos permitidos que se pueden elegir. */
+export const FALLOS_PERMITIDOS = [6, 8, 10] as const;
+
+const fallosValidos = (n: number): number => Math.max(1, Math.min(TRAZOS, Math.round(n)));
+
+/** Los trazos ya dibujados al empezar una palabra: con 6 fallos permitidos, 5; con 8, 3; con 10, 1. */
+export const trazosIniciales = (fallosPermitidos: number): number => TRAZOS - fallosValidos(fallosPermitidos);
+
+/* ── La palabra escrita a mano (modo «Escribe la palabra») ── */
+
+/** Letras de la palabra escrita (`letrasDe`), como mínimo y como mucho. */
+export const MIN_LETRAS_ESCRITA = 2;
+export const MAX_LETRAS_ESCRITA = 24;
+/** Caracteres de la palabra escrita como mucho (con espacios, guiones y apóstrofos). */
+export const MAX_CARACTERES_ESCRITA = 40;
+/** Caracteres de la pista opcional como mucho. */
+export const MAX_PISTA_ESCRITA = 120;
+
+export type MotivoPalabraNoValida =
+  /** No hay nada escrito. */
+  | 'vacia'
+  /** Menos de `MIN_LETRAS_ESCRITA` letras. */
+  | 'corta'
+  /** Más de `MAX_LETRAS_ESCRITA` letras o de `MAX_CARACTERES_ESCRITA` caracteres. */
+  | 'larga'
+  /** Lleva una cifra (`caracter`). */
+  | 'numero'
+  /** Lleva una letra que el teclado de esa lengua no tiene: la Ñ en valenciano o en inglés, la Ç en castellano… (`caracter`). */
+  | 'otroTeclado'
+  /** Lleva un signo que no es una letra, un espacio, un guion, un apóstrofo ni el punt volat (`caracter`). */
+  | 'simbolo'
+  /** Empieza o acaba por un espacio, un guion o un apóstrofo, o lleva dos seguidos. */
+  | 'separadores'
+  /** El punt volat solo va entre dos eles (l·l). */
+  | 'puntVolat';
+
+export type PalabraValidada =
+  | { ok: true; palabra: string }
+  | { ok: false; motivo: MotivoPalabraNoValida; caracter?: string };
+
+const localeDe = (l: LenguaAhorcado): string => (l === 'en' ? 'en' : 'es');
+const esSeparador = (c: string): boolean => SALEN_SOLOS.includes(c) && c !== '·';
 
 /**
- * El estado de la palabra de un equipo: `jugando` (tocando letras), `escribiendo` (dentro de «¡Lo sé!»), `resuelta`,
- * `aterriza` (sin globos), `cortada` (se acabó el tope) o `saltada` (la saltó el docente).
+ * Lo escrito a mano (la palabra secreta o «Resolver»), como se compara: NFC, minúscula, sin espacios en los extremos
+ * (y uno solo entre palabras), los puntos que parecen el punt volat (‧, ∙, •) como «·», y la ela geminada escrita
+ * como se puede sin un teclado catalán («l.l», o la «ŀ» de un solo carácter) como «l·l». Lo último, solo en
+ * valenciano o sin lengua (en «Resolver», que compara con la palabra: allí no cambia nada en castellano ni en inglés,
+ * porque ninguna palabra válida lleva punto ni «ŀ»); una palabra castellana escrita con «l.l» no vale.
  */
-export type EstadoPalabra = 'jugando' | 'escribiendo' | 'resuelta' | 'aterriza' | 'cortada' | 'saltada';
-
-export const terminada = (s: EstadoPalabra): boolean => s !== 'jugando' && s !== 'escribiendo';
-
-/** Una casilla del panel: el carácter tal como se escribe, la tecla que lo descubre (`null`: sale solo) y si se ve. */
-export interface Casilla { char: string; tecla: string | null; visible: boolean }
-
-export interface EquipoAhorcado {
-  item: EntradaAhorcado | null;
-  /** Los globos con que empezó la palabra (con el de ayuda) y los que quedan. */
-  globosMax: number;
-  globos: number;
-  /** Las teclas probadas en esta palabra, en orden, y las que no estaban. */
-  probadas: string[];
-  falladas: string[];
-  estado: EstadoPalabra;
-  /** Lo escrito en «¡Lo sé!»: una tecla por hueco que falta, en orden. */
-  escrito: string[];
-  /** Hasta cuándo espera el teclado y cuánto dura esa espera (para la barra que se vacía). */
-  bloqueoHasta: number;
-  bloqueoMs: number;
-  /** Letras falladas seguidas (una que está lo pone a 0). */
-  seguidos: number;
-  /** Cuándo cambió de estado por última vez (para la caída, la subida y las animaciones). */
-  desde: number;
-  /** «¡Lo sé!» fallados en esta palabra. */
-  loSeMal: number;
-  /** Si se resolvió con «¡Lo sé!»: las letras distintas que faltaban entonces. */
-  conLoSe: number | null;
-  /** Si la resolvió antes que el otro equipo. */
-  primero: boolean;
-  /** Si la palabra lleva el globo de ayuda (la remontada). */
-  ayuda: boolean;
-  /** Si esta palabra ha cerrado una racha. */
-  conRacha: boolean;
-  puntos: number;
-  /** Lo que ha dado la palabra de esta ronda. */
-  puntosPalabra: number;
-  resueltas: number;
-  /** Palabras perfectas seguidas. */
-  racha: number;
-  dados: string[];
-  noResueltas: string[];
-  /** Las letras que no estaban, por id de palabra (para el repaso). */
-  fallosPorPalabra: Record<string, string[]>;
-  /** En el desempate: si ha resuelto su palabra. */
-  exito: boolean | null;
+export function normalizarEscrito(texto: string, lengua?: LenguaAhorcado): string {
+  const s = (texto ?? '').normalize('NFC').replace(/\s+/gu, ' ').trim().toLocaleLowerCase(localeDe(lengua ?? 'va'))
+    .replace(/‧|∙|•/g, '·');
+  return lengua === undefined || lengua === 'va' ? s.replace(/l\.l/g, 'l·l').replace(/ŀ/g, 'l·') : s;
 }
 
-export type FaseAhorcado = 'previa' | 'juego' | 'palabra' | 'desempate' | 'cierre' | 'fin';
-
-export type TipoEvento =
-  | 'nueva' | 'acierto' | 'fallo' | 'loSe' | 'loSeMal' | 'resuelta' | 'primero' | 'racha' | 'aterriza' | 'cortada'
-  | 'saltada' | 'tope' | 'ayuda' | 'desempate' | 'fin';
-
 /**
- * Lo que la pantalla anima o dice: `equipo` (`null`, los dos), la tecla (`acierto`, `fallo`) y cuántas casillas
- * descubrió o cuántos globos reventaron (`cuantas`).
+ * Comprueba la palabra secreta que alguien escribe: quita los espacios de los extremos (y deja uno solo entre
+ * palabras), la pasa a minúscula y mira que tenga de 2 a 24 letras del teclado de la lengua, con espacios, guiones,
+ * apóstrofos y el punt volat de la l·l (en valenciano, «l.l» y «ŀl» se leen como «l·l»). Las tildes y las diéresis se aceptan
+ * (se descubren con la vocal sola). Si no vale, dice por qué.
  */
-export interface Evento { n: number; equipo: IndiceEquipo | null; tipo: TipoEvento; tecla?: string; cuantas?: number }
-
-export interface PartidaAhorcado {
-  lengua: LenguaAhorcado;
-  tramo: Tramo;
-  /** Las palabras de la partida. */
-  objetivo: number;
-  /** Los globos de cada palabra (sin el de ayuda). */
-  globos: number;
-  solo: boolean;
-  items: readonly EntradaAhorcado[];
-  reparto: Reparto;
-  semilla: number;
-  equipos: [EquipoAhorcado, EquipoAhorcado];
-  /** La palabra de la partida (desde 1). En el desempate se queda en `objetivo`. */
-  ronda: number;
-  /**
-   * `previa` (cartel, teclado quieto), `juego` (la ronda), `palabra` (las tarjetas «La palabra»), `desempate` (una
-   * palabra de desempate en juego), `cierre` y `fin`.
-   */
-  fase: FaseAhorcado;
-  desde: number;
-  /** Cuándo se acaba el tope que corre (tiempo de juego) y por qué. */
-  tope: number | null;
-  topeMotivo: 'resuelve' | 'aterriza' | null;
-  ahora: number;
-  /** La palabra de desempate (0, ninguna). */
-  desempate: number;
-  ganador: IndiceEquipo[] | null;
-  eventos: Evento[];
-  nEvento: number;
+export function validarPalabraEscrita(texto: string, lengua: LenguaAhorcado): PalabraValidada {
+  const s = normalizarEscrito(texto, lengua);
+  if (!s) return { ok: false, motivo: 'vacia' };
+  const chars = [...s];
+  for (const c of chars) {
+    if (SALEN_SOLOS.includes(c)) continue;
+    if (/\p{N}/u.test(c)) return { ok: false, motivo: 'numero', caracter: c };
+    const t = letraBase(c);
+    if (t !== null && TECLADO[lengua].includes(t)) continue;
+    return { ok: false, motivo: /\p{L}/u.test(c) ? 'otroTeclado' : 'simbolo', caracter: c };
+  }
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    if (c === '·' && !(chars[i - 1] === 'l' && chars[i + 1] === 'l')) return { ok: false, motivo: 'puntVolat' };
+    if (esSeparador(c) && (i === 0 || i === chars.length - 1 || esSeparador(chars[i - 1]))) return { ok: false, motivo: 'separadores' };
+  }
+  const n = letrasDe(s).length;
+  if (n < MIN_LETRAS_ESCRITA) return { ok: false, motivo: 'corta' };
+  if (n > MAX_LETRAS_ESCRITA || chars.length > MAX_CARACTERES_ESCRITA) return { ok: false, motivo: 'larga' };
+  return { ok: true, palabra: s };
 }
 
-export type AccionAhorcado =
-  | { tipo: 'tick'; ahora: number }
-  /** Una tecla del teclado del equipo: en `jugando`, prueba la letra; en `escribiendo`, la escribe en el siguiente hueco. */
-  | { tipo: 'letra'; equipo: IndiceEquipo; tecla: string }
-  | { tipo: 'loSe'; equipo: IndiceEquipo }
-  | { tipo: 'borrar'; equipo: IndiceEquipo }
-  | { tipo: 'cancelar'; equipo: IndiceEquipo }
-  | { tipo: 'comprobar'; equipo: IndiceEquipo }
-  /** Del docente (la franja del centro): la palabra de ese equipo queda sin resolver. */
-  | { tipo: 'saltar'; equipo: IndiceEquipo }
-  /** Del docente: pasa las tarjetas «La palabra» (Intro). */
-  | { tipo: 'seguir' };
+export type PistaValidada =
+  | { ok: true; pista: string | null }
+  | { ok: false; motivo: 'larga' | 'contienePalabra' };
 
-export interface OpcionesAhorcado {
-  lengua: LenguaAhorcado;
-  tramo: Tramo;
-  /** Las palabras del tramo y del foco (`itemsDe(bancoAhorcado(lengua, tramo), tramo, foco)`). */
-  items: readonly EntradaAhorcado[];
-  semilla: number;
-  /** Palabras por partida (5, 7 o 10). */
-  palabras: number;
-  /** Globos por palabra (5, 6 u 8). */
-  globos: number;
-  solo?: boolean;
-  /** Lo visto en partidas anteriores (`leerVistos(ID_AHORCADO)`). */
-  vistos?: readonly string[];
-  /** «Revancha con las difíciles» (`dificilesDe(ID_AHORCADO)`). */
-  revancha?: readonly string[];
-}
+/** Las palabras de un texto, con sus letras como teclas («La cigüeña» → [«LA», «CIGUEÑA»]), para comparar sin tildes. */
+const palabrasEnTeclas = (s: string): string[] =>
+  s.split(/[^\p{L}·]+/u).map(w => letrasDe(w).join('')).filter(Boolean);
 
-const equipoNuevo = (): EquipoAhorcado => ({
-  item: null, globosMax: 0, globos: 0, probadas: [], falladas: [], estado: 'jugando', escrito: [], bloqueoHasta: 0, bloqueoMs: 0,
-  seguidos: 0, desde: 0, loSeMal: 0, conLoSe: null, primero: false, ayuda: false, conRacha: false, puntos: 0,
-  puntosPalabra: 0, resueltas: 0, racha: 0, dados: [], noResueltas: [], fallosPorPalabra: {}, exito: null,
-});
-
-export function nuevaPartidaAhorcado(o: OpcionesAhorcado): PartidaAhorcado {
-  const az = azarConSemilla(o.semilla);
-  const p: PartidaAhorcado = {
-    lengua: o.lengua, tramo: o.tramo, objetivo: Math.max(1, o.palabras), globos: Math.max(1, o.globos), solo: !!o.solo,
-    items: o.items, reparto: nuevoReparto(az.semilla(), { vistos: o.vistos, revancha: o.revancha, recientes: RECIENTES }),
-    semilla: az.semilla(), equipos: [equipoNuevo(), equipoNuevo()], ronda: 0, fase: 'previa', desde: 0, tope: null,
-    topeMotivo: null, ahora: 0, desempate: 0, ganador: null, eventos: [], nEvento: 0,
-  };
-  return nuevaRonda(p);
-}
-
-/* ── Lo que se lee de la partida ── */
-
-/** Los equipos que juegan: el rojo y, con dos equipos, el azul. */
-export const jugadores = (p: PartidaAhorcado): IndiceEquipo[] => (p.solo ? [0] : [0, 1]);
-
-/** El panel de un equipo, casilla a casilla. Resuelta, todo se ve; aterrizada o cortada, solo lo descubierto. */
-export function casillasDe(e: EquipoAhorcado): Casilla[] {
-  if (!e.item) return [];
-  const probadas = new Set(e.probadas);
-  return [...e.item.palabra].map(char => {
-    const tecla = letraBase(char);
-    return { char, tecla, visible: tecla === null || probadas.has(tecla) || e.estado === 'resuelta' };
-  });
-}
-
-/** Las teclas de los huecos que faltan, en orden y con repeticiones (lo que se escribe en «¡Lo sé!»). */
-export const huecosDe = (e: EquipoAhorcado): string[] => casillasDe(e).filter(c => !c.visible).map(c => c.tecla!);
-
-/** Las letras distintas que faltan por descubrir. */
-export const letrasQueFaltan = (e: EquipoAhorcado): string[] => [...new Set(huecosDe(e))];
-
-/** Si el equipo puede tocar su teclado ahora (en juego, con su palabra a medias y sin esperar). */
-export function puedeTocar(p: PartidaAhorcado, i: IndiceEquipo): boolean {
-  if (p.fase !== 'juego' && p.fase !== 'desempate') return false;
-  if (p.solo && i === 1) return false;
-  const e = p.equipos[i];
-  return !!e.item && !terminada(e.estado) && p.ahora >= e.bloqueoHasta;
-}
-
-/** Lo que queda de espera del teclado de un equipo, de 0 (nada) a 1 (acaba de empezar), para la barra que se vacía. */
-export function esperaDe(p: PartidaAhorcado, i: IndiceEquipo): number {
-  const e = p.equipos[i];
-  const queda = Math.max(0, e.bloqueoHasta - p.ahora);
-  return e.bloqueoMs > 0 ? Math.min(1, queda / e.bloqueoMs) : 0;
-}
-
-/** Lo que queda del tope (ms), o `null` si no corre. */
-export const restanteTope = (p: PartidaAhorcado): number | null =>
-  (p.tope === null || p.fase !== 'juego' ? null : Math.max(0, p.tope - p.ahora));
-
-/** Lo que queda de las tarjetas «La palabra» (ms), o `null` fuera de ellas. */
-export const restantePalabra = (p: PartidaAhorcado): number | null =>
-  (p.fase === 'palabra' ? Math.max(0, LA_PALABRA - (p.ahora - p.desde)) : null);
-
-/** La altura del personaje, de 0 (en el charco) a 1 (con todos sus globos). */
-export const alturaDe = (e: EquipoAhorcado): number => (e.globosMax > 0 ? Math.max(0, Math.min(1, e.globos / e.globosMax)) : 0);
-
-/** Si «Comprobar» se puede pulsar: dentro de «¡Lo sé!» y con todos los huecos escritos. */
-export const puedeComprobar = (p: PartidaAhorcado, i: IndiceEquipo): boolean =>
-  puedeTocar(p, i) && p.equipos[i].estado === 'escribiendo' && p.equipos[i].escrito.length === huecosDe(p.equipos[i]).length;
-
-/** Si la palabra resuelta merece la tarjeta del acierto trampa: suele escribirse mal y salió sin fallar nada. */
-export const aciertoTrampa = (e: EquipoAhorcado): boolean =>
-  !!e.item?.ojo && e.estado === 'resuelta' && e.falladas.length === 0 && e.loSeMal === 0;
-
-/** Los puntos de una palabra resuelta (16.4 del diseño). */
-export function puntosDeResolver(o: { globos: number; faltabanConLoSe: number; primero: boolean; racha: boolean }): number {
-  return PUNTOS_PALABRA + Math.max(0, o.globos) + Math.min(MAX_EXTRA_LO_SE, Math.max(0, o.faltabanConLoSe))
-    + (o.primero ? PUNTO_PRIMERO : 0) + (o.racha ? PUNTOS_RACHA : 0);
+/**
+ * Los trozos cortos seguidos de la pista, juntos: así se ve la palabra deletreada o partida en sílabas («G-A-T-O»,
+ * «g a t o», «ga-to», «ma-ri-po-sa»). Solo se juntan trozos de 3 letras o menos: juntar toda la pista daría por
+ * buenas coincidencias que cruzan dos palabras («es olvido» lleva «sol»).
+ */
+function trozosCortosJuntos(palabras: readonly string[]): string[] {
+  const juntos: string[] = [];
+  let ahora = '';
+  for (const w of palabras) {
+    if (w.length <= 3) { ahora += w; continue; }
+    if (ahora) juntos.push(ahora);
+    ahora = '';
+  }
+  if (ahora) juntos.push(ahora);
+  return juntos;
 }
 
 /**
- * La tecla del teclado de una lengua que corresponde a una tecla del ordenador («Individual»): «a», «á» o la tecla
- * muerta con la A dan la A; la Ñ, solo en castellano, y la Ç, solo en valenciano. Lo demás, `null`.
+ * Las terminaciones de diminutivo o de familia que delatan una palabra corta por su raíz («gat» + «ito»). Con una raíz
+ * de 4 letras o más vale cualquier terminación («maripos» + «illa», «perr» + «era»); con una de 3, solo estas, para
+ * no tomar «caso» o «casco» por «casa».
+ */
+const TERMINACIONES_DE_FAMILIA = [
+  'ITO', 'ITA', 'ITOS', 'ITAS', 'ICO', 'ICA', 'ILLO', 'ILLA', 'ILLOS', 'ILLAS', 'IN', 'INA', 'INES', 'INAS',
+  'ETE', 'ETA', 'ETES', 'ETAS', 'ET', 'ETS', 'ETO', 'ETOS', 'ONA', 'ONES', 'AZO', 'AZA', 'OTA', 'OTE',
+];
+
+const VOCAL_FINAL = /[AEIOU]$/;
+
+/**
+ * Si una palabra de la pista delata la palabra secreta `p` (sus letras juntas): la contiene, en plural o compuesta
+ * («gatos», «mariposas», «icecream»), o es de su familia por la raíz («gatito», «mariposilla»). Con palabras secretas
+ * de 2 letras solo cuenta la palabra suelta: «pa» está dentro de muchas.
+ */
+function delata(w: string, p: string): boolean {
+  if (p.length < 3) return w === p;
+  if (w.includes(p)) return true;
+  if (!VOCAL_FINAL.test(p)) return false;
+  const raiz = p.slice(0, -1);
+  if (raiz.length >= 4) return w.startsWith(raiz) && w.length > raiz.length;
+  return raiz.length === 3 && TERMINACIONES_DE_FAMILIA.some(x => w === raiz + x);
+}
+
+/**
+ * Comprueba la pista opcional de quien escribe la palabra: sin espacios en los extremos (vacía, `null`), de
+ * `MAX_PISTA_ESCRITA` caracteres como mucho y sin la palabra dentro: ni sin tildes ni en mayúsculas, ni en plural, de
+ * su familia («gatito»), deletreada o en sílabas («G-A-T-O», «ga-to»), con las palabras juntas («icecream» por «ice
+ * cream») ni, en valenciano, sin el artículo o la preposición apostrofados («aigua» por «l'aigua»).
+ */
+export function validarPistaEscrita(texto: string | null | undefined, palabra: string): PistaValidada {
+  const s = (texto ?? '').normalize('NFC').replace(/\s+/gu, ' ').trim();
+  if (!s) return { ok: true, pista: null };
+  if ([...s].length > MAX_PISTA_ESCRITA) return { ok: false, motivo: 'larga' };
+  const secreta = palabrasEnTeclas(palabra);
+  if (secreta.length === 0) return { ok: true, pista: s };
+  const enPista = palabrasEnTeclas(s);
+  // La palabra entera (también de varias palabras), como palabras sueltas de la pista
+  if (` ${enPista.join(' ')} `.includes(` ${secreta.join(' ')} `)) return { ok: false, motivo: 'contienePalabra' };
+  // Lo que se busca: la palabra con sus letras juntas y, con un artículo o una preposición apostrofados delante
+  // («l'aigua», «d'or»), también sin ellos
+  const buscadas = [secreta.join('')];
+  const sinApostrofo = /^\p{L}['’]/u.test(palabra) ? palabrasEnTeclas(palabra.replace(/^\p{L}['’]/u, '')).join('') : '';
+  if (sinApostrofo.length >= 3) buscadas.push(sinApostrofo);
+  const trozos = [...enPista, ...trozosCortosJuntos(enPista)];
+  if (buscadas.some(p => trozos.some(w => delata(w, p)))) return { ok: false, motivo: 'contienePalabra' };
+  return { ok: true, pista: s };
+}
+
+/**
+ * Si lo escrito en «Resolver» es la palabra: las mismas letras en el mismo orden, sin mirar tildes, diéresis,
+ * mayúsculas, espacios, guiones ni apóstrofos («cigueña» vale por «cigüeña»; «ice-cream», por «ice cream»). Una
+ * cifra o un signo la hacen distinta.
+ */
+export function esLaPalabra(intento: string, palabra: string): boolean {
+  const teclas = [...normalizarEscrito(intento)]
+    .filter(c => !SALEN_SOLOS.includes(c) && !/\s/u.test(c))
+    .map(c => letraBase(c) ?? '#');
+  const buena = letrasDe(palabra);
+  return teclas.length > 0 && teclas.length === buena.length && teclas.every((t, k) => t === buena[k]);
+}
+
+/**
+ * La tecla del teclado de una lengua que corresponde a una tecla del ordenador: «a», «á» o la tecla muerta con la A
+ * dan la A; la Ñ, solo en castellano, y la Ç, solo en valenciano. Lo demás, `null`.
  */
 export function letraDeTeclado(lengua: LenguaAhorcado, key: string): string | null {
   if ([...key].length !== 1) return null;
@@ -284,289 +215,393 @@ export function letraDeTeclado(lengua: LenguaAhorcado, key: string): string | nu
   return t && TECLADO[lengua].includes(t) ? t : null;
 }
 
-/* ── El reductor ── */
+/* ── La partida ── */
 
-const MAX_EVENTOS = 24;
+export type ModoAhorcado = 'escrita' | 'definicion';
+export const MODOS_AHORCADO: readonly ModoAhorcado[] = ['escrita', 'definicion'];
+export const esModoAhorcado = (v: unknown): v is ModoAhorcado => v === 'escrita' || v === 'definicion';
 
-function conEvento(p: PartidaAhorcado, equipo: IndiceEquipo | null, tipo: TipoEvento, extra: { tecla?: string; cuantas?: number } = {}): PartidaAhorcado {
-  const n = p.nEvento + 1;
-  return { ...p, nEvento: n, eventos: [...p.eventos, { n, equipo, tipo, ...extra }].slice(-MAX_EVENTOS) };
+/** La palabra que se juega: del banco (`entrada`) o escrita a mano (`pistaTexto`, opcional). */
+export interface PalabraAhorcado {
+  /** El id de la entrada del banco o, escrita a mano, `escrita-<n>`. */
+  id: string;
+  /** Bien escrita, en minúscula. */
+  palabra: string;
+  /** La entrada del banco (modo `definicion`); `null` si la escribió alguien. */
+  entrada: EntradaAhorcado | null;
+  /** La pista de una frase de quien escribió la palabra (modo `escrita`), o `null`. */
+  pistaTexto: string | null;
 }
 
-function conEquipo(p: PartidaAhorcado, i: IndiceEquipo, cambio: Partial<EquipoAhorcado>): PartidaAhorcado {
-  const equipos: [EquipoAhorcado, EquipoAhorcado] = [p.equipos[0], p.equipos[1]];
-  equipos[i] = { ...equipos[i], ...cambio };
-  return { ...p, equipos };
-}
-
-/** La palabra nueva de un equipo (del reparto: la misma firma que la del otro y nunca la misma). */
-function palabraNueva(p: PartidaAhorcado, i: IndiceEquipo, pool: readonly EntradaAhorcado[], ayuda: boolean): PartidaAhorcado {
-  const r = siguienteItem(p.reparto, pool, i);
-  const e = p.equipos[i];
-  if (!r) return conEquipo(p, i, { item: null, estado: 'saltada' });
-  const globosMax = p.globos + (ayuda ? 1 : 0);
-  return conEquipo({ ...p, reparto: r.reparto }, i, {
-    item: r.item, globosMax, globos: globosMax, probadas: [], falladas: [], estado: 'jugando', escrito: [],
-    bloqueoHasta: 0, bloqueoMs: 0, seguidos: 0, desde: p.ahora, loSeMal: 0, conLoSe: null, primero: false, ayuda, conRacha: false,
-    puntosPalabra: 0, dados: [...e.dados, r.item.id],
-  });
-}
+export type EstadoPalabra = 'jugando' | 'acertada' | 'perdida';
 
 /**
- * Las palabras de una ronda (o de un desempate), una para cada equipo que juega, sin repetir nada de la partida: el
- * primer equipo elige entre las libres cuya firma aún tiene otra libre (la pareja del segundo) y el segundo, entre las
- * libres de esa misma firma. Así nadie recibe una palabra que el otro ya tuvo (ni en la revancha, que solo da difíciles
- * que caben en la firma) y las dos son siempre de la misma firma. Solo si el banco se acaba se repite.
+ * `escribir`: la pantalla «Escribe la palabra secreta» (solo en el modo `escrita`). `juego`: la palabra en juego o,
+ * con `estado` distinto de `jugando`, la tarjeta «La palabra». `fin`: el resumen (solo en el modo `definicion`).
  */
-function palabrasDeRonda(p: PartidaAhorcado, ayudaDe: (q: PartidaAhorcado, i: IndiceEquipo) => boolean): PartidaAhorcado {
-  const ya = new Set(dadosDePartida(p));
-  const libres = p.items.filter(x => !ya.has(x.id));
-  const cuenta = new Map<string, number>();
-  for (const x of libres) cuenta.set(x.firma, (cuenta.get(x.firma) ?? 0) + 1);
-  const conPareja = libres.filter(x => (cuenta.get(x.firma) ?? 0) >= 2);
-  const primero = (xs: readonly EntradaAhorcado[][]) => xs.find(x => x.length > 0) ?? p.items;
-  let q = p;
-  for (const i of jugadores(q)) {
-    let pool: readonly EntradaAhorcado[];
-    if (i === 0) pool = q.solo ? primero([libres]) : primero([conPareja, libres]);
-    else {
-      const a = q.equipos[0].item;
-      const misma = (xs: readonly EntradaAhorcado[]) => xs.filter(x => a !== null && x.firma === a.firma && x.id !== a.id);
-      pool = primero([misma(libres), misma(p.items)]);
-    }
-    const ayuda = ayudaDe(q, i);
-    q = palabraNueva(q, i, pool, ayuda);
-    if (ayuda) q = conEvento(q, i, 'ayuda');
-  }
-  return q;
+export type FaseAhorcado = 'escribir' | 'juego' | 'fin';
+
+/** Lo que quedó de cada palabra jugada, para el resumen y el repaso. */
+export interface ResultadoPalabra {
+  palabra: PalabraAhorcado;
+  acertada: boolean;
+  /** Si se acertó con «Resolver». */
+  conResolver: boolean;
+  /** Las letras que se dijeron y no estaban, en orden. */
+  noEstan: string[];
+  /** Los fallos (letras que no estaban y «Resolver» fallados). */
+  fallos: number;
+  /** Las pistas usadas (la de texto y las letras). */
+  pistas: number;
 }
 
-/** La ronda siguiente: una palabra para cada equipo, con el globo de ayuda a quien va muy por detrás. */
-function nuevaRonda(p: PartidaAhorcado): PartidaAhorcado {
-  const q: PartidaAhorcado = { ...p, ronda: p.ronda + 1, fase: 'previa', desde: p.ahora, tope: null, topeMotivo: null };
-  const ayudaDe = (r: PartidaAhorcado, i: IndiceEquipo) => !r.solo && r.equipos[otroEquipo(i)].puntos - r.equipos[i].puntos >= REMONTADA;
-  return conEvento(palabrasDeRonda(q, ayudaDe), null, 'nueva');
+export type TipoEvento =
+  | 'nueva' | 'acierto' | 'fallo' | 'pistaLetra' | 'pistaTexto' | 'resolverMal' | 'acertada' | 'perdida' | 'fin';
+
+/**
+ * Lo que la pantalla anima o dice (`aria-live`): la tecla (`acierto`, `fallo`, `pistaLetra`), cuántas casillas
+ * descubrió (`cuantas`) y los fallos que quedan (`quedan`, en `fallo` y `resolverMal`). Nunca lleva la palabra.
+ */
+export interface Evento { n: number; tipo: TipoEvento; tecla?: string; cuantas?: number; quedan?: number }
+
+export interface PartidaAhorcado {
+  modo: ModoAhorcado;
+  lengua: LenguaAhorcado;
+  /** El tramo y el foco (solo cuentan en el modo `definicion`). */
+  tramo: Tramo;
+  foco: string;
+  fallosPermitidos: number;
+  /** Las palabras de la partida en el modo `definicion`; `null` en el modo `escrita` (sin final). */
+  objetivo: number | null;
+  items: readonly EntradaAhorcado[];
+  reparto: Reparto;
+  /** El azar de las pistas. */
+  semilla: number;
+  fase: FaseAhorcado;
+  /** La palabra n.º (desde 1); 0 antes de la primera. */
+  numero: number;
+  actual: PalabraAhorcado | null;
+  estado: EstadoPalabra;
+  /** Las letras que se han dicho, en orden (las que estaban y las que no; sin las de la pista). */
+  dichas: string[];
+  /** Las letras que se dijeron y no estaban, en orden. */
+  noEstan: string[];
+  /** Las letras descubiertas con «Pista». */
+  porPista: string[];
+  /** Lo escrito en «Resolver» que no era la palabra. */
+  intentos: string[];
+  /** Los fallos de la palabra (letras que no están y «Resolver» fallados). */
+  fallos: number;
+  /** Las pistas usadas en la palabra (la de texto y las letras). */
+  pistas: number;
+  /** Si ya se enseñó la pista de texto de quien escribió la palabra. */
+  pistaTextoVista: boolean;
+  /** Si se acertó con «Resolver». */
+  conResolver: boolean;
+  /** El marcador: las palabras acertadas y las terminadas (de la partida o, en `escrita`, de la sesión). */
+  acertadas: number;
+  jugadas: number;
+  historial: ResultadoPalabra[];
+  eventos: Evento[];
+  nEvento: number;
 }
 
-/** Una palabra de desempate: a la vez para los dos, de la misma firma, sin repetir lo de la partida si se puede. */
-function rondaDeDesempate(p: PartidaAhorcado, n: number): PartidaAhorcado {
-  const reparto = nuevoReparto(p.reparto.semilla, { vistos: p.reparto.recientes, recientes: p.reparto.maxRecientes });
-  let q: PartidaAhorcado = { ...p, reparto, desempate: n, fase: 'previa', desde: p.ahora, tope: null, topeMotivo: null };
-  q = palabrasDeRonda(q, () => false);
-  for (const i of [0, 1] as const) q = conEquipo(q, i, { exito: null });
-  return conEvento(q, null, 'desempate');
+export type AccionAhorcado =
+  /** Una tecla del teclado en pantalla o del ordenador (la A, la «á»…): prueba la letra. */
+  | { tipo: 'letra'; tecla: string }
+  /** «Resolver»: la palabra entera. Vacío, no hace nada. */
+  | { tipo: 'resolver'; texto: string }
+  | { tipo: 'pista' }
+  /** Tras la tarjeta «La palabra»: la siguiente, el final (`definicion`) o «Escribe la palabra secreta» (`escrita`). */
+  | { tipo: 'siguiente' }
+  /** Desde «Escribe la palabra secreta»: empieza esa palabra (si no vale, no hace nada: antes, `validarPalabraEscrita`). */
+  | { tipo: 'nuevaPalabraEscrita'; palabra: string; pista?: string | null }
+  /** «Jugar otra vez»: la misma configuración, otra semilla, el marcador a cero y sin repetir lo de esta partida. */
+  | { tipo: 'reiniciar'; semilla: number };
+
+export interface OpcionesAhorcado {
+  modo: ModoAhorcado;
+  lengua: LenguaAhorcado;
+  tramo: Tramo;
+  /** El foco elegido (solo para recordarlo; las palabras ya llegan filtradas en `items`). */
+  foco?: string;
+  /** Las palabras del tramo y del foco (`itemsDe(bancoAhorcado(lengua, tramo), tramo, foco)`); en `escrita`, ninguna. */
+  items?: readonly EntradaAhorcado[];
+  /** Palabras por partida en el modo `definicion` (5, 7 o 10). */
+  palabras?: number;
+  /** 6, 8 o 10. */
+  fallosPermitidos: number;
+  semilla: number;
+  /** Lo visto en partidas anteriores (`leerVistos(ID_AHORCADO)`): se evita si se puede. */
+  vistos?: readonly string[];
+  /** «Revancha con las difíciles» (`dificilesDe(ID_AHORCADO)`), opcional. */
+  revancha?: readonly string[];
 }
 
-function cerrar(p: PartidaAhorcado, ganador: IndiceEquipo[]): PartidaAhorcado {
-  return conEvento({ ...p, fase: 'cierre', desde: p.ahora, tope: null, ganador }, null, 'fin');
+const MAX_EVENTOS = 24;
+const RECIENTES = 40;
+
+const sinPalabra = {
+  actual: null, estado: 'jugando' as EstadoPalabra, dichas: [], noEstan: [], porPista: [], intentos: [], fallos: 0, pistas: 0,
+  pistaTextoVista: false, conResolver: false,
+};
+
+export function nuevaPartidaAhorcado(o: OpcionesAhorcado): PartidaAhorcado {
+  const az = azarConSemilla(o.semilla);
+  const definicion = o.modo === 'definicion';
+  const p: PartidaAhorcado = {
+    modo: o.modo, lengua: o.lengua, tramo: o.tramo, foco: o.foco ?? '', fallosPermitidos: fallosValidos(o.fallosPermitidos),
+    objetivo: definicion ? Math.max(1, Math.round(o.palabras ?? 7)) : null, items: definicion ? o.items ?? [] : [],
+    reparto: nuevoReparto(az.semilla(), { vistos: o.vistos, revancha: o.revancha, recientes: RECIENTES }),
+    semilla: az.semilla(), fase: definicion ? 'juego' : 'escribir', numero: 0, ...sinPalabra,
+    acertadas: 0, jugadas: 0, historial: [], eventos: [], nEvento: 0,
+  };
+  return definicion ? palabraDelBanco(p) : p;
 }
 
-/** Pone en marcha el tope del otro equipo (o se queda el que corría, si es más corto). */
-function conTope(p: PartidaAhorcado, i: IndiceEquipo, motivo: 'resuelve' | 'aterriza'): PartidaAhorcado {
-  if (p.solo || p.fase !== 'juego' || terminada(p.equipos[otroEquipo(i)].estado)) return p;
-  const fin = p.ahora + (motivo === 'resuelve' ? topeResuelve(p.tramo) : topeAterriza(p.tramo));
-  if (p.tope !== null && p.tope <= fin) return p;
-  return conEvento({ ...p, tope: fin, topeMotivo: motivo }, otroEquipo(i), 'tope');
-}
+/* ── Lo que se lee de la partida ── */
 
-/** La palabra no resuelta de un equipo: al repaso, sin puntos, y la racha a 0. */
-function sinResolver(p: PartidaAhorcado, i: IndiceEquipo, estado: 'aterriza' | 'cortada' | 'saltada'): PartidaAhorcado {
-  const e = p.equipos[i];
-  const id = e.item!.id;
-  let q = conEquipo(p, i, {
-    estado, desde: p.ahora, escrito: [], racha: 0, puntosPalabra: 0,
-    noResueltas: e.noResueltas.includes(id) ? e.noResueltas : [...e.noResueltas, id],
-    exito: p.fase === 'desempate' ? false : e.exito,
+/**
+ * Una casilla del panel: el carácter tal como se escribe, la tecla que lo descubre (`null`: sale solo), si se ve y si
+ * se descubrió (con una letra o con la pista). Al acabar la palabra todo se ve; `descubierta` dice lo que faltaba.
+ */
+export interface Casilla { char: string; tecla: string | null; visible: boolean; descubierta: boolean }
+
+/** Las teclas descubiertas (las dichas que estaban y las de la pista). */
+const descubiertas = (p: PartidaAhorcado): Set<string> => new Set([...p.dichas, ...p.porPista]);
+
+export function casillasDe(p: PartidaAhorcado): Casilla[] {
+  if (!p.actual) return [];
+  const ya = descubiertas(p);
+  const fin = p.estado !== 'jugando';
+  return [...p.actual.palabra].map(char => {
+    const tecla = letraBase(char);
+    const descubierta = tecla === null || ya.has(tecla);
+    return { char, tecla, visible: descubierta || fin, descubierta };
   });
-  q = conEvento(q, i, estado);
-  return estado === 'cortada' ? q : conTope(q, i, 'aterriza');
 }
 
-/** La palabra resuelta: los puntos y, si es la primera, el tope del otro (en el desempate, gana). */
-function resolver(p: PartidaAhorcado, i: IndiceEquipo, faltaban: number | null): PartidaAhorcado {
-  const e = p.equipos[i];
-  if (p.fase === 'desempate') {
-    const q = conEvento(conEquipo(p, i, { estado: 'resuelta', desde: p.ahora, escrito: [], conLoSe: faltaban, exito: true }), i, 'resuelta');
-    return cerrar(q, [i]);
-  }
-  const otro = p.equipos[otroEquipo(i)];
-  const primero = !p.solo && !(otro.estado === 'resuelta');
-  const perfecta = e.falladas.length === 0 && e.loSeMal === 0;
-  let racha = perfecta ? e.racha + 1 : 0;
-  const conRacha = racha >= RACHA;
-  if (conRacha) racha = 0;
-  const puntosPalabra = puntosDeResolver({ globos: e.globos, faltabanConLoSe: faltaban ?? 0, primero, racha: conRacha });
-  let q = conEquipo(p, i, {
-    estado: 'resuelta', desde: p.ahora, escrito: [], conLoSe: faltaban, primero, racha, conRacha, puntosPalabra,
-    puntos: e.puntos + puntosPalabra, resueltas: e.resueltas + 1,
-  });
-  q = conEvento(q, i, 'resuelta');
-  if (primero) q = conEvento(q, i, 'primero');
-  if (conRacha) q = conEvento(q, i, 'racha');
-  return conTope(q, i, 'resuelve');
+/** Las letras distintas que faltan por descubrir. */
+export const letrasQueFaltan = (p: PartidaAhorcado): string[] =>
+  [...new Set(casillasDe(p).filter(c => !c.descubierta).map(c => c.tecla!))];
+
+/** Cómo está una tecla del teclado: sin decir, dicha y está (también si la descubrió la pista) o dicha y no está. */
+export type EstadoTecla = 'libre' | 'esta' | 'noEsta';
+
+export function estadoTecla(p: PartidaAhorcado, tecla: string): EstadoTecla {
+  if (p.noEstan.includes(tecla)) return 'noEsta';
+  return descubiertas(p).has(tecla) ? 'esta' : 'libre';
 }
 
-/** Apunta la letra fallada de la palabra (para el repaso). */
-function apuntarFallo(e: EquipoAhorcado, tecla: string): Record<string, string[]> {
-  const id = e.item!.id;
-  const antes = e.fallosPorPalabra[id] ?? [];
-  return antes.includes(tecla) ? e.fallosPorPalabra : { ...e.fallosPorPalabra, [id]: [...antes, tecla] };
+/** Si la palabra está en juego (se pueden tocar letras, «Resolver» y «Pista»). */
+export const enJuego = (p: PartidaAhorcado): boolean => p.fase === 'juego' && !!p.actual && p.estado === 'jugando';
+
+/** Los trazos de la horca dibujados ahora. */
+export const trazosDe = (p: PartidaAhorcado): number => Math.min(TRAZOS, trazosIniciales(p.fallosPermitidos) + p.fallos);
+
+/** Los fallos que quedan. */
+export const fallosQueQuedan = (p: PartidaAhorcado): number => Math.max(0, p.fallosPermitidos - p.fallos);
+
+/** Las letras que puede descubrir «Pista» en una palabra: una por cada tres letras distintas, y al menos una. */
+export const maxPistasDeLetra = (palabra: string): number => Math.max(1, Math.floor(new Set(letrasDe(palabra)).size / 3));
+
+/** Las letras que aún puede descubrir «Pista»: las del límite que quedan, sin la última que falta. */
+export function pistasDeLetraQueQuedan(p: PartidaAhorcado): number {
+  if (!enJuego(p)) return 0;
+  const porLimite = maxPistasDeLetra(p.actual!.palabra) - p.porPista.length;
+  return Math.max(0, Math.min(porLimite, letrasQueFaltan(p).length - 1));
 }
 
-function probarLetra(p: PartidaAhorcado, i: IndiceEquipo, tecla: string): PartidaAhorcado {
-  const e = p.equipos[i];
-  if (e.probadas.includes(tecla)) return p;
-  const probadas = [...e.probadas, tecla];
-  const cuantas = letrasDe(e.item!.palabra).filter(x => x === tecla).length;
+/** Si la siguiente pulsación de «Pista» enseña la pista de texto de quien escribió la palabra. */
+export const tocaPistaTexto = (p: PartidaAhorcado): boolean => enJuego(p) && !!p.actual!.pistaTexto && !p.pistaTextoVista;
+
+/** Las pulsaciones de «Pista» que quedan (la de texto, si no se ha visto, y las letras). 0: «Ya no quedan pistas». */
+export const pistasQueQuedan = (p: PartidaAhorcado): number => (tocaPistaTexto(p) ? 1 : 0) + pistasDeLetraQueQuedan(p);
+
+export const puedePista = (p: PartidaAhorcado): boolean => pistasQueQuedan(p) > 0;
+
+/** Si la palabra en juego (o ya acabada) es la última de la partida (modo `definicion`). */
+export const esUltima = (p: PartidaAhorcado): boolean => p.objetivo !== null && p.numero >= p.objetivo;
+
+/** Los eventos posteriores al n.º `visto` (para el aviso del lector de pantalla: se dicen todos, en orden). */
+export const eventosDesde = (p: PartidaAhorcado, visto: number): Evento[] => p.eventos.filter(e => e.n > visto);
+
+/* ── El reductor ── */
+
+function conEvento(p: PartidaAhorcado, tipo: TipoEvento, extra: Omit<Evento, 'n' | 'tipo'> = {}): PartidaAhorcado {
+  const n = p.nEvento + 1;
+  return { ...p, nEvento: n, eventos: [...p.eventos, { n, tipo, ...extra }].slice(-MAX_EVENTOS) };
+}
+
+function empezar(p: PartidaAhorcado, actual: PalabraAhorcado): PartidaAhorcado {
+  const q: PartidaAhorcado = { ...p, ...sinPalabra, actual, fase: 'juego', numero: p.numero + 1 };
+  return conEvento(q, 'nueva', { cuantas: letrasDe(actual.palabra).length });
+}
+
+/** La palabra siguiente del banco, sin repetir lo de la partida (si el banco no se acaba). */
+function palabraDelBanco(p: PartidaAhorcado): PartidaAhorcado {
+  const r = siguienteItem(p.reparto, p.items, 0);
+  if (!r) return conEvento({ ...p, ...sinPalabra, fase: 'fin' }, 'fin');
+  return empezar({ ...p, reparto: r.reparto }, { id: r.item.id, palabra: r.item.palabra, entrada: r.item, pistaTexto: null });
+}
+
+/** La palabra acaba: al marcador y al historial. */
+function acabar(p: PartidaAhorcado, acertada: boolean): PartidaAhorcado {
+  const q: PartidaAhorcado = {
+    ...p, estado: acertada ? 'acertada' : 'perdida', acertadas: p.acertadas + (acertada ? 1 : 0), jugadas: p.jugadas + 1,
+    historial: [...p.historial, {
+      palabra: p.actual!, acertada, conResolver: p.conResolver, noEstan: p.noEstan, fallos: p.fallos, pistas: p.pistas,
+    }],
+  };
+  return conEvento(q, acertada ? 'acertada' : 'perdida');
+}
+
+/** Un fallo más; con el último, la palabra se pierde. */
+function conFallo(p: PartidaAhorcado): PartidaAhorcado {
+  return p.fallos >= p.fallosPermitidos ? acabar(p, false) : p;
+}
+
+function probarLetra(p: PartidaAhorcado, tecla: string): PartidaAhorcado {
+  if (descubiertas(p).has(tecla) || p.noEstan.includes(tecla)) return p;
+  const cuantas = letrasDe(p.actual!.palabra).filter(x => x === tecla).length;
+  const dichas = [...p.dichas, tecla];
   if (cuantas > 0) {
-    let q = conEvento(conEquipo(p, i, { probadas, seguidos: 0 }), i, 'acierto', { tecla, cuantas });
-    if (huecosDe(q.equipos[i]).length === 0) q = resolver(q, i, null);
-    return q;
+    const q = conEvento({ ...p, dichas }, 'acierto', { tecla, cuantas });
+    return letrasQueFaltan(q).length === 0 ? acabar(q, true) : q;
   }
-  const seguidos = e.seguidos + 1;
-  const globos = e.globos - 1;
-  let q = conEquipo(p, i, {
-    probadas, falladas: [...e.falladas, tecla], seguidos, globos, fallosPorPalabra: apuntarFallo(e, tecla),
-    bloqueoHasta: p.ahora + bloqueoTras(p.tramo, seguidos), bloqueoMs: bloqueoTras(p.tramo, seguidos),
+  const fallos = p.fallos + 1;
+  const q = conEvento({ ...p, dichas, noEstan: [...p.noEstan, tecla], fallos }, 'fallo', {
+    tecla, quedan: Math.max(0, p.fallosPermitidos - fallos),
   });
-  q = conEvento(q, i, 'fallo', { tecla, cuantas: 1 });
-  return globos <= 0 ? sinResolver(q, i, 'aterriza') : q;
+  return conFallo(q);
 }
 
-function comprobarLoSe(p: PartidaAhorcado, i: IndiceEquipo): PartidaAhorcado {
-  const e = p.equipos[i];
-  const huecos = huecosDe(e);
-  if (huecos.every((t, k) => e.escrito[k] === t)) {
-    const q = conEvento(p, i, 'loSe');
-    return resolver(q, i, new Set(huecos).size);
-  }
-  const globos = Math.max(0, e.globos - GLOBOS_LO_SE);
-  let q = conEquipo(p, i, {
-    estado: 'jugando', escrito: [], globos, loSeMal: e.loSeMal + 1, bloqueoHasta: p.ahora + BLOQUEO_LO_SE, bloqueoMs: BLOQUEO_LO_SE,
-    desde: p.ahora,
+function resolver(p: PartidaAhorcado, texto: string): PartidaAhorcado {
+  const limpio = (texto ?? '').replace(/\s+/gu, ' ').trim();
+  if (!limpio) return p;
+  if (esLaPalabra(limpio, p.actual!.palabra)) return acabar({ ...p, conResolver: true }, true);
+  const fallos = p.fallos + 1;
+  const q = conEvento({ ...p, fallos, intentos: [...p.intentos, limpio] }, 'resolverMal', {
+    quedan: Math.max(0, p.fallosPermitidos - fallos),
   });
-  q = conEvento(q, i, 'loSeMal', { cuantas: e.globos - globos });
-  return globos <= 0 ? sinResolver(q, i, 'aterriza') : q;
+  return conFallo(q);
 }
 
-/** Al final de las palabras: más puntos; si empatan, más resueltas; si siguen, desempate. */
-function decidir(p: PartidaAhorcado): PartidaAhorcado {
-  if (p.solo) return cerrar(p, [0]);
-  const [a, b] = p.equipos;
-  if (a.puntos !== b.puntos) return cerrar(p, [a.puntos > b.puntos ? 0 : 1]);
-  if (a.resueltas !== b.resueltas) return cerrar(p, [a.resueltas > b.resueltas ? 0 : 1]);
-  return rondaDeDesempate(p, 1);
+function darPista(p: PartidaAhorcado): PartidaAhorcado {
+  if (tocaPistaTexto(p)) return conEvento({ ...p, pistaTextoVista: true, pistas: p.pistas + 1 }, 'pistaTexto');
+  if (pistasDeLetraQueQuedan(p) <= 0) return p;
+  const faltan = letrasQueFaltan(p);
+  const az = azarConSemilla(p.semilla);
+  const tecla = faltan[Math.floor(az.azar() * faltan.length)];
+  const cuantas = letrasDe(p.actual!.palabra).filter(x => x === tecla).length;
+  return conEvento(
+    { ...p, semilla: az.semilla(), porPista: [...p.porPista, tecla], pistas: p.pistas + 1 },
+    'pistaLetra', { tecla, cuantas },
+  );
 }
 
-/** Tras «La palabra»: la siguiente, el final o la siguiente de desempate. */
-function trasLaPalabra(p: PartidaAhorcado): PartidaAhorcado {
-  if (p.desempate > 0) return p.desempate >= MAX_DESEMPATE ? cerrar(p, [0, 1]) : rondaDeDesempate(p, p.desempate + 1);
-  return p.ronda >= p.objetivo ? decidir(p) : nuevaRonda(p);
+function siguiente(p: PartidaAhorcado): PartidaAhorcado {
+  if (p.fase !== 'juego' || !p.actual || p.estado === 'jugando') return p;
+  if (p.modo === 'escrita') return { ...p, ...sinPalabra, fase: 'escribir' };
+  if (esUltima(p)) return conEvento({ ...p, fase: 'fin' }, 'fin');
+  return palabraDelBanco(p);
 }
 
-/** Si la ronda ya se ha acabado (todos han terminado su palabra): las tarjetas «La palabra». */
-function revisarRonda(p: PartidaAhorcado): PartidaAhorcado {
-  if (p.fase !== 'juego' && p.fase !== 'desempate') return p;
-  if (!jugadores(p).every(i => terminada(p.equipos[i].estado))) return p;
-  return { ...p, fase: 'palabra', desde: p.ahora, tope: null };
+function nuevaPalabraEscrita(p: PartidaAhorcado, palabra: string, pista: string | null | undefined): PartidaAhorcado {
+  if (p.modo !== 'escrita' || p.fase !== 'escribir') return p;
+  const v = validarPalabraEscrita(palabra, p.lengua);
+  if (!v.ok) return p;
+  const pv = validarPistaEscrita(pista, v.palabra);
+  return empezar(p, { id: `escrita-${p.numero + 1}`, palabra: v.palabra, entrada: null, pistaTexto: pv.ok ? pv.pista : null });
 }
 
-function tick(p: PartidaAhorcado, ahora: number): PartidaAhorcado {
-  if (p.fase === 'fin') return p;
-  let q: PartidaAhorcado = { ...p, ahora: Math.max(p.ahora, ahora) };
-  switch (q.fase) {
-    case 'previa':
-      if (q.ahora - q.desde < PREVIA) return q;
-      q = { ...q, fase: q.desempate > 0 ? 'desempate' : 'juego', desde: q.desde + PREVIA };
-      for (const i of jugadores(q)) q = conEquipo(q, i, { desde: q.desde });
-      return q;
-    case 'juego':
-      if (q.tope !== null && q.ahora >= q.tope) {
-        for (const i of jugadores(q)) if (!terminada(q.equipos[i].estado)) q = sinResolver(q, i, 'cortada');
-      }
-      return revisarRonda(q);
-    case 'desempate':
-      return revisarRonda(q);
-    case 'palabra':
-      return q.ahora - q.desde >= LA_PALABRA ? trasLaPalabra(q) : q;
-    case 'cierre':
-      return q.ahora - q.desde >= CIERRE ? { ...q, fase: 'fin' } : q;
-    default:
-      return q;
-  }
+function reiniciar(p: PartidaAhorcado, semilla: number): PartidaAhorcado {
+  return nuevaPartidaAhorcado({
+    modo: p.modo, lengua: p.lengua, tramo: p.tramo, foco: p.foco, items: p.items, palabras: p.objetivo ?? undefined,
+    fallosPermitidos: p.fallosPermitidos, semilla, vistos: [...p.reparto.recientes],
+  });
 }
 
 export function reducirAhorcado(p: PartidaAhorcado, a: AccionAhorcado): PartidaAhorcado {
-  if (a.tipo === 'tick') return tick(p, a.ahora);
-  if (a.tipo === 'seguir') return p.fase === 'palabra' ? trasLaPalabra(p) : p;
-  const i = a.equipo;
-  const e = p.equipos[i];
-  let q: PartidaAhorcado;
   switch (a.tipo) {
     case 'letra': {
-      if (!puedeTocar(p, i)) return p;
+      if (!enJuego(p)) return p;
       const tecla = letraBase(a.tecla);
       if (!tecla || !TECLADO[p.lengua].includes(tecla)) return p;
-      if (e.estado === 'escribiendo') {
-        if (e.escrito.length >= huecosDe(e).length) return p;
-        return conEquipo(p, i, { escrito: [...e.escrito, tecla] });
-      }
-      q = probarLetra(p, i, tecla);
-      break;
+      return probarLetra(p, tecla);
     }
-    case 'loSe':
-      if (!puedeTocar(p, i) || e.estado !== 'jugando') return p;
-      return conEquipo(p, i, { estado: 'escribiendo', escrito: [] });
-    case 'borrar':
-      if (!puedeTocar(p, i) || e.estado !== 'escribiendo' || e.escrito.length === 0) return p;
-      return conEquipo(p, i, { escrito: e.escrito.slice(0, -1) });
-    case 'cancelar':
-      if (e.estado !== 'escribiendo' || (p.fase !== 'juego' && p.fase !== 'desempate')) return p;
-      return conEquipo(p, i, { estado: 'jugando', escrito: [] });
-    case 'comprobar':
-      if (!puedeComprobar(p, i)) return p;
-      q = comprobarLoSe(p, i);
-      break;
-    case 'saltar':
-      if ((p.fase !== 'juego' && p.fase !== 'desempate') || (p.solo && i === 1) || !e.item || terminada(e.estado)) return p;
-      q = sinResolver(p, i, 'saltada');
-      break;
+    case 'resolver':
+      return enJuego(p) ? resolver(p, a.texto) : p;
+    case 'pista':
+      return enJuego(p) ? darPista(p) : p;
+    case 'siguiente':
+      return siguiente(p);
+    case 'nuevaPalabraEscrita':
+      return nuevaPalabraEscrita(p, a.palabra, a.pista);
+    case 'reiniciar':
+      return reiniciar(p, a.semilla);
     default:
       return p;
   }
-  return revisarRonda(q);
 }
 
-/* ── Para el final, el repaso y la revancha ── */
-
-export interface PalabraDelRepaso {
-  item: EntradaAhorcado;
-  resuelta: boolean;
-  /** Las letras que se probaron y no estaban («No estaban: R, S, T»). */
-  noEstaban: string[];
-}
+/* ── Para el final, el repaso y lo que se recuerda ── */
 
 /**
- * El repaso de un equipo: hasta `max` palabras, primero las no resueltas (la última primero) y, si faltan, las
- * resueltas con más letras falladas (con alguna).
+ * El repaso: hasta `max` palabras, primero las perdidas (la última primero) y, si faltan, las acertadas con fallos o
+ * con pistas (las de más fallos primero).
  */
-export function falladasDe(p: PartidaAhorcado, i: IndiceEquipo, max = 5): PalabraDelRepaso[] {
-  const e = p.equipos[i];
-  const porId = new Map(p.items.map(x => [x.id, x]));
-  const no = new Set(e.noResueltas);
-  const deId = (id: string, resuelta: boolean): PalabraDelRepaso | null => {
-    const item = porId.get(id);
-    return item ? { item, resuelta, noEstaban: e.fallosPorPalabra[id] ?? [] } : null;
-  };
-  const sinResolver = [...e.noResueltas].reverse().map(id => deId(id, false));
-  const resueltas = [...new Set(e.dados)].filter(id => !no.has(id) && (e.fallosPorPalabra[id]?.length ?? 0) > 0)
-    .sort((a, b) => (e.fallosPorPalabra[b]?.length ?? 0) - (e.fallosPorPalabra[a]?.length ?? 0))
-    .map(id => deId(id, true));
-  return [...sinResolver, ...resueltas].filter((x): x is PalabraDelRepaso => x !== null).slice(0, max);
+export function repasoDe(p: PartidaAhorcado, max = 10): ResultadoPalabra[] {
+  const perdidas = p.historial.filter(r => !r.acertada).reverse();
+  const conAyuda = p.historial.filter(r => r.acertada && (r.fallos > 0 || r.pistas > 0))
+    .sort((a, b) => b.fallos - a.fallos || b.pistas - a.pistas);
+  return [...perdidas, ...conAyuda].slice(0, max);
 }
 
-/** Las no resueltas de los dos equipos, para «Revancha con las difíciles». */
-export const dificilesDePartida = (p: PartidaAhorcado): string[] => [...p.equipos[0].noResueltas, ...p.equipos[1].noResueltas];
+/** Los ids del banco que salieron en la partida (para `guardarVistos`). En el modo `escrita`, ninguno. */
+export const dadosDePartida = (p: PartidaAhorcado): string[] =>
+  p.historial.filter(r => r.palabra.entrada).map(r => r.palabra.id);
 
-/** Lo que salió en la partida (los dos equipos), para no repetirlo en las siguientes. */
-export const dadosDePartida = (p: PartidaAhorcado): string[] => [...p.equipos[0].dados, ...p.equipos[1].dados];
+/** Los ids del banco que se perdieron (para «Revancha con las difíciles», si se usa). */
+export const dificilesDePartida = (p: PartidaAhorcado): string[] =>
+  p.historial.filter(r => !r.acertada && r.palabra.entrada).map(r => r.palabra.id);
+
+/* ── El aviso del lector de pantalla ── */
+
+/**
+ * El texto de un evento para `aria-live`, en castellano para `t()` (todos están en `TEXTOS_AVISO_AHORCADO`), con sus
+ * variables. Nunca dice la palabra: al acabar la palabra, la pantalla la dice aparte («La palabra era…»). Con
+ * `pistaTexto` (la de la palabra en juego), el evento `pistaTexto` la lee.
+ */
+export function avisoDeEvento(ev: Evento, pistaTexto?: string | null): { texto: string; vars: Record<string, string | number> } {
+  const letra = ev.tecla ?? '';
+  const n = ev.cuantas ?? 0;
+  const quedan = ev.quedan ?? 0;
+  switch (ev.tipo) {
+    case 'nueva': return { texto: 'Palabra nueva, de {n} letras.', vars: { n } };
+    case 'acierto': return n > 1 ? { texto: 'La {letra} está, {n} veces.', vars: { letra, n } } : { texto: 'La {letra} está.', vars: { letra } };
+    case 'fallo':
+      return quedan === 0 ? { texto: 'La {letra} no está.', vars: { letra } }
+        : quedan === 1 ? { texto: 'La {letra} no está. Queda 1 fallo.', vars: { letra } }
+          : { texto: 'La {letra} no está. Quedan {n} fallos.', vars: { letra, n: quedan } };
+    case 'resolverMal':
+      return quedan === 0 ? { texto: 'No es esa palabra.', vars: {} }
+        : quedan === 1 ? { texto: 'No es esa palabra. Queda 1 fallo.', vars: {} }
+          : { texto: 'No es esa palabra. Quedan {n} fallos.', vars: { n: quedan } };
+    case 'pistaLetra': return n > 1 ? { texto: 'Pista: la {letra}, {n} veces.', vars: { letra, n } } : { texto: 'Pista: la {letra}.', vars: { letra } };
+    case 'pistaTexto': return pistaTexto ? { texto: 'Pista: {pista}', vars: { pista: pistaTexto } } : { texto: 'Pista de quien ha escrito la palabra.', vars: {} };
+    case 'acertada': return { texto: '¡Palabra acertada!', vars: {} };
+    case 'perdida': return { texto: 'Se han acabado los fallos.', vars: {} };
+    case 'fin': return { texto: 'Fin de la partida.', vars: {} };
+    default: return { texto: '', vars: {} };
+  }
+}
+
+/** Todos los textos de `avisoDeEvento`, para el archivo de traducciones. */
+export const TEXTOS_AVISO_AHORCADO: readonly string[] = [
+  'Palabra nueva, de {n} letras.', 'La {letra} está, {n} veces.', 'La {letra} está.', 'La {letra} no está.',
+  'La {letra} no está. Queda 1 fallo.', 'La {letra} no está. Quedan {n} fallos.', 'No es esa palabra.',
+  'No es esa palabra. Queda 1 fallo.', 'No es esa palabra. Quedan {n} fallos.', 'Pista: la {letra}, {n} veces.',
+  'Pista: la {letra}.', 'Pista: {pista}', 'Pista de quien ha escrito la palabra.', '¡Palabra acertada!', 'Se han acabado los fallos.',
+  'Fin de la partida.',
+];

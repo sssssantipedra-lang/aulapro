@@ -2,9 +2,8 @@
  * «El ahorcado» («Hangman»), inglés, 1.º y 2.º de Primaria (docs/JUEGOS_DISENO.md, apartado 16.10): no se escribe a
  * mano. Las palabras salen del diccionario de dibujos (`dibujosPara('en', { soloDibujo: true })`, que ya deja fuera las
  * ambiguas, las que tienen otro nombre corriente), con la categoría de su tema y sin definición (la pista es el
- * dibujo); se quedan las de una sola palabra, de 3 a 8 letras, que no están en `EXCLUIDAS_P12_EN` y tienen pareja de
- * firma en su foco («Palabras cortas» o «Más largas»), para que los dos equipos reciban a la vez una palabra igual de
- * difícil.
+ * dibujo); se quedan las de una sola palabra, de 3 a 8 letras, que no están en `EXCLUIDAS_P12_EN`, en su foco
+ * («Palabras cortas» o «Más largas»). Desde el 4-12-2026 (un solo jugador) no se pide pareja de firma.
  *
  * `REGLAS_P12_EN` da regla a las que tienen una dificultad de las que ya se ven en 1.º y 2.º (ck, tch, ph, wh, la e
  * muda, ee y ea, ai y ay, oa, las consonantes dobles y -le), que sale en «La palabra»; las demás van sin regla.
@@ -42,7 +41,7 @@ export const REGLAS_P12_EN: Readonly<Record<string, ReglaEn>> = {
   pencils: 'c-soft', giraffe: 'g-soft', orange: 'g-soft', bridge: 'g-soft',
 };
 
-/** Las entradas de 1.º y 2.º en inglés, ya con su foco y su firma, solo las que tienen pareja en su foco. */
+/** Las entradas de 1.º y 2.º en inglés, ya con su foco y su firma. */
 export function entradasP12En(): EntradaAhorcado[] {
   const { min, max } = LIMITES.p12;
   const fuera = new Set(EXCLUIDAS_P12_EN);
@@ -59,8 +58,5 @@ export function entradasP12En(): EntradaAhorcado[] {
       regla: REGLAS_P12_EN[palabra] ?? null, ojo: false,
     });
   }
-  // Solo las que tienen pareja de firma en su foco
-  const cuenta = new Map<string, number>();
-  for (const e of todas) cuenta.set(`${e.foco}|${e.firma}`, (cuenta.get(`${e.foco}|${e.firma}`) ?? 0) + 1);
-  return todas.filter(e => (cuenta.get(`${e.foco}|${e.firma}`) ?? 0) >= 2);
+  return todas;
 }

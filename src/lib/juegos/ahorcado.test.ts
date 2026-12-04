@@ -1,609 +1,596 @@
 /**
- * La partida de «El ahorcado» (`ahorcado.ts`) y sus ajustes (`ahorcadoAjustes.ts`): las letras con tilde, diéresis,
- * ñ, ç, l·l, apóstrofos, espacios y guiones; los globos y el bloqueo; «¡Lo sé!»; los puntos; la firma de los dos
- * equipos; los topes; la racha; la remontada; el desempate; «Saltar palabra»; «Individual» y su récord; el repaso; y la
- * simulación de partidas enteras en los cinco tramos y las tres lenguas: jugar al azar (o dejarse caer, o deprisa sin
- * mirar la pista) nunca gana a leer la pista y pensar, con los bancos de verdad (`bancoAhorcado`) pero sin que «piensa»
- * conozca su lista. Las pruebas de las reglas usan un banco pequeño escrito aquí.
+ * La partida de «El ahorcado» de un jugador (`ahorcado.ts`, rehecha el 4-12-2026), sus ajustes (`ahorcadoAjustes.ts`)
+ * y lo que la pantalla calcula (`ahorcadoVista.ts`): las letras con tilde, diéresis, ñ, ç, l·l, apóstrofos y espacios;
+ * los fallos y los trazos de la horca con 6, 8 y 10; «Resolver» bien y mal; «Pista»; la palabra escrita a mano y su
+ * pista; el modo de la definición sin repetir palabras y su final; el aviso del lector de pantalla; y el
+ * determinismo con la semilla. Las reglas se prueban con un banco pequeño escrito aquí y, al final, con los de verdad.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  BLOQUEO_LETRA, BLOQUEO_LO_SE, CIERRE, LA_PALABRA, MAX_DESEMPATE, PREVIA, PUNTOS_RACHA, REMONTADA, alturaDe, aciertoTrampa,
-  bloqueoTras, casillasDe, dadosDePartida, dificilesDePartida, falladasDe, huecosDe, letraDeTeclado, letrasQueFaltan,
-  nuevaPartidaAhorcado, puedeComprobar, puedeTocar, puntosDeResolver, reducirAhorcado, restanteTope, topeAterriza,
-  topeResuelve, type AccionAhorcado, type IndiceEquipo, type OpcionesAhorcado, type PartidaAhorcado,
+  FALLOS_PERMITIDOS, MAX_LETRAS_ESCRITA, TEXTOS_AVISO_AHORCADO, TRAZOS, avisoDeEvento, casillasDe, dadosDePartida,
+  dificilesDePartida, enJuego, esLaPalabra, estadoTecla, eventosDesde, fallosQueQuedan, letraDeTeclado, letrasQueFaltan,
+  maxPistasDeLetra, nuevaPartidaAhorcado, pistasQueQuedan, puedePista, reducirAhorcado, repasoDe, trazosDe,
+  trazosIniciales, validarPalabraEscrita, validarPistaEscrita, type AccionAhorcado, type OpcionesAhorcado, type PartidaAhorcado,
 } from './ahorcado';
 import {
-  TRAMOS_AHORCADO, apuntarRecordAhorcado, claveRecordAhorcado, defAhorcado, idiomaPartidaAhorcado, lenguaAppAhorcado,
-  lenguaDeArea, lenguaInicialAhorcado, leerRecordAhorcado, opcionesDeAjustes,
+  CLAVE_FALLOS_AHORCADO, TRAMOS_AHORCADO, defAhorcado, fallosDePartida, idiomaPartidaAhorcado, lenguaAppAhorcado,
+  lenguaDeArea, lenguaInicialAhorcado, modoDeAjustesAhorcado, opcionesDeAjustes,
 } from './ahorcadoAjustes';
-import { firmasSinPareja, itemsDe } from './bancos';
-import { bancoAhorcado } from './bancos/ahorcado';
-import { azarConSemilla, type Azar } from './azar';
+import { LIENZO_HORCA, SILABAS_H_INTERCALADA, TRAZOS_HORCA, conDibujo, enLetra, lecturaDeCasillas, longitudTrazo, silabasDe } from './ahorcadoVista';
 import { MEZCLA, propiasDe, sanearAjustes } from './ajustes';
-import { TRAMOS, esEso, type Tramo } from './tramos';
-import { SILABAS_H_INTERCALADA, silabasDe, ultimoEventoDe } from './ahorcadoVista';
+import { itemsDe } from './bancos';
+import { bancoAhorcado } from './bancos/ahorcado';
+import { TRAMOS, type Tramo } from './tramos';
 import {
   TECLADO, firmaAhorcado, idAhorcado, letraBase, letrasDe, type CategoriaAhorcado, type EntradaAhorcado, type LenguaAhorcado,
 } from './bancos/ahorcado/tipos';
 
-/* ── El banco de prueba ── */
+/* ── Las piezas de las pruebas ── */
 
 const entrada = (lengua: LenguaAhorcado, tramo: Tramo, palabra: string, o: Partial<EntradaAhorcado> = {}): EntradaAhorcado => ({
   id: idAhorcado(lengua, tramo, palabra), tramos: [tramo], foco: 'vocabulario', firma: firmaAhorcado(palabra), lengua, tramo,
   palabra, categoria: 'animal' as CategoriaAhorcado, definicion: 'Una definición de prueba.', dibujo: null, regla: null, ojo: false, ...o,
 });
 
-/** Palabras de prueba por lengua (con tildes, diéresis, ñ, ç, l·l, apóstrofos, espacios y guiones). */
-const PALABRAS: Record<LenguaAhorcado, string[]> = {
-  es: [
-    'gato', 'pato', 'mesa', 'lobo', 'casa', 'vaca', 'perro', 'barco', 'piano', 'nieve', 'campo', 'fuego', 'tigre', 'zorro',
-    'hormiga', 'cigüeña', 'plátano', 'camión', 'ballena', 'jirafa', 'tortuga', 'pingüino', 'montaña', 'ventana', 'caracol',
-    'bombero', 'abrigo', 'ciruela', 'hielo', 'huevo', 'rodilla', 'sandía', 'paraguas', 'mariposa', 'elefante', 'calabaza',
-    'cocodrilo', 'biblioteca', 'murciélago', 'escalera', 'pantalón', 'naranja', 'pájaro', 'lechuga', 'tiburón', 'cangrejo',
-    'abeja', 'oveja', 'conejo', 'caballo', 'serpiente', 'manzana', 'cereza', 'limón', 'fresa', 'queso', 'leche', 'pan',
-  ],
-  va: [
-    'gat', 'pa', 'casa', 'vaca', 'llop', 'gos', 'mar', 'sol', 'peix', 'cavall', 'col·legi', 'plaça', 'motxilla', 'formatge',
-    'papallona', 'taronja', 'poma', 'llet', 'ou', 'ocell', 'balena', 'tortuga', 'cigonya', 'muntanya', 'finestra', 'escala',
-    'abella', 'ovella', 'conill', 'serp', 'cirera', 'llimona', 'maduixa', 'formiga', 'elefant', 'carabassa', 'cocodril',
-    'biblioteca', 'rat-penat', 'pantaló', 'pingüí', 'cargol', 'bomber', 'gelat', 'neu', 'foc', 'tigre', 'rabosa', 'aigua',
-    'camió', 'vaixell', 'paraigua', 'pluja', 'núvol', 'il·lusió', 'passatge', 'platja', 'despatx',
-  ],
-  en: [
-    'cat', 'dog', 'pig', 'hen', 'cow', 'fox', 'duck', 'frog', 'fish', 'bird', 'lion', 'bear', 'goat', 'horse', 'mouse',
-    'snake', 'sheep', 'tiger', 'zebra', 'whale', 'shark', 'rabbit', 'monkey', 'turtle', 'parrot', 'spider', 'dolphin',
-    'giraffe', 'penguin', 'elephant', 'butterfly', 'knife', 'knee', 'write', 'night', 'light', 'phone', 'wheel', 'watch',
-    'apple', 'lemon', 'bread', 'cheese', 'banana', 'orange', 'carrot', 'tomato', 'potato', 'island', 'castle', 'school',
-    'teacher', 'ice cream', 'bus stop', "o'clock", 'tooth', 'mother', 'father',
-  ],
-};
+const haz = (p: PartidaAhorcado, ...as: AccionAhorcado[]): PartidaAhorcado => as.reduce(reducirAhorcado, p);
+const letras = (p: PartidaAhorcado, ...ts: string[]): PartidaAhorcado => haz(p, ...ts.map(tecla => ({ tipo: 'letra', tecla }) as const));
 
-/** El banco de prueba de una lengua y un tramo: las palabras que tienen pareja de firma. */
-function bancoDePrueba(lengua: LenguaAhorcado, tramo: Tramo): EntradaAhorcado[] {
-  const todas = PALABRAS[lengua].map(w => entrada(lengua, tramo, w));
-  const solas = new Set(firmasSinPareja(todas));
-  return todas.filter(x => !solas.has(x.firma));
+/** Una partida de la escrita ya con su palabra en juego. */
+function escrita(palabra: string, o: Partial<OpcionesAhorcado> & { pista?: string } = {}): PartidaAhorcado {
+  const p = nuevaPartidaAhorcado({ modo: 'escrita', lengua: 'es', tramo: 'p34', fallosPermitidos: 8, semilla: 7, ...o });
+  return haz(p, { tipo: 'nuevaPalabraEscrita', palabra, pista: o.pista });
 }
 
-/* ── Utilidades ── */
-
-const FOTOGRAMA = 50;
-const haz = (p: PartidaAhorcado, ...as: AccionAhorcado[]) => as.reduce(reducirAhorcado, p);
-function hasta(p: PartidaAhorcado, t: number): PartidaAhorcado {
-  let q = p;
-  for (let a = q.ahora + FOTOGRAMA; a < t; a += FOTOGRAMA) q = reducirAhorcado(q, { tipo: 'tick', ahora: a });
-  return reducirAhorcado(q, { tipo: 'tick', ahora: t });
-}
-const durante = (p: PartidaAhorcado, ms: number) => hasta(p, p.ahora + ms);
-const sinPrevia = (p: PartidaAhorcado) => durante(p, PREVIA);
-
-/** Una partida con estas palabras (dos de la misma firma: una para cada equipo). */
-function partida(palabras: string[], o: Partial<OpcionesAhorcado> & { foco?: string } = {}): PartidaAhorcado {
+/** Una partida de la definición con un banco pequeño. */
+function definicion(palabras: string[], o: Partial<OpcionesAhorcado> = {}): PartidaAhorcado {
   const lengua = o.lengua ?? 'es';
-  const tramo = o.tramo ?? 'p34';
-  const items = palabras.map(w => entrada(lengua, tramo, w));
-  return sinPrevia(nuevaPartidaAhorcado({ lengua, tramo, items, semilla: 7, palabras: 5, globos: 6, ...o }));
+  return nuevaPartidaAhorcado({
+    modo: 'definicion', lengua, tramo: 'p34', fallosPermitidos: 8, semilla: 11, palabras: 3,
+    items: palabras.map(w => entrada(lengua, 'p34', w)), ...o,
+  });
 }
 
-/** Prueba las letras de la palabra del equipo que aún no ha probado, esperando el bloqueo si hace falta. */
-function resolverConLetras(p: PartidaAhorcado, i: IndiceEquipo): PartidaAhorcado {
+/** Una letra del teclado que no está en la palabra en juego y no se ha dicho. */
+const letraQueNoEsta = (p: PartidaAhorcado): string =>
+  TECLADO[p.lengua].find(t => !letrasDe(p.actual!.palabra).includes(t) && estadoTecla(p, t) === 'libre')!;
+
+/** Acierta la palabra en juego letra a letra. */
+const acertar = (p: PartidaAhorcado): PartidaAhorcado => letras(p, ...letrasQueFaltan(p));
+
+/** Pierde la palabra en juego con letras que no están. */
+function perder(p: PartidaAhorcado): PartidaAhorcado {
   let q = p;
-  for (const t of [...new Set(letrasDe(q.equipos[i].item!.palabra))]) {
-    if (q.equipos[i].estado !== 'jugando') break;
-    while (!puedeTocar(q, i) && q.equipos[i].estado === 'jugando') q = durante(q, 100);
-    q = haz(q, { tipo: 'letra', equipo: i, tecla: t });
-  }
+  while (enJuego(q)) q = letras(q, letraQueNoEsta(q));
   return q;
 }
 
-/** Una letra que no está en la palabra del equipo. */
-const letraQueNoEsta = (p: PartidaAhorcado, i: IndiceEquipo): string => {
-  const e = p.equipos[i];
-  return TECLADO[p.lengua].find(t => !letrasDe(e.item!.palabra).includes(t) && !e.probadas.includes(t))!;
-};
-
-/** Falla letras hasta quedarse sin globos (esperando cada bloqueo). */
-function caer(p: PartidaAhorcado, i: IndiceEquipo): PartidaAhorcado {
-  let q = p;
-  while (q.equipos[i].estado === 'jugando') {
-    while (!puedeTocar(q, i) && q.equipos[i].estado === 'jugando') q = durante(q, 100);
-    if (q.equipos[i].estado !== 'jugando') break;
-    q = haz(q, { tipo: 'letra', equipo: i, tecla: letraQueNoEsta(q, i) });
-  }
-  return q;
-}
+const visible = (p: PartidaAhorcado): string => casillasDe(p).map(c => (c.visible ? c.char : '_')).join('');
 
 /* ── Las letras ── */
 
 describe('las letras de cada lengua', () => {
   it('letraBase pliega tildes y diéresis, y la ñ y la ç son teclas propias', () => {
     expect(['á', 'à', 'ä', 'A'].map(letraBase)).toEqual(['A', 'A', 'A', 'A']);
-    expect(['ü', 'ú', 'ï', 'í', 'è', 'ò'].map(letraBase)).toEqual(['U', 'U', 'I', 'I', 'E', 'O']);
+    expect(['ü', 'ú', 'ï', 'í'].map(letraBase)).toEqual(['U', 'U', 'I', 'I']);
     expect(letraBase('ñ')).toBe('Ñ');
     expect(letraBase('ç')).toBe('Ç');
-    expect([' ', '-', '\'', '’', '·'].map(letraBase)).toEqual([null, null, null, null, null]);
+    for (const c of [' ', '-', '\'', '’', '·']) expect(letraBase(c)).toBeNull();
   });
 
   it('una letra descubre todas sus casillas, también con tilde o diéresis, y se ven con su tilde', () => {
-    // Dos palabras de la misma firma: «cigüeña» y «ciruela» (7.7.1)
-    let p = partida(['cigüeña', 'ciruela']);
-    expect(firmaAhorcado('ciruela')).toBe('7.7.1');
-    const i = p.equipos[0].item!.palabra === 'cigüeña' ? 0 : 1;
-    expect(firmaAhorcado('cigüeña')).toBe('7.7.1');
-    p = haz(p, { tipo: 'letra', equipo: i, tecla: 'U' });
-    expect(casillasDe(p.equipos[i]).find(c => c.char === 'ü')!.visible).toBe(true);
-    p = haz(p, { tipo: 'letra', equipo: i, tecla: 'ñ' });
-    expect(casillasDe(p.equipos[i]).find(c => c.char === 'ñ')!.visible).toBe(true);
+    let p = escrita('cigüeña');
+    expect(visible(p)).toBe('_______');
+    p = letras(p, 'U');
+    expect(visible(p)).toBe('___ü___');
+    p = letras(p, 'Ñ');
+    expect(visible(p)).toBe('___ü_ñ_');
     expect(p.eventos.at(-1)).toMatchObject({ tipo: 'acierto', tecla: 'Ñ', cuantas: 1 });
+    p = letras(p, 'A');
+    expect(visible(p)).toBe('___ü_ña');
+    const q = letras(escrita('plátano'), 'A');
+    expect(visible(q)).toBe('__á_a__');
+    expect(q.eventos.at(-1)).toMatchObject({ tipo: 'acierto', tecla: 'A', cuantas: 2 });
   });
 
-  it('la A descubre la «á» y la «a» de «plátano» de una vez', () => {
-    let p = partida(['plátano', 'tomates']);
-    const i = p.equipos[0].item!.palabra === 'plátano' ? 0 : 1;
-    p = haz(p, { tipo: 'letra', equipo: i, tecla: 'a' });
-    const cas = casillasDe(p.equipos[i]);
-    expect(cas.filter(c => c.tecla === 'A').every(c => c.visible)).toBe(true);
-    expect(cas.find(c => c.char === 'á')!.visible).toBe(true);
-    expect(p.eventos.at(-1)).toMatchObject({ tipo: 'acierto', cuantas: 2 });
+  it('en valenciano, el punt volat sale solo y la L descubre las dos eles de «col·legi»; la Ç es una tecla', () => {
+    let p = escrita('col·legi', { lengua: 'va' });
+    expect(visible(p)).toBe('___·____');
+    p = letras(p, 'L');
+    expect(visible(p)).toBe('__l·l___');
+    expect(p.eventos.at(-1)).toMatchObject({ cuantas: 2 });
+    p = letras(escrita('plaça', { lengua: 'va' }), 'Ç');
+    expect(visible(p)).toBe('___ç_');
+    // La Ç no es del teclado castellano: no hace nada
+    const es = escrita('casa');
+    expect(letras(es, 'Ç')).toBe(es);
   });
 
-  it('en valenciano, el punt volat sale solo y la L descubre las tres eles de «col·legi»; la Ç es una tecla', () => {
-    let p = partida(['col·legi', 'motxilla'], { lengua: 'va' });
-    const i = p.equipos[0].item!.palabra === 'col·legi' ? 0 : 1;
-    expect(casillasDe(p.equipos[i]).find(c => c.char === '·')).toMatchObject({ tecla: null, visible: true });
-    p = haz(p, { tipo: 'letra', equipo: i, tecla: 'L' });
-    expect(p.eventos.at(-1)).toMatchObject({ tipo: 'acierto', cuantas: 2 });
-    expect(letrasDe('col·legi')).toEqual(['C', 'O', 'L', 'L', 'E', 'G', 'I']);
-    expect(letrasDe('plaça')).toContain('Ç');
-    expect(TECLADO.va).toContain('Ç');
-    expect(TECLADO.es).not.toContain('Ç');
-  });
-
-  it('el espacio, el guion y el apóstrofo salen solos y la firma cuenta los trozos', () => {
-    expect(firmaAhorcado('ice cream')).toBe('8.6.2');
-    expect(firmaAhorcado('rat-penat')).toBe('8.6.2');
-    expect(firmaAhorcado("o'clock")).toBe('6.4.1');
-    const p = partida(['ice cream', 'red apple'], { lengua: 'en' });
-    for (const e of p.equipos) {
-      const solos = casillasDe(e).filter(c => c.tecla === null);
-      expect(solos.every(c => c.visible)).toBe(true);
-      expect(solos.map(c => c.char)).toEqual([' ']);
-    }
+  it('el espacio, el guion y el apóstrofo salen solos', () => {
+    expect(visible(escrita('ice cream', { lengua: 'en' }))).toBe('___ _____');
+    expect(visible(escrita('rat-penat', { lengua: 'va' }))).toBe('___-_____');
+    expect(visible(escrita("o'clock", { lengua: 'en' }))).toBe("_'_____");
+    expect(visible(escrita("l'aigua", { lengua: 'va' }))).toBe("_'_____");
   });
 
   it('el teclado del ordenador: «á» y la A dan la A; la Ñ solo en castellano y la Ç solo en valenciano', () => {
     expect(letraDeTeclado('es', 'á')).toBe('A');
     expect(letraDeTeclado('es', 'a')).toBe('A');
     expect(letraDeTeclado('es', 'ñ')).toBe('Ñ');
-    expect(letraDeTeclado('en', 'ñ')).toBeNull();
+    expect(letraDeTeclado('va', 'ñ')).toBeNull();
     expect(letraDeTeclado('va', 'ç')).toBe('Ç');
-    expect(letraDeTeclado('es', 'ç')).toBeNull();
+    expect(letraDeTeclado('en', 'ç')).toBeNull();
     expect(letraDeTeclado('es', 'Enter')).toBeNull();
     expect(letraDeTeclado('es', '1')).toBeNull();
-    expect(letraDeTeclado('en', ' ')).toBeNull();
   });
 
-  it('una tecla de otra lengua no hace nada', () => {
-    const p = partida(['gato', 'pato']);
-    expect(haz(p, { tipo: 'letra', equipo: 0, tecla: 'Ç' })).toBe(p);
-    expect(haz(p, { tipo: 'letra', equipo: 0, tecla: '7' })).toBe(p);
-  });
-});
-
-/* ── Globos, bloqueo y «¡Lo sé!» ── */
-
-describe('globos y bloqueo', () => {
-  it('en la previa el teclado espera', () => {
-    const items = ['gato', 'pato'].map(w => entrada('es', 'p34', w));
-    const p = nuevaPartidaAhorcado({ lengua: 'es', tramo: 'p34', items, semilla: 1, palabras: 5, globos: 6 });
-    expect(p.fase).toBe('previa');
-    expect(puedeTocar(p, 0)).toBe(false);
-    expect(sinPrevia(p).fase).toBe('juego');
-  });
-
-  it('una letra probada no hace nada; una que no está revienta un globo y bloquea, más con fallos seguidos', () => {
-    let p = partida(['gato', 'pato']);
-    p = haz(p, { tipo: 'letra', equipo: 0, tecla: 'O' });
-    expect(haz(p, { tipo: 'letra', equipo: 0, tecla: 'O' })).toBe(p);
-    p = haz(p, { tipo: 'letra', equipo: 0, tecla: 'X' });
-    expect(p.equipos[0].globos).toBe(5);
-    expect(alturaDe(p.equipos[0])).toBeCloseTo(5 / 6);
-    expect(p.equipos[0].bloqueoHasta - p.ahora).toBe(BLOQUEO_LETRA.p34);
-    expect(puedeTocar(p, 0)).toBe(false);
-    expect(haz(p, { tipo: 'letra', equipo: 0, tecla: 'Z' })).toBe(p);
-    // El otro equipo no espera
-    expect(puedeTocar(p, 1)).toBe(true);
-    p = durante(p, BLOQUEO_LETRA.p34);
-    p = haz(p, { tipo: 'letra', equipo: 0, tecla: 'Z' });
-    expect(p.equipos[0].bloqueoHasta - p.ahora).toBe(bloqueoTras('p34', 2));
-    expect(bloqueoTras('p34', 2)).toBe(2 * BLOQUEO_LETRA.p34);
-    expect(bloqueoTras('p34', 7)).toBe(3 * BLOQUEO_LETRA.p34);
-    // Una que está pone los seguidos a cero
-    p = durante(p, bloqueoTras('p34', 2));
-    p = haz(p, { tipo: 'letra', equipo: 0, tecla: 'A' });
-    expect(p.equipos[0].seguidos).toBe(0);
-    expect(p.equipos[0].falladas).toEqual(['X', 'Z']);
-  });
-
-  it('sin globos, aterriza: 0 puntos, al repaso, y al otro le quedan 30 s (25 en ESO)', () => {
-    let p = partida(['gato', 'pato']);
-    p = caer(p, 0);
-    expect(p.equipos[0].estado).toBe('aterriza');
-    expect(p.equipos[0].globos).toBe(0);
-    expect(p.equipos[0].puntos).toBe(0);
-    expect(p.equipos[0].noResueltas).toEqual([p.equipos[0].item!.id]);
-    expect(restanteTope(p)).toBe(topeAterriza('p34'));
-    expect(topeAterriza('e12')).toBe(25_000);
-    // La palabra sin descubrir no se ve entera
-    expect(casillasDe(p.equipos[0]).some(c => !c.visible)).toBe(true);
+  it('el estado de cada tecla: libre, está o no está; una letra ya dicha no hace nada', () => {
+    let p = letras(escrita('gato'), 'A', 'Z');
+    expect(estadoTecla(p, 'A')).toBe('esta');
+    expect(estadoTecla(p, 'Z')).toBe('noEsta');
+    expect(estadoTecla(p, 'G')).toBe('libre');
+    expect(letras(p, 'A')).toBe(p);
+    expect(letras(p, 'Z')).toBe(p);
+    p = letras(p, 'z'); // en minúscula, la misma tecla
+    expect(p.fallos).toBe(1);
   });
 });
 
-describe('«¡Lo sé!»', () => {
-  it('rellena los huecos que faltan; bien, puntos extra por las letras distintas que faltaban', () => {
-    let p = partida(['hormiga', 'ciruela']);
-    const i: IndiceEquipo = p.equipos[0].item!.palabra === 'hormiga' ? 0 : 1;
-    p = haz(p, { tipo: 'letra', equipo: i, tecla: 'O' }, { tipo: 'letra', equipo: i, tecla: 'R' });
-    expect(letrasQueFaltan(p.equipos[i])).toEqual(['H', 'M', 'I', 'G', 'A']);
-    p = haz(p, { tipo: 'loSe', equipo: i });
-    expect(p.equipos[i].estado).toBe('escribiendo');
-    expect(puedeComprobar(p, i)).toBe(false);
-    p = haz(p, { tipo: 'letra', equipo: i, tecla: 'H' }, { tipo: 'letra', equipo: i, tecla: 'X' }, { tipo: 'borrar', equipo: i });
-    expect(p.equipos[i].escrito).toEqual(['H']);
-    for (const t of ['M', 'I', 'G', 'A']) p = haz(p, { tipo: 'letra', equipo: i, tecla: t });
-    // No se escribe más de lo que cabe
-    expect(haz(p, { tipo: 'letra', equipo: i, tecla: 'Z' }).equipos[i].escrito).toHaveLength(5);
-    expect(puedeComprobar(p, i)).toBe(true);
-    p = haz(p, { tipo: 'comprobar', equipo: i });
-    const e = p.equipos[i];
-    expect(e.estado).toBe('resuelta');
-    expect(e.conLoSe).toBe(5);
-    // 3 + 6 globos + 5 letras + 1 por ser el primero
-    expect(e.puntosPalabra).toBe(3 + 6 + 5 + 1);
-    expect(casillasDe(e).every(c => c.visible)).toBe(true);
-  });
+/* ── Los fallos y la horca ── */
 
-  it('el extra de «¡Lo sé!» es de 5 como mucho', () => {
-    expect(puntosDeResolver({ globos: 6, faltabanConLoSe: 9, primero: false, racha: false })).toBe(3 + 6 + 5);
-    expect(puntosDeResolver({ globos: 2, faltabanConLoSe: 0, primero: true, racha: true })).toBe(3 + 2 + 1 + PUNTOS_RACHA);
-  });
-
-  it('mal: dos globos, 2,5 s de espera y el panel como estaba; cancelar no cuesta nada', () => {
-    let p = partida(['gato', 'pato']);
-    p = haz(p, { tipo: 'loSe', equipo: 0 }, { tipo: 'cancelar', equipo: 0 });
-    expect(p.equipos[0]).toMatchObject({ estado: 'jugando', globos: 6, bloqueoHasta: 0 });
-    p = haz(p, { tipo: 'loSe', equipo: 0 });
-    for (let k = 0; k < 4; k++) p = haz(p, { tipo: 'letra', equipo: 0, tecla: 'Z' });
-    p = haz(p, { tipo: 'comprobar', equipo: 0 });
-    expect(p.equipos[0]).toMatchObject({ estado: 'jugando', globos: 4, escrito: [], loSeMal: 1, probadas: [] });
-    expect(p.equipos[0].bloqueoHasta - p.ahora).toBe(BLOQUEO_LO_SE);
-    expect(p.eventos.at(-1)).toMatchObject({ tipo: 'loSeMal', cuantas: 2 });
-  });
-
-  it('con un globo o dos, un «¡Lo sé!» fallado aterriza', () => {
-    let p = partida(['gato', 'pato'], { globos: 5 });
-    for (let k = 0; k < 3; k++) { while (!puedeTocar(p, 0)) p = durante(p, 100); p = haz(p, { tipo: 'letra', equipo: 0, tecla: letraQueNoEsta(p, 0) }); }
-    expect(p.equipos[0].globos).toBe(2);
-    while (!puedeTocar(p, 0)) p = durante(p, 100);
-    p = haz(p, { tipo: 'loSe', equipo: 0 });
-    for (let k = 0; k < 4; k++) p = haz(p, { tipo: 'letra', equipo: 0, tecla: 'Z' });
-    p = haz(p, { tipo: 'comprobar', equipo: 0 });
-    expect(p.equipos[0].estado).toBe('aterriza');
-  });
-});
-
-/* ── Puntos, topes, racha, remontada ── */
-
-describe('puntos y tiempos', () => {
-  it('quien resuelve primero se lleva «¡Primero!» y al otro le quedan 20 s (15 en ESO); si se acaban, queda cortada', () => {
-    let p = partida(['gato', 'pato']);
-    p = resolverConLetras(p, 0);
-    expect(p.equipos[0]).toMatchObject({ estado: 'resuelta', primero: true, puntosPalabra: 3 + 6 + 1 });
-    expect(restanteTope(p)).toBe(topeResuelve('p34'));
-    expect(topeResuelve('e34')).toBe(15_000);
-    p = durante(p, topeResuelve('p34'));
-    expect(p.equipos[1].estado).toBe('cortada');
-    expect(p.equipos[1].puntos).toBe(0);
-    expect(p.fase).toBe('palabra');
-  });
-
-  it('el segundo en resolver no es «Primero»', () => {
-    let p = partida(['gato', 'pato']);
-    p = resolverConLetras(p, 0);
-    p = resolverConLetras(p, 1);
-    expect(p.equipos[1]).toMatchObject({ estado: 'resuelta', primero: false, puntosPalabra: 3 + 6 });
-    expect(p.fase).toBe('palabra');
-  });
-
-  it('si ya corría un tope, se queda el más corto', () => {
-    let p = partida(['gato', 'pato']);
-    p = resolverConLetras(p, 0);
-    const tope = p.tope;
-    // El rojo ya ha acabado: el azul aterriza y no alarga nada (ni pone otro tope)
-    p = caer(p, 1);
-    expect(p.fase).toBe('palabra');
-    expect(tope).not.toBeNull();
-    // Primero aterriza uno (30 s) y después resuelve el otro: el tope del primero no se alarga
-    let q = partida(['gato', 'pato']);
-    q = caer(q, 0);
-    const t1 = q.tope!;
-    expect(q.topeMotivo).toBe('aterriza');
-    expect(t1 - q.ahora).toBe(topeAterriza('p34'));
-  });
-
-  it('las tarjetas «La palabra» se ven 7 s o hasta «Seguir»; después, la palabra siguiente', () => {
-    let p = partida(['gato', 'pato']);
-    p = resolverConLetras(resolverConLetras(p, 0), 1);
-    expect(p.fase).toBe('palabra');
-    const q = durante(p, LA_PALABRA);
-    expect(q.fase).toBe('previa');
-    expect(q.ronda).toBe(2);
-    const s = haz(p, { tipo: 'seguir' });
-    expect(s.fase).toBe('previa');
-    expect(s.equipos[0].estado).toBe('jugando');
-  });
-
-  it('la tercera palabra seguida perfecta suma la racha; un fallo la corta', () => {
-    let p = partida(['gato', 'pato']);
-    for (let k = 0; k < 3; k++) {
-      p = resolverConLetras(p, 0);
-      p = resolverConLetras(p, 1);
-      if (k < 2) p = sinPrevia(haz(p, { tipo: 'seguir' }));
+describe('los fallos y los trazos de la horca', () => {
+  it(`la horca tiene ${TRAZOS} trazos y se empieza con los que no son fallos`, () => {
+    expect(TRAZOS).toBe(11);
+    expect(FALLOS_PERMITIDOS).toEqual([6, 8, 10]);
+    expect(trazosIniciales(6)).toBe(5);
+    expect(trazosIniciales(8)).toBe(3);
+    expect(trazosIniciales(10)).toBe(1);
+    expect(TRAZOS_HORCA).toHaveLength(TRAZOS);
+    expect(TRAZOS_HORCA.map(t => t.id)).toEqual([
+      'base', 'poste', 'viga', 'refuerzo', 'cuerda', 'cabeza', 'cuerpo', 'brazoIzquierdo', 'brazoDerecho', 'piernaIzquierda', 'piernaDerecha',
+    ]);
+    for (const t of TRAZOS_HORCA) {
+      expect(longitudTrazo(t)).toBeGreaterThan(0);
+      const xs = t.tipo === 'linea' ? [t.x1, t.x2] : [t.cx - t.r, t.cx + t.r];
+      const ys = t.tipo === 'linea' ? [t.y1, t.y2] : [t.cy - t.r, t.cy + t.r];
+      for (const x of xs) { expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(LIENZO_HORCA.ancho); }
+      for (const y of ys) { expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThanOrEqual(LIENZO_HORCA.alto); }
     }
-    expect(p.equipos[0].conRacha).toBe(true);
-    expect(p.equipos[0].racha).toBe(0);
-    expect(p.equipos[0].puntosPalabra).toBe(3 + 6 + 1 + PUNTOS_RACHA);
-    expect(p.eventos.some(e => e.tipo === 'racha' && e.equipo === 0)).toBe(true);
-    // Con un fallo en medio, no
-    let q = partida(['gato', 'pato']);
-    for (let k = 0; k < 3; k++) {
-      if (k === 1) q = haz(q, { tipo: 'letra', equipo: 0, tecla: letraQueNoEsta(q, 0) });
-      q = resolverConLetras(q, 0);
-      q = resolverConLetras(q, 1);
-      if (k < 2) q = sinPrevia(haz(q, { tipo: 'seguir' }));
-    }
-    expect(q.equipos[0].conRacha).toBe(false);
   });
 
-  it(`quien va ${REMONTADA} puntos o más por detrás recibe un globo de ayuda`, () => {
-    let p = partida(['gato', 'pato']);
-    p = resolverConLetras(p, 0);
-    p = caer(p, 1);
-    p = haz(p, { tipo: 'seguir' });
-    expect(p.equipos[0].puntos - p.equipos[1].puntos).toBeGreaterThanOrEqual(REMONTADA);
-    expect(p.equipos[1]).toMatchObject({ ayuda: true, globosMax: 7, globos: 7 });
-    expect(p.equipos[0]).toMatchObject({ ayuda: false, globosMax: 6 });
-    expect(p.eventos.some(e => e.tipo === 'ayuda' && e.equipo === 1)).toBe(true);
-  });
-
-  it('«Saltar palabra» la deja sin resolver y cuenta como aterrizada para el tope del otro', () => {
-    let p = partida(['gato', 'pato']);
-    p = haz(p, { tipo: 'saltar', equipo: 1 });
-    expect(p.equipos[1].estado).toBe('saltada');
-    expect(p.equipos[1].noResueltas).toHaveLength(1);
-    expect(p.topeMotivo).toBe('aterriza');
-    expect(restanteTope(p)).toBe(topeAterriza('p34'));
-    expect(haz(p, { tipo: 'saltar', equipo: 1 })).toBe(p);
-  });
-
-  it('la tarjeta del acierto trampa sale con `ojo` solo si salió sin fallar nada', () => {
-    const items = ['gato', 'pato'].map(w => entrada('es', 'p34', w, { ojo: true }));
-    let p = sinPrevia(nuevaPartidaAhorcado({ lengua: 'es', tramo: 'p34', items, semilla: 3, palabras: 5, globos: 6 }));
-    p = resolverConLetras(p, 0);
-    expect(aciertoTrampa(p.equipos[0])).toBe(true);
-    p = haz(p, { tipo: 'letra', equipo: 1, tecla: letraQueNoEsta(p, 1) });
-    p = durante(p, 2000);
-    p = resolverConLetras(p, 1);
-    expect(aciertoTrampa(p.equipos[1])).toBe(false);
-  });
-});
-
-/* ── La firma, el final, el desempate ── */
-
-describe('las palabras de los dos equipos', () => {
-  it('la palabra n.º k de los dos tiene la misma firma y nunca es la misma', () => {
-    for (const lengua of ['es', 'va', 'en'] as const) {
-      const items = bancoDePrueba(lengua, 'p56');
-      for (let s = 1; s <= 30; s++) {
-        let p = nuevaPartidaAhorcado({ lengua, tramo: 'p56', items, semilla: s, palabras: 7, globos: 6 });
-        for (let k = 0; k < 7; k++) {
-          const [a, b] = p.equipos;
-          expect(a.item!.firma).toBe(b.item!.firma);
-          expect(a.item!.id).not.toBe(b.item!.id);
-          p = haz(sinPrevia(p), { tipo: 'saltar', equipo: 0 }, { tipo: 'saltar', equipo: 1 }, { tipo: 'seguir' });
-        }
-        // Nadie repite palabra en la partida
-        for (const e of p.equipos) expect(new Set(e.dados).size).toBe(e.dados.length);
+  for (const n of [6, 8, 10]) {
+    it(`con ${n} fallos permitidos: cada fallo añade un trazo y con el último la palabra se pierde`, () => {
+      let p = escrita('gato', { fallosPermitidos: n });
+      expect(trazosDe(p)).toBe(TRAZOS - n);
+      expect(fallosQueQuedan(p)).toBe(n);
+      p = letras(p, 'A'); // está: ni trazo ni fallo
+      expect(trazosDe(p)).toBe(TRAZOS - n);
+      for (let k = 1; k <= n; k++) {
+        expect(p.estado).toBe('jugando');
+        p = letras(p, letraQueNoEsta(p));
+        expect(trazosDe(p)).toBe(TRAZOS - n + k);
+        expect(fallosQueQuedan(p)).toBe(n - k);
       }
-    }
-  });
-
-  it('nadie recibe una palabra que el otro ya tuvo y las dos son de la misma firma, también con la revancha', () => {
-    // Con los bancos de verdad, los vistos encadenados como en la pantalla y «Revancha con las difíciles».
-    // Se para en 9 rondas: en la 10.ª, con todo saltado, empieza el desempate con un reparto nuevo.
-    for (const lengua of ['es', 'va', 'en'] as const) for (const tramo of TRAMOS.map(t => t.id)) {
-      for (const foco of [MEZCLA, ...new Set(bancoAhorcado(lengua, tramo).filter(x => x.tramos.includes(tramo)).map(x => x.foco))]) {
-        const items = itemsDe(bancoAhorcado(lengua, tramo), tramo, foco);
-        const porId = new Map(items.map(x => [x.id, x]));
-        let vistos: string[] = [], revancha: string[] = [];
-        for (let s = 1; s <= 30; s++) {
-          let p = nuevaPartidaAhorcado({ lengua, tramo, items, semilla: s, palabras: 10, globos: 6, vistos, revancha });
-          for (let k = 0; k < 9; k++) p = haz(sinPrevia(p), { tipo: 'saltar', equipo: 0 }, { tipo: 'saltar', equipo: 1 }, { tipo: 'seguir' });
-          const [a, b] = [p.equipos[0].dados, p.equipos[1].dados];
-          for (let k = 0; k < 10; k++) {
-            const d = `${lengua} ${tramo} ${foco} ${s} ${k + 1}: ${a[k]} / ${b[k]}`;
-            expect(porId.get(a[k])!.firma, d).toBe(porId.get(b[k])!.firma);
-            expect(a.slice(0, k), d).not.toContain(b[k]);
-            expect(b.slice(0, k), d).not.toContain(a[k]);
-          }
-          vistos = [...vistos, ...a, ...b].slice(-200);
-          revancha = dificilesDePartida(p).slice(0, 3);
-        }
-      }
-    }
-  });
-
-  it('la palabra de desempate es de la misma firma para los dos aunque la pareja de una firma ya haya salido', () => {
-    // Tres palabras de una firma («gato», «pato», «mesa») y dos de otra («barco», «campo»). Si la ronda gasta dos de
-    // la primera, queda una sola de ella libre: el desempate no puede darla a uno y otra de otra firma al otro.
-    let vistas = 0;
-    for (let s = 1; s <= 60; s++) {
-      const items = ['gato', 'pato', 'mesa', 'barco', 'campo'].map(w => entrada('es', 'p34', w));
-      let p = sinPrevia(nuevaPartidaAhorcado({ lengua: 'es', tramo: 'p34', items, semilla: s, palabras: 1, globos: 6 }));
-      if (p.equipos[0].item!.firma === firmaAhorcado('gato')) vistas++;
-      p = haz(caer(caer(p, 0), 1), { tipo: 'seguir' });
-      expect(p.desempate).toBe(1);
-      const [a, b] = p.equipos;
-      expect(a.item!.firma, `semilla ${s}: ${a.item!.palabra} / ${b.item!.palabra}`).toBe(b.item!.firma);
-      expect(a.item!.id).not.toBe(b.item!.id);
-      // Y ninguna de las dos había salido en la partida
-      expect(dadosDePartida(p).filter(id => id === a.item!.id || id === b.item!.id)).toHaveLength(2);
-    }
-    // El caso de la pareja gastada se ha dado de verdad
-    expect(vistas).toBeGreaterThan(5);
-  });
-});
-
-describe('el final', () => {
-  /** Juega una partida con las acciones de cada ronda. */
-  function rondas(p: PartidaAhorcado, n: number, ronda: (q: PartidaAhorcado, k: number) => PartidaAhorcado): PartidaAhorcado {
-    let q = p;
-    for (let k = 0; k < n; k++) {
-      q = ronda(q, k);
-      q = haz(q, { tipo: 'seguir' });
-      if (q.fase === 'previa') q = sinPrevia(q);
-    }
-    return q;
+      expect(trazosDe(p)).toBe(TRAZOS);
+      expect(p.estado).toBe('perdida');
+      expect(p.eventos.slice(-2).map(e => e.tipo)).toEqual(['fallo', 'perdida']);
+      expect(p.eventos.at(-2)).toMatchObject({ quedan: 0 });
+      expect(p).toMatchObject({ acertadas: 0, jugadas: 1 });
+      // Perdida, todo se ve y se sabe lo que faltaba; ya no se puede tocar nada
+      expect(casillasDe(p).every(c => c.visible)).toBe(true);
+      expect(casillasDe(p).filter(c => !c.descubierta).map(c => c.char).join('')).toBe('gto');
+      expect(letras(p, 'G')).toBe(p);
+      expect(haz(p, { tipo: 'pista' })).toBe(p);
+      expect(haz(p, { tipo: 'resolver', texto: 'gato' })).toBe(p);
+    });
   }
 
-  it('gana quien tiene más puntos; el cierre y el fin', () => {
-    let p = partida(['gato', 'pato'], { palabras: 2 });
-    p = rondas(p, 2, q => resolverConLetras(caer(q, 1), 0));
-    expect(p.fase).toBe('cierre');
-    expect(p.ganador).toEqual([0]);
-    expect(durante(p, CIERRE).fase).toBe('fin');
-  });
-
-  it('con los mismos puntos, gana quien resolvió más palabras', () => {
-    // Rojo: una resuelta perfecta con «Primero» (3 + 6 + 1 = 10) y una aterrizada. Azul: dos resueltas de 5 puntos
-    let p = partida(['gato', 'pato'], { palabras: 2, globos: 6 });
-    p = resolverConLetras(p, 0);
-    for (let k = 0; k < 4; k++) { while (!puedeTocar(p, 1)) p = durante(p, 100); p = haz(p, { tipo: 'letra', equipo: 1, tecla: letraQueNoEsta(p, 1) }); }
-    while (!puedeTocar(p, 1)) p = durante(p, 100);
-    p = resolverConLetras(p, 1);
-    expect(p.equipos[1].puntosPalabra).toBe(5);
-    p = sinPrevia(haz(p, { tipo: 'seguir' }));
-    p = caer(p, 0);
-    for (let k = 0; k < 3; k++) { while (!puedeTocar(p, 1)) p = durante(p, 100); p = haz(p, { tipo: 'letra', equipo: 1, tecla: letraQueNoEsta(p, 1) }); }
-    while (!puedeTocar(p, 1)) p = durante(p, 100);
-    p = resolverConLetras(p, 1);
-    // 3 + 3 globos + 1 por ser el único que la resolvió
-    expect(p.equipos[1].puntosPalabra).toBe(7);
-    // Aún no empatan: el rojo 10, el azul 12; se comprueba la regla con un empate a puntos de verdad más abajo
-    p = haz(p, { tipo: 'seguir' });
-    expect(p.ganador).toEqual([1]);
-  });
-
-  it('empate a puntos y a resueltas: desempate, y gana el primero que resuelve', () => {
-    let p = partida(['gato', 'pato', 'pelo', 'mesa'], { palabras: 1 });
-    p = caer(p, 0);
-    p = caer(p, 1);
-    p = haz(p, { tipo: 'seguir' });
-    expect(p.desempate).toBe(1);
-    expect(p.fase).toBe('previa');
-    p = sinPrevia(p);
-    expect(p.fase).toBe('desempate');
-    expect(p.equipos[0].item!.firma).toBe(p.equipos[1].item!.firma);
-    expect(restanteTope(p)).toBeNull();
-    p = resolverConLetras(p, 1);
-    expect(p.fase).toBe('cierre');
-    expect(p.ganador).toEqual([1]);
-    // Los puntos no cambian en el desempate
-    expect(p.equipos[1].puntos).toBe(0);
-  });
-
-  it('al empezar el desempate, lo último de cada equipo para el lector de pantalla es la palabra nueva, no lo de antes', () => {
-    // Si no, el aviso decía «¡resuelta! Era …» o «sin globos. Era …» con la palabra de desempate, antes de tocar nada
-    let p = partida(['gato', 'pato', 'pelo', 'mesa'], { palabras: 1 });
-    p = caer(p, 0);
-    p = caer(p, 1);
-    expect(ultimoEventoDe(p, 0)?.tipo).toBe('aterriza');
-    p = haz(p, { tipo: 'seguir' });
-    expect(p.desempate).toBe(1);
-    for (const i of [0, 1] as const) expect(ultimoEventoDe(p, i)?.tipo).toBe('desempate');
-    p = sinPrevia(p);
-    p = haz(p, { tipo: 'letra', equipo: 0, tecla: letraQueNoEsta(p, 0) });
-    expect(ultimoEventoDe(p, 0)?.tipo).toBe('fallo');
-    expect(ultimoEventoDe(p, 1)?.tipo).toBe('desempate');
-  });
-
-  it(`si los dos aterrizan en el desempate, otra; tras ${MAX_DESEMPATE}, empate`, () => {
-    let p = partida(['gato', 'pato', 'pelo', 'mesa'], { palabras: 1 });
-    p = haz(caer(caer(p, 0), 1), { tipo: 'seguir' });
-    for (let k = 1; k <= MAX_DESEMPATE; k++) {
-      expect(p.desempate).toBe(k);
-      p = sinPrevia(p);
-      // En el desempate, aterrizar no pone tope al otro
-      p = caer(p, 0);
-      expect(p.tope).toBeNull();
-      p = caer(p, 1);
-      p = haz(p, { tipo: 'seguir' });
-    }
-    expect(p.fase).toBe('cierre');
-    expect(p.ganador).toEqual([0, 1]);
+  it('acertar todas las letras acierta la palabra: al marcador y al historial', () => {
+    const p = acertar(letras(escrita('gato'), 'Z'));
+    expect(p.estado).toBe('acertada');
+    expect(p).toMatchObject({ acertadas: 1, jugadas: 1 });
+    expect(p.historial[0]).toMatchObject({ acertada: true, conResolver: false, noEstan: ['Z'], fallos: 1, pistas: 0 });
+    expect(p.eventos.at(-1)!.tipo).toBe('acertada');
   });
 });
 
-/* ── Individual ── */
+/* ── «Resolver» ── */
 
-describe('Individual', () => {
-  it('un solo panel, sin tope ni «¡Primero!», y gana él', () => {
-    const items = ['gato', 'pato'].map(w => entrada('es', 'p34', w));
-    let p = sinPrevia(nuevaPartidaAhorcado({ lengua: 'es', tramo: 'p34', items, semilla: 2, palabras: 1, globos: 6, solo: true }));
-    expect(p.equipos[1].item).toBeNull();
-    expect(puedeTocar(p, 1)).toBe(false);
-    expect(haz(p, { tipo: 'letra', equipo: 1, tecla: 'A' })).toBe(p);
-    p = resolverConLetras(p, 0);
-    expect(p.equipos[0]).toMatchObject({ primero: false, puntosPalabra: 3 + 6 });
-    expect(p.tope).toBeNull();
-    expect(p.fase).toBe('palabra');
-    p = haz(p, { tipo: 'seguir' });
-    expect(p.ganador).toEqual([0]);
+describe('«Resolver»', () => {
+  it('bien, se acierta, sin mirar tildes, mayúsculas, espacios ni guiones', () => {
+    expect(esLaPalabra('CIGUEÑA', 'cigüeña')).toBe(true);
+    expect(esLaPalabra('cigüeña', 'cigüeña')).toBe(true);
+    expect(esLaPalabra('ciguena', 'cigüeña')).toBe(false);
+    expect(esLaPalabra('ice-cream', 'ice cream')).toBe(true);
+    expect(esLaPalabra('col·legi', 'col·legi')).toBe(true);
+    expect(esLaPalabra('collegi', 'col·legi')).toBe(true);
+    // La ela geminada como se escribe sin teclado catalán: «l.l» o la «ŀ» de un carácter (la que acepta la palabra escrita)
+    expect(esLaPalabra('col.legi', 'col·legi')).toBe(true);
+    expect(esLaPalabra('COL.LEGI', 'col·legi')).toBe(true);
+    expect(esLaPalabra('coŀlegi', 'col·legi')).toBe(true);
+    expect(esLaPalabra('COĿLEGI', 'col·legi')).toBe(true);
+    expect(esLaPalabra('col•legi', 'col·legi')).toBe(true);
+    expect(esLaPalabra('co.legi', 'col·legi')).toBe(false);
+    expect(esLaPalabra('gato1', 'gato')).toBe(false);
+    expect(esLaPalabra('gat', 'gato')).toBe(false);
+    expect(esLaPalabra('', 'gato')).toBe(false);
+    const p = haz(escrita('cigüeña'), { tipo: 'resolver', texto: '  Cigueña ' });
+    expect(p.estado).toBe('acertada');
+    expect(p.historial[0]).toMatchObject({ acertada: true, conResolver: true });
+    expect(casillasDe(p).filter(c => !c.descubierta)).toHaveLength(7);
   });
 
-  it('el récord se guarda por lengua, tramo, foco, globos y palabras, y solo si mejora', () => {
-    const m = new Map<string, string>();
-    vi.stubGlobal('localStorage', { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => m.set(k, v) });
-    try {
-      const clave = claveRecordAhorcado('va', 'p56', 'ortografia', 6, 7);
-      expect(clave).toBe('va|p56|ortografia|6|7');
-      expect(leerRecordAhorcado(clave)).toBeNull();
-      expect(apuntarRecordAhorcado(clave, { puntos: 30, resueltas: 5 })).toBeNull();
-      expect(apuntarRecordAhorcado(clave, { puntos: 25, resueltas: 7 })).toEqual({ puntos: 30, resueltas: 5 });
-      expect(leerRecordAhorcado(clave)).toEqual({ puntos: 30, resueltas: 5 });
-      apuntarRecordAhorcado(clave, { puntos: 30, resueltas: 6 });
-      expect(leerRecordAhorcado(clave)).toEqual({ puntos: 30, resueltas: 6 });
-      expect(JSON.parse(m.get('aulapro_ahorcado_record')!)).toHaveProperty(clave);
-      expect(leerRecordAhorcado(claveRecordAhorcado('es', 'p56', 'ortografia', 6, 7))).toBeNull();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+  it('mal, un trazo más (uno, no dos); vacío, nada', () => {
+    let p = escrita('gato');
+    expect(haz(p, { tipo: 'resolver', texto: '   ' })).toBe(p);
+    p = haz(p, { tipo: 'resolver', texto: 'pato' });
+    expect(p.estado).toBe('jugando');
+    expect(p.fallos).toBe(1);
+    expect(trazosDe(p)).toBe(trazosIniciales(8) + 1);
+    expect(p.intentos).toEqual(['pato']);
+    expect(p.eventos.at(-1)).toMatchObject({ tipo: 'resolverMal', quedan: 7 });
+  });
+
+  it('un «Resolver» fallado con el último fallo pierde la palabra', () => {
+    let p = escrita('gato', { fallosPermitidos: 6 });
+    for (let k = 0; k < 5; k++) p = letras(p, letraQueNoEsta(p));
+    p = haz(p, { tipo: 'resolver', texto: 'pato' });
+    expect(p.estado).toBe('perdida');
+    expect(trazosDe(p)).toBe(TRAZOS);
   });
 });
 
-/* ── El repaso ── */
+/* ── «Pista» ── */
+
+describe('«Pista»', () => {
+  it('descubre una letra entera que aún no estaba, sin trazo, y se cuenta', () => {
+    let p = letras(escrita('ballena'), 'B');
+    const antes = trazosDe(p);
+    p = haz(p, { tipo: 'pista' });
+    const ev = p.eventos.at(-1)!;
+    expect(ev.tipo).toBe('pistaLetra');
+    expect(['A', 'L', 'E', 'N']).toContain(ev.tecla);
+    expect(ev.cuantas).toBe(letrasDe('ballena').filter(x => x === ev.tecla).length);
+    expect(casillasDe(p).filter(c => c.tecla === ev.tecla).every(c => c.visible)).toBe(true);
+    expect(estadoTecla(p, ev.tecla!)).toBe('esta');
+    expect(trazosDe(p)).toBe(antes);
+    expect(p.fallos).toBe(0);
+    expect(p.pistas).toBe(1);
+    // La letra de la pista ya no se puede decir
+    expect(letras(p, ev.tecla!)).toBe(p);
+    p = acertar(p);
+    expect(p.historial[0]).toMatchObject({ acertada: true, pistas: 1 });
+  });
+
+  it('como mucho una letra por cada tres distintas (y al menos una), y nunca la última que falta', () => {
+    expect(maxPistasDeLetra('gato')).toBe(1); // 4 distintas
+    expect(maxPistasDeLetra('ballena')).toBe(1); // B A L E N: 5
+    expect(maxPistasDeLetra('murciélago')).toBe(3); // M U R C I E L A G O: 10
+    expect(maxPistasDeLetra('aa')).toBe(1);
+    // «murciélago»: tres pistas y ya no quedan
+    let p = escrita('murciélago');
+    expect(pistasQueQuedan(p)).toBe(3);
+    p = haz(p, { tipo: 'pista' }, { tipo: 'pista' }, { tipo: 'pista' });
+    expect(p.porPista).toHaveLength(3);
+    expect(puedePista(p)).toBe(false);
+    expect(haz(p, { tipo: 'pista' })).toBe(p);
+    // Con una sola letra por descubrir, ninguna pista (sería la última)
+    let q = letras(escrita('murciélago'), 'M', 'U', 'R', 'C', 'I', 'E', 'L', 'A', 'G');
+    expect(letrasQueFaltan(q)).toEqual(['O']);
+    expect(puedePista(q)).toBe(false);
+    expect(haz(q, { tipo: 'pista' })).toBe(q);
+    // «aa»: una sola letra distinta, nunca hay pista
+    q = escrita('aa');
+    expect(puedePista(q)).toBe(false);
+  });
+
+  it('en cientos de palabras, la pista nunca resuelve la palabra ni pasa del límite', () => {
+    for (const w of ['gato', 'mariposa', 'cigüeña', 'murciélago', 'ice cream', 'hipopótamo', 'ferrocarril', 'oso']) {
+      for (let s = 1; s <= 40; s++) {
+        let p = escrita(w, { semilla: s });
+        for (let k = 0; k < 10; k++) p = haz(p, { tipo: 'pista' });
+        expect(p.estado, `${w} ${s}`).toBe('jugando');
+        expect(letrasQueFaltan(p).length, `${w} ${s}`).toBeGreaterThanOrEqual(1);
+        expect(p.porPista.length).toBeLessThanOrEqual(maxPistasDeLetra(w));
+        expect(new Set(p.porPista).size).toBe(p.porPista.length);
+      }
+    }
+  });
+
+  it('en la escrita, la primera enseña la pista de texto y las siguientes, letras', () => {
+    let p = escrita('murciélago', { pista: '  Vuela de noche  ' });
+    expect(p.actual!.pistaTexto).toBe('Vuela de noche');
+    expect(pistasQueQuedan(p)).toBe(4);
+    p = haz(p, { tipo: 'pista' });
+    expect(p).toMatchObject({ pistaTextoVista: true, pistas: 1, porPista: [] });
+    expect(p.eventos.at(-1)!.tipo).toBe('pistaTexto');
+    expect(avisoDeEvento(p.eventos.at(-1)!, p.actual!.pistaTexto)).toEqual({ texto: 'Pista: {pista}', vars: { pista: 'Vuela de noche' } });
+    p = haz(p, { tipo: 'pista' });
+    expect(p.eventos.at(-1)!.tipo).toBe('pistaLetra');
+    expect(p).toMatchObject({ pistas: 2 });
+    expect(p.porPista).toHaveLength(1);
+  });
+
+  it('la pista que lleva la palabra no se guarda (y la palabra empieza igual)', () => {
+    const p = escrita('gato', { pista: 'Un GATO pequeño' });
+    expect(p.actual!.palabra).toBe('gato');
+    expect(p.actual!.pistaTexto).toBeNull();
+  });
+
+  it('con la misma semilla, la misma pista; con otra, puede ser otra', () => {
+    const a = haz(escrita('murciélago', { semilla: 3 }), { tipo: 'pista' }, { tipo: 'pista' });
+    const b = haz(escrita('murciélago', { semilla: 3 }), { tipo: 'pista' }, { tipo: 'pista' });
+    expect(a.porPista).toEqual(b.porPista);
+    const distintas = new Set(Array.from({ length: 20 }, (_, s) => haz(escrita('murciélago', { semilla: s }), { tipo: 'pista' }).porPista[0]));
+    expect(distintas.size).toBeGreaterThan(2);
+  });
+});
+
+/* ── La palabra escrita a mano ── */
+
+describe('la palabra escrita a mano', () => {
+  it('vale con letras de su teclado, tildes y diéresis, y se guarda en minúscula y sin espacios en los extremos', () => {
+    expect(validarPalabraEscrita('  Cigüeña ', 'es')).toEqual({ ok: true, palabra: 'cigüeña' });
+    expect(validarPalabraEscrita('CAMIÓN', 'es')).toEqual({ ok: true, palabra: 'camión' });
+    expect(validarPalabraEscrita('ice   cream', 'en')).toEqual({ ok: true, palabra: 'ice cream' });
+    expect(validarPalabraEscrita("o'clock", 'en')).toEqual({ ok: true, palabra: "o'clock" });
+    expect(validarPalabraEscrita('rat-penat', 'va')).toEqual({ ok: true, palabra: 'rat-penat' });
+    expect(validarPalabraEscrita('col·legi', 'va')).toEqual({ ok: true, palabra: 'col·legi' });
+    expect(validarPalabraEscrita('col.legi', 'va')).toEqual({ ok: true, palabra: 'col·legi' });
+    expect(validarPalabraEscrita('coŀlegi', 'va')).toEqual({ ok: true, palabra: 'col·legi' });
+    // Lo que la palabra escrita da por bueno, «Resolver» también
+    for (const x of ['col.legi', 'coŀlegi', 'col·legi', 'collegi']) expect(esLaPalabra(x, 'col·legi'), x).toBe(true);
+    // En castellano, el punto no se lee como punt volat
+    expect(validarPalabraEscrita('col.legio', 'es')).toEqual({ ok: false, motivo: 'simbolo', caracter: '.' });
+    expect(validarPalabraEscrita('plaça', 'va')).toEqual({ ok: true, palabra: 'plaça' });
+    expect(validarPalabraEscrita('pingüí', 'va')).toEqual({ ok: true, palabra: 'pingüí' });
+    expect(validarPalabraEscrita('sí', 'es')).toEqual({ ok: true, palabra: 'sí' });
+  });
+
+  it('no vale vacía, de una letra, con cifras, con letras de otro teclado, con signos o demasiado larga', () => {
+    expect(validarPalabraEscrita('', 'es')).toEqual({ ok: false, motivo: 'vacia' });
+    expect(validarPalabraEscrita('    ', 'es')).toEqual({ ok: false, motivo: 'vacia' });
+    expect(validarPalabraEscrita('a', 'es')).toEqual({ ok: false, motivo: 'corta' });
+    expect(validarPalabraEscrita('Á', 'es')).toEqual({ ok: false, motivo: 'corta' });
+    expect(validarPalabraEscrita('gato3', 'es')).toEqual({ ok: false, motivo: 'numero', caracter: '3' });
+    expect(validarPalabraEscrita('niño', 'en')).toEqual({ ok: false, motivo: 'otroTeclado', caracter: 'ñ' });
+    expect(validarPalabraEscrita('niño', 'va')).toEqual({ ok: false, motivo: 'otroTeclado', caracter: 'ñ' });
+    expect(validarPalabraEscrita('plaça', 'es')).toEqual({ ok: false, motivo: 'otroTeclado', caracter: 'ç' });
+    expect(validarPalabraEscrita('straße', 'en')).toEqual({ ok: false, motivo: 'otroTeclado', caracter: 'ß' });
+    expect(validarPalabraEscrita('γάτα', 'es')).toEqual({ ok: false, motivo: 'otroTeclado', caracter: 'γ' });
+    expect(validarPalabraEscrita('gato!', 'es')).toEqual({ ok: false, motivo: 'simbolo', caracter: '!' });
+    expect(validarPalabraEscrita('¿qué?', 'es')).toEqual({ ok: false, motivo: 'simbolo', caracter: '¿' });
+    expect(validarPalabraEscrita('a'.repeat(MAX_LETRAS_ESCRITA), 'es')).toMatchObject({ ok: true });
+    expect(validarPalabraEscrita('a'.repeat(MAX_LETRAS_ESCRITA + 1), 'es')).toEqual({ ok: false, motivo: 'larga' });
+    expect(validarPalabraEscrita('-gato', 'es')).toEqual({ ok: false, motivo: 'separadores' });
+    expect(validarPalabraEscrita('gato-', 'es')).toEqual({ ok: false, motivo: 'separadores' });
+    expect(validarPalabraEscrita('ga--to', 'es')).toEqual({ ok: false, motivo: 'separadores' });
+    expect(validarPalabraEscrita("ga -to", 'es')).toEqual({ ok: false, motivo: 'separadores' });
+    expect(validarPalabraEscrita('co·legi', 'va')).toEqual({ ok: false, motivo: 'puntVolat' });
+    expect(validarPalabraEscrita('gat.to', 'es')).toEqual({ ok: false, motivo: 'simbolo', caracter: '.' });
+  });
+
+  it('la pista opcional: vacía es ninguna; larga o con la palabra dentro, no vale', () => {
+    expect(validarPistaEscrita('   ', 'gato')).toEqual({ ok: true, pista: null });
+    expect(validarPistaEscrita(undefined, 'gato')).toEqual({ ok: true, pista: null });
+    expect(validarPistaEscrita(' Animal que maúlla ', 'gato')).toEqual({ ok: true, pista: 'Animal que maúlla' });
+    expect(validarPistaEscrita('x'.repeat(121), 'gato')).toEqual({ ok: false, motivo: 'larga' });
+    expect(validarPistaEscrita('Es un gato.', 'gato')).toEqual({ ok: false, motivo: 'contienePalabra' });
+    expect(validarPistaEscrita('Ave: CIGUEÑA blanca', 'cigüeña')).toEqual({ ok: false, motivo: 'contienePalabra' });
+    // Que la palabra aparezca dentro de otra no la delata
+    expect(validarPistaEscrita('Pasos largos', 'sol')).toEqual({ ok: true, pista: 'Pasos largos' });
+  });
+
+  it('la pista tampoco puede llevar la palabra en plural, de su familia, deletreada, en sílabas, junta ni sin su artículo', () => {
+    const no = { ok: false, motivo: 'contienePalabra' };
+    // En plural o de su familia
+    expect(validarPistaEscrita('Tiene muchos gatos', 'gato')).toEqual(no);
+    expect(validarPistaEscrita('Un gatito', 'gato')).toEqual(no);
+    expect(validarPistaEscrita('las mariposas vuelan', 'mariposa')).toEqual(no);
+    expect(validarPistaEscrita('Una mariposilla', 'mariposa')).toEqual(no);
+    expect(validarPistaEscrita('Una casita', 'casa')).toEqual(no);
+    expect(validarPistaEscrita('Hay girasoles', 'sol')).toEqual(no);
+    // Deletreada o en sílabas
+    expect(validarPistaEscrita('Se escribe G-A-T-O', 'gato')).toEqual(no);
+    expect(validarPistaEscrita('g a t o', 'gato')).toEqual(no);
+    expect(validarPistaEscrita('empieza por ga-to', 'gato')).toEqual(no);
+    expect(validarPistaEscrita('ma-ri-po-sa', 'mariposa')).toEqual(no);
+    expect(validarPistaEscrita('S-O-L', 'sol')).toEqual(no);
+    // Junta o sin el artículo apostrofado
+    expect(validarPistaEscrita('icecream', 'ice cream')).toEqual(no);
+    expect(validarPistaEscrita('Bec aigua', "l'aigua")).toEqual(no);
+    expect(validarPistaEscrita("Un anell d'or", 'or')).toEqual(no);
+    // Lo que no la delata sigue valiendo
+    for (const [pista, palabra] of [
+      ['es olvido', 'sol'], ['Pasos largos', 'sol'], ['Animal que maúlla', 'gato'], ['Un caso difícil', 'casa'],
+      ['Lleva casco', 'casa'], ['El primer día de la semana: lunes', 'luna'], ['Pan con tomate', 'pa'], ['Vuela de flor en flor', 'mariposa'],
+      ['La bebem cada dia', "l'aigua"],
+    ] as const) expect(validarPistaEscrita(pista, palabra), `${pista} / ${palabra}`).toEqual({ ok: true, pista });
+  });
+
+  it('empieza en «Escribe la palabra secreta»; una palabra que no vale no hace nada; «Otra palabra» vuelve a escribir', () => {
+    let p = nuevaPartidaAhorcado({ modo: 'escrita', lengua: 'es', tramo: 'p34', fallosPermitidos: 8, semilla: 1 });
+    expect(p).toMatchObject({ fase: 'escribir', actual: null, objetivo: null, numero: 0 });
+    expect(haz(p, { tipo: 'letra', tecla: 'A' })).toBe(p);
+    expect(haz(p, { tipo: 'siguiente' })).toBe(p);
+    expect(haz(p, { tipo: 'nuevaPalabraEscrita', palabra: 'g4to' })).toBe(p);
+    p = haz(p, { tipo: 'nuevaPalabraEscrita', palabra: 'Gato', pista: 'Maúlla' });
+    expect(p).toMatchObject({ fase: 'juego', numero: 1, estado: 'jugando' });
+    expect(p.actual).toEqual({ id: 'escrita-1', palabra: 'gato', entrada: null, pistaTexto: 'Maúlla' });
+    expect(p.eventos.at(-1)).toMatchObject({ tipo: 'nueva', cuantas: 4 });
+    // Mientras se juega, no se escribe otra
+    expect(haz(p, { tipo: 'nuevaPalabraEscrita', palabra: 'perro' })).toBe(p);
+    // A medias, «siguiente» no hace nada
+    expect(haz(p, { tipo: 'siguiente' })).toBe(p);
+    p = acertar(p);
+    p = haz(p, { tipo: 'siguiente' });
+    expect(p).toMatchObject({ fase: 'escribir', actual: null, acertadas: 1, jugadas: 1 });
+    p = perder(haz(p, { tipo: 'nuevaPalabraEscrita', palabra: 'perro' }));
+    expect(p).toMatchObject({ numero: 2, acertadas: 1, jugadas: 2 });
+    expect(p.actual!.id).toBe('escrita-2');
+    // En la escrita no hay final
+    p = haz(p, { tipo: 'siguiente' });
+    expect(p.fase).toBe('escribir');
+    expect(dadosDePartida(p)).toEqual([]);
+    expect(dificilesDePartida(p)).toEqual([]);
+    expect(repasoDe(p).map(r => r.palabra.palabra)).toEqual(['perro']);
+    // «Jugar otra vez»: el marcador a cero
+    p = haz(p, { tipo: 'reiniciar', semilla: 9 });
+    expect(p).toMatchObject({ fase: 'escribir', acertadas: 0, jugadas: 0, historial: [] });
+  });
+});
+
+/* ── El modo de la definición ── */
+
+describe('el modo de la definición', () => {
+  it('empieza con la primera palabra en juego, sin repetir en la partida, y acaba con el marcador', () => {
+    let p = definicion(['gato', 'pato', 'mesa', 'lobo'], { palabras: 3 });
+    expect(p).toMatchObject({ fase: 'juego', numero: 1, objetivo: 3 });
+    expect(p.actual!.entrada).not.toBeNull();
+    expect(p.actual!.pistaTexto).toBeNull();
+    const vistas: string[] = [];
+    vistas.push(p.actual!.palabra);
+    p = haz(acertar(p), { tipo: 'siguiente' });
+    vistas.push(p.actual!.palabra);
+    p = haz(perder(p), { tipo: 'siguiente' });
+    vistas.push(p.actual!.palabra);
+    expect(new Set(vistas).size).toBe(3);
+    p = acertar(letras(p, letraQueNoEsta(p)));
+    expect(p.numero).toBe(3);
+    p = haz(p, { tipo: 'siguiente' });
+    expect(p).toMatchObject({ fase: 'fin', acertadas: 2, jugadas: 3 });
+    expect(p.eventos.at(-1)!.tipo).toBe('fin');
+    expect(haz(p, { tipo: 'siguiente' })).toBe(p);
+    expect(dadosDePartida(p)).toHaveLength(3);
+    expect(dificilesDePartida(p)).toEqual([p.historial[1].palabra.id]);
+    // El repaso: la perdida primero y después la acertada con fallos; la acertada limpia no sale
+    const rep = repasoDe(p);
+    expect(rep.map(r => r.palabra.palabra)).toEqual([vistas[1], vistas[2]]);
+    expect(rep[1].noEstan).toHaveLength(1);
+  });
+
+  it('nunca repite una palabra en la partida mientras el banco tenga', () => {
+    const banco = ['gato', 'pato', 'mesa', 'lobo', 'casa', 'vaca', 'perro', 'barco', 'piano', 'nieve'];
+    for (let s = 1; s <= 30; s++) {
+      let p = definicion(banco, { palabras: 10, semilla: s });
+      const vistas = [p.actual!.id];
+      while (p.fase !== 'fin') {
+        p = haz(acertar(p), { tipo: 'siguiente' });
+        if (p.fase === 'juego') vistas.push(p.actual!.id);
+      }
+      expect(new Set(vistas).size, `semilla ${s}`).toBe(10);
+    }
+  });
+
+  it('«Jugar otra vez» evita las palabras de la partida anterior', () => {
+    let p = definicion(['gato', 'pato', 'mesa', 'lobo', 'casa', 'vaca'], { palabras: 3 });
+    const antes: string[] = [];
+    while (p.fase !== 'fin') { antes.push(p.actual!.id); p = haz(acertar(p), { tipo: 'siguiente' }); }
+    p = haz(p, { tipo: 'reiniciar', semilla: 5 });
+    expect(p).toMatchObject({ fase: 'juego', numero: 1, acertadas: 0, jugadas: 0, objetivo: 3 });
+    const despues: string[] = [];
+    while (p.fase !== 'fin') { despues.push(p.actual!.id); p = haz(acertar(p), { tipo: 'siguiente' }); }
+    expect(despues.filter(id => antes.includes(id))).toEqual([]);
+  });
+
+  it('sin palabras, la partida acaba sin jugar', () => {
+    const p = definicion([]);
+    expect(p).toMatchObject({ fase: 'fin', actual: null, jugadas: 0 });
+  });
+
+  it('con la misma semilla, la misma partida; con otra, otro orden', () => {
+    const jugar = (s: number) => {
+      let p = definicion(['gato', 'pato', 'mesa', 'lobo', 'casa', 'vaca', 'perro', 'barco'], { palabras: 5, semilla: s });
+      const orden: string[] = [];
+      while (p.fase !== 'fin') { orden.push(p.actual!.palabra); p = haz(p, { tipo: 'pista' }); p = haz(acertar(p), { tipo: 'siguiente' }); }
+      return { orden, p };
+    };
+    const a = jugar(42), b = jugar(42);
+    expect(a.orden).toEqual(b.orden);
+    expect(a.p).toEqual(b.p);
+    const ordenes = new Set(Array.from({ length: 10 }, (_, s) => jugar(s).orden.join(',')));
+    expect(ordenes.size).toBeGreaterThan(1);
+  });
+});
+
+/* ── El aviso del lector de pantalla ── */
+
+describe('el aviso del lector de pantalla', () => {
+  it('dice la letra, cuántas veces y los fallos que quedan, en singular y en plural', () => {
+    expect(avisoDeEvento({ n: 1, tipo: 'acierto', tecla: 'E', cuantas: 2 })).toEqual({ texto: 'La {letra} está, {n} veces.', vars: { letra: 'E', n: 2 } });
+    expect(avisoDeEvento({ n: 1, tipo: 'acierto', tecla: 'E', cuantas: 1 })).toEqual({ texto: 'La {letra} está.', vars: { letra: 'E' } });
+    expect(avisoDeEvento({ n: 1, tipo: 'fallo', tecla: 'R', quedan: 3 })).toEqual({ texto: 'La {letra} no está. Quedan {n} fallos.', vars: { letra: 'R', n: 3 } });
+    expect(avisoDeEvento({ n: 1, tipo: 'fallo', tecla: 'R', quedan: 1 })).toEqual({ texto: 'La {letra} no está. Queda 1 fallo.', vars: { letra: 'R' } });
+    expect(avisoDeEvento({ n: 1, tipo: 'fallo', tecla: 'R', quedan: 0 })).toEqual({ texto: 'La {letra} no está.', vars: { letra: 'R' } });
+    expect(avisoDeEvento({ n: 1, tipo: 'resolverMal', quedan: 1 }).texto).toBe('No es esa palabra. Queda 1 fallo.');
+  });
+
+  it('todos sus textos están en la lista para traducir y ninguno dice la palabra', () => {
+    let p = escrita('murciélago', { pista: 'Vuela de noche' });
+    p = haz(p, { tipo: 'pista' }, { tipo: 'pista' });
+    p = letras(p, 'Z', 'M', 'U');
+    p = haz(p, { tipo: 'resolver', texto: 'murcielaga' });
+    p = perder(p);
+    const evs = eventosDesde(p, 0);
+    expect(new Set(evs.map(e => e.tipo))).toEqual(new Set(['nueva', 'pistaTexto', 'pistaLetra', 'fallo', 'acierto', 'resolverMal', 'perdida']));
+    for (const ev of evs) {
+      const a = avisoDeEvento(ev, p.actual!.pistaTexto);
+      expect(TEXTOS_AVISO_AHORCADO).toContain(a.texto);
+      expect(JSON.stringify(a).toLowerCase()).not.toContain('murci');
+    }
+    expect(eventosDesde(p, p.nEvento - 1)).toHaveLength(1);
+  });
+});
+
+/* ── La palabra para el lector de pantalla ── */
+
+describe('las casillas para el lector de pantalla', () => {
+  const t = (x: string, v: Record<string, string | number> = {}) => x.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k]));
+  it('dicen lo que se ve: la letra, «hueco» para lo que falta, lo que sale solo por su nombre y «espacio» entre palabras', () => {
+    let p = escrita("l'ou d'or", { lengua: 'va' });
+    expect(lecturaDeCasillas(casillasDe(p), t)).toBe('La palabra, de 6 letras, faltan 6: hueco, apóstrofo, hueco, hueco, espacio, hueco, apóstrofo, hueco, hueco');
+    p = haz(p, { tipo: 'letra', tecla: 'O' });
+    expect(lecturaDeCasillas(casillasDe(p), t)).toBe('La palabra, de 6 letras, faltan 4: hueco, apóstrofo, O, hueco, espacio, hueco, apóstrofo, O, hueco');
+    p = escrita('ping-pong', { lengua: 'en' });
+    for (const l of ['P', 'I', 'N']) p = haz(p, { tipo: 'letra', tecla: l });
+    expect(lecturaDeCasillas(casillasDe(p), t)).toBe('La palabra, de 8 letras, faltan 3: P, I, N, hueco, guion, P, hueco, N, hueco');
+    p = haz(p, { tipo: 'letra', tecla: 'O' });
+    expect(lecturaDeCasillas(casillasDe(p), t)).toBe('La palabra, de 8 letras, faltan 2: P, I, N, hueco, guion, P, O, N, hueco');
+  });
+
+  it('nunca dicen una letra que aún no se ve', () => {
+    const p = haz(escrita('murciélago'), { tipo: 'letra', tecla: 'A' });
+    const dicho = lecturaDeCasillas(casillasDe(p), t);
+    expect(dicho).toContain('A');
+    for (const l of ['M', 'U', 'R', 'C', 'I', 'É', 'E', 'L', 'G', 'O']) expect(dicho.split(': ')[1].split(', ')).not.toContain(l);
+  });
+
+  it('con un solo hueco, en singular', () => {
+    let p = escrita('sol');
+    for (const l of ['S', 'O']) p = haz(p, { tipo: 'letra', tecla: l });
+    expect(lecturaDeCasillas(casillasDe(p), t)).toBe('La palabra, de 3 letras, falta 1: S, O, hueco');
+  });
+});
+
+/* ── Las sílabas de «La palabra» ── */
 
 describe('las sílabas de «La palabra»', () => {
-  it('la h intercalada no impide el diptongo: AHU-MA-DO, PROHI-BIR, BUHAR-DI-LLA; con hiato o prefijo, se parte', () => {
-    expect(silabasDe('ahumado', 'es')).toBe('AHU-MA-DO');
-    expect(silabasDe('prohibir', 'es')).toBe('PROHI-BIR');
-    expect(silabasDe('ahuyentar', 'es')).toBe('AHU-YEN-TAR');
-    expect(silabasDe('cohibir', 'es')).toBe('COHI-BIR');
-    expect(silabasDe('buhardilla', 'es')).toBe('BUHAR-DI-LLA');
-    expect(silabasDe('búho', 'es')).toBe('BÚ-HO');
-    expect(silabasDe('prehistoria', 'es')).toBe('PRE-HIS-TO-RIA');
-    expect(silabasDe('cacahuete', 'es')).toBe('CA-CA-HUE-TE');
+  it('la h intercalada no impide el diptongo: ahu-ma-do, prohi-bir, buhar-di-lla; con hiato o prefijo, se parte', () => {
+    expect(silabasDe('ahumado', 'es')).toBe('ahu-ma-do');
+    expect(silabasDe('prohibir', 'es')).toBe('prohi-bir');
+    expect(silabasDe('ahuyentar', 'es')).toBe('ahu-yen-tar');
+    expect(silabasDe('cohibir', 'es')).toBe('cohi-bir');
+    expect(silabasDe('buhardilla', 'es')).toBe('buhar-di-lla');
+    expect(silabasDe('búho', 'es')).toBe('bú-ho');
+    expect(silabasDe('prehistoria', 'es')).toBe('pre-his-to-ria');
+    expect(silabasDe('cacahuete', 'es')).toBe('ca-ca-hue-te');
+    expect(silabasDe('col·legi', 'va')).toBe('col-le-gi');
+    expect(silabasDe('rabbit', 'en')).toBeNull();
+  });
+
+  it('salen en minúscula, tal como se escribe la palabra (la pantalla las pone en la letra elegida, como las casillas)', () => {
+    expect(silabasDe('camión', 'es')).toBe('ca-mión');
+    expect(silabasDe("l'aigua", 'va')).toBe(silabasDe("l'aigua", 'va')!.toLocaleLowerCase('es'));
+    expect(enLetra(silabasDe('camión', 'es')!, false)).toBe('CA-MIÓN');
   });
 
   it('toda palabra castellana del banco con vocal, h y vocal cerrada sin tilde (o al revés) está mirada', () => {
@@ -613,27 +600,18 @@ describe('las sílabas de «La palabra»', () => {
       if (/[aeiou]h[iu]|[iu]h[aeiou]/i.test(x.palabra)) expect(MIRADAS, `${t.id} ${x.palabra}: ${silabasDe(x.palabra, 'es')}`).toContain(x.palabra);
     }
   });
-});
 
-describe('el repaso', () => {
-  it('primero las no resueltas y después las resueltas con más letras falladas, con «No estaban»', () => {
-    let p = partida(['gato', 'pato', 'pelo', 'mesa'], { palabras: 3 });
-    // 1.ª: el rojo falla dos y resuelve; 2.ª: el rojo aterriza; 3.ª: el rojo falla una y resuelve
-    const fallarYResolver = (q: PartidaAhorcado, n: number) => {
-      for (let k = 0; k < n; k++) { while (!puedeTocar(q, 0)) q = durante(q, 100); q = haz(q, { tipo: 'letra', equipo: 0, tecla: letraQueNoEsta(q, 0) }); }
-      while (!puedeTocar(q, 0)) q = durante(q, 100);
-      return resolverConLetras(q, 0);
-    };
-    p = fallarYResolver(p, 2); const a = p.equipos[0].item!.id; p = sinPrevia(haz(p, { tipo: 'saltar', equipo: 1 }, { tipo: 'seguir' }));
-    p = caer(p, 0); const b = p.equipos[0].item!.id; p = sinPrevia(haz(p, { tipo: 'saltar', equipo: 1 }, { tipo: 'seguir' }));
-    p = fallarYResolver(p, 1); const c = p.equipos[0].item!.id;
-    const rep = falladasDe(p, 0);
-    expect(rep.map(x => x.item.id)).toEqual([b, a, c]);
-    expect(rep[0]).toMatchObject({ resuelta: false });
-    expect(rep[1].noEstaban).toHaveLength(2);
-    expect(falladasDe(p, 0, 2)).toHaveLength(2);
-    expect(dificilesDePartida(p)).toContain(b);
-    expect(dadosDePartida(p)).toHaveLength(6);
+  it('una palabra escrita a mano cualquiera no rompe las sílabas', () => {
+    for (const w of ["l'aigua", 'xyz', 'ping-pong', 'aa', 'hawái']) {
+      expect(() => silabasDe(w, 'es')).not.toThrow();
+      expect(() => silabasDe(w, 'va')).not.toThrow();
+    }
+  });
+
+  it('el dibujo sale de pista solo en 1.º y 2.º', () => {
+    expect(conDibujo(entrada('es', 'p12', 'gato', { dibujo: 'ani-gato', definicion: null }))).toBe(true);
+    expect(conDibujo(entrada('en', 'p34', 'cat', { dibujo: 'ani-gato' }))).toBe(false);
+    expect(conDibujo(entrada('es', 'p12', 'gato', { dibujo: null, definicion: null }))).toBe(false);
   });
 });
 
@@ -661,25 +639,40 @@ describe('los ajustes', () => {
     expect(idiomaPartidaAhorcado('en', 'es')).toBe('es');
   });
 
-  it('de partida: 5 palabras y 8 globos en 1.º y 2.º, 7 y 6 en el resto; «Quién juega» en tarjetas; la letra solo en 1.º y 2.º', () => {
+  it('de partida: «Escribe la palabra» en tarjetas, 10 fallos en 1.º y 2.º y 8 en el resto, 5 o 7 palabras y MAYÚSCULAS', () => {
     const def = defAhorcado({ lengua: 'es', dePartida: 'es', hayVoz: true });
     expect(def.juego).toBe('ahorcado');
     expect(def.tramos).toEqual(TRAMOS_AHORCADO.es);
-    const p12 = sanearAjustes(def, null, 'p12');
-    expect(p12).toMatchObject({ duracion: 5, propias: { globos: 8, modo: 'equipos', lengua: 'es', letra: 'mayusculas' } });
-    const e12 = sanearAjustes(def, null, 'e12');
-    expect(e12).toMatchObject({ duracion: 7, propias: { globos: 6 } });
-    expect(propiasDe(def, 'p12').map(o => o.clave)).toContain('letra');
-    expect(propiasDe(def, 'p34').map(o => o.clave)).not.toContain('letra');
+    expect(def.propias!.map(o => o.clave)).toEqual(['modo', 'lengua', 'fallos', 'letra']);
     expect(def.propias!.find(o => o.clave === 'modo')!.tarjetas).toBe(true);
+    expect(def.propias!.find(o => o.clave === 'modo')!.opciones.map(o => o.id)).toEqual(['escrita', 'definicion']);
+    expect(def.propias!.find(o => o.clave === 'fallos')!.opciones.map(o => o.id)).toEqual([6, 8, 10]);
+    const p12 = sanearAjustes(def, null, 'p12');
+    expect(p12).toMatchObject({ duracion: 5, propias: { modo: 'escrita', lengua: 'es', fallos: 10, letra: 'mayusculas' } });
+    const e12 = sanearAjustes(def, null, 'e12');
+    expect(e12).toMatchObject({ duracion: 7, propias: { fallos: 8 } });
+    for (const t of TRAMOS) expect(propiasDe(def, t.id).map(o => o.clave)).toContain('letra');
+    expect(fallosDePartida('p12')).toBe(10);
+    expect(fallosDePartida('p56')).toBe(8);
+    expect(def.duracion.opciones.map(o => o.id)).toEqual([5, 7, 10]);
     expect(def.idiomaVoz).toBe('es');
     expect(defAhorcado({ lengua: 'en', hayVoz: false }).idiomaVoz).toBeNull();
     expect(def.langFocos).toBe('es-ES');
     expect(defAhorcado({ lengua: 'va' }).langFocos).toBe('ca-ES-valencia');
     expect(defAhorcado({ lengua: 'en' }).langFocos).toBeUndefined();
     expect(defAhorcado({ lengua: 'va', dePartida: 'va' }).propias!.find(o => o.clave === 'lengua')!.dePartida).toBe('va');
-    const o = opcionesDeAjustes({ ...e12, propias: { ...e12.propias, modo: 'clase', lengua: 'en' } }, 'es');
-    expect(o).toEqual({ lengua: 'en', solo: true, globos: 6, palabras: 7, minusculas: false });
+  });
+
+  it('lo elegido llega a la partida; lo guardado que no vale vuelve al de partida', () => {
+    const def = defAhorcado({ lengua: 'es', dePartida: 'es' });
+    const e12 = sanearAjustes(def, null, 'e12');
+    const o = opcionesDeAjustes({ ...e12, foco: MEZCLA, duracion: 10, propias: { ...e12.propias, modo: 'definicion', lengua: 'en', fallos: 6, letra: 'minusculas' } }, 'es');
+    expect(o).toEqual({ modo: 'definicion', lengua: 'en', tramo: 'e12', foco: MEZCLA, palabras: 10, fallosPermitidos: 6, minusculas: true });
+    expect(modoDeAjustesAhorcado({ propias: { modo: 'equipos' } })).toBe('escrita');
+    expect(opcionesDeAjustes({ ...e12, propias: { ...e12.propias, [CLAVE_FALLOS_AHORCADO]: 5 } }, 'es').fallosPermitidos).toBe(8);
+    // Lo guardado por la versión de dos equipos («equipos», «globos») no se cuela
+    const viejo = sanearAjustes(def, { tramo: 'p34', propias: { modo: 'equipos', globos: 6 } }, 'p34');
+    expect(viejo.propias).toEqual({ modo: 'escrita', lengua: 'es', fallos: 8, letra: 'mayusculas' });
   });
 
   it('los cinco tramos en las tres lenguas', () => {
@@ -687,131 +680,29 @@ describe('los ajustes', () => {
   });
 });
 
-/* ── La simulación: jugar al azar nunca gana a pensar ── */
+/* ── Con los bancos de verdad ── */
 
-/** Las letras de cada lengua de más a menos frecuentes (lo que un equipo que piensa sabe de su lengua). */
-const FRECUENTES: Record<LenguaAhorcado, string> = {
-  es: 'EAOSRNIDLCTUMPBGVYQHFZJÑXKW',
-  va: 'EASRILTNOCUDMPVQGBFXÇJHZYKW',
-  en: 'ETAOINSHRDLCUMWFGYPBVKJXQZ',
-};
-
-/**
- * «azar»: una tecla al azar en cuanto puede (300 ms) y, de vez en cuando, «¡Lo sé!» con letras al azar. «caer»: falla
- * aposta para aterrizar enseguida. «frecuentes»: las letras más frecuentes de la lengua, deprisa y sin mirar la pista.
- * «piensa»: tarda 2,5 s en cada decisión y **no conoce la lista del banco** (ningún alumno la conoce): entiende la pista
- * con probabilidad `ENTIENDE` (por palabra) y entonces sabe la palabra; si no, toca las letras frecuentes de su lengua
- * y, con uno o dos huecos, a veces la reconoce en el panel casi lleno (`RECONOCE`) y la escribe con «¡Lo sé!».
- * «rapido»: lo mismo, deprisa (300 ms) y sin mirar la pista (nunca la entiende).
- */
-type Estrategia = 'azar' | 'piensa' | 'caer' | 'frecuentes' | 'rapido';
-
-/** Lo que un equipo que lee la pista la entiende: con dibujo en Primaria, más; con la definición de ESO, menos. */
-const ENTIENDE = (t: Tramo): number => (esEso(t) ? 0.6 : 0.75);
-/** Lo que reconoce la palabra con el panel casi lleno (uno o dos huecos) sin haber entendido la pista. */
-const RECONOCE = 0.5;
-
-interface Agente { estrategia: Estrategia; listo: number; plan: AccionAhorcado[]; conoce: Map<string, boolean>; reconoce: Map<string, boolean> }
-
-/** Lo que decide un agente: su plan de acciones y cuánto tarda en hacer la primera. */
-function decidir(p: PartidaAhorcado, i: IndiceEquipo, ag: Agente, az: Azar): { plan: AccionAhorcado[]; tarda: number } {
-  const e = p.equipos[i];
-  const libres = TECLADO[p.lengua].filter(t => !e.probadas.includes(t));
-  const letra = (tecla: string): AccionAhorcado => ({ tipo: 'letra', equipo: i, tecla });
-  const loSe = (teclas: string[]): AccionAhorcado[] => [{ tipo: 'loSe', equipo: i }, ...teclas.map(letra), { tipo: 'comprobar', equipo: i }];
-  const frecuente = () => letra([...FRECUENTES[p.lengua]].find(t => libres.includes(t))!);
-  if (ag.estrategia === 'caer') {
-    const mala = libres.find(t => !letrasDe(e.item!.palabra).includes(t))!;
-    return { plan: [letra(mala)], tarda: 300 };
-  }
-  if (ag.estrategia === 'frecuentes') return { plan: [frecuente()], tarda: 300 };
-  if (ag.estrategia === 'azar') {
-    // De vez en cuando, «¡Lo sé!» con letras al azar
-    if (az() < 0.08) return { plan: loSe(huecosDe(e).map(() => TECLADO[p.lengua][Math.floor(az() * TECLADO[p.lengua].length)])), tarda: 300 };
-    return { plan: [letra(libres[Math.floor(az() * libres.length)])], tarda: 300 };
-  }
-  // «piensa» y «rapido»: solo lo que ve un equipo (la pista, el panel y su lengua), nunca la lista del banco
-  const tarda = ag.estrategia === 'rapido' ? 300 : 2500;
-  const id = e.item!.id;
-  if (!ag.conoce.has(id)) ag.conoce.set(id, ag.estrategia === 'piensa' && az() < ENTIENDE(p.tramo));
-  const faltan = letrasQueFaltan(e);
-  if (ag.conoce.get(id)) {
-    if (faltan.length <= 2 || az() < 0.3) return { plan: loSe(huecosDe(e)), tarda };
-    const orden = [...FRECUENTES[p.lengua]].filter(t => faltan.includes(t));
-    return { plan: [letra(orden[0] ?? faltan[0])], tarda };
-  }
-  // No la sabe: las letras frecuentes y, con el panel casi lleno, a veces la reconoce
-  if (huecosDe(e).length <= 2) {
-    if (!ag.reconoce.has(id)) ag.reconoce.set(id, az() < RECONOCE);
-    if (ag.reconoce.get(id)) return { plan: loSe(huecosDe(e)), tarda };
-  }
-  return { plan: [frecuente()], tarda };
-}
-
-/** Juega una partida entera con el reductor y un reloj simulado. */
-function simular(lengua: LenguaAhorcado, tramo: Tramo, semilla: number, estrategias: [Estrategia, Estrategia]): PartidaAhorcado {
-  // Con el banco de verdad, «Mezcla» (todas las palabras del tramo)
-  const items = itemsDe(bancoAhorcado(lengua, tramo), tramo, MEZCLA);
-  const az = azarConSemilla(semilla * 7919 + 13).azar;
-  let p = nuevaPartidaAhorcado({ lengua, tramo, items, semilla, palabras: 7, globos: 6 });
-  const agentes: Agente[] = estrategias.map(estrategia => ({ estrategia, listo: 0, plan: [], conoce: new Map(), reconoce: new Map() }));
-  const TICK = 100;
-  for (let guarda = 0; guarda < 20_000 && p.fase !== 'fin' && p.fase !== 'cierre'; guarda++) {
-    p = reducirAhorcado(p, { tipo: 'tick', ahora: p.ahora + TICK });
-    if (p.fase === 'palabra') { p = reducirAhorcado(p, { tipo: 'seguir' }); continue; }
-    for (const i of [0, 1] as const) {
-      const ag = agentes[i];
-      if (!puedeTocar(p, i)) { if (p.equipos[i].estado !== 'escribiendo') ag.plan = []; continue; }
-      if (p.ahora < ag.listo) continue;
-      if (ag.plan.length === 0) {
-        const d = decidir(p, i, ag, az);
-        ag.plan = d.plan;
-        ag.listo = p.ahora + d.tarda;
-        continue;
-      }
-      p = reducirAhorcado(p, ag.plan.shift()!);
-      // Escribir dentro de «¡Lo sé!» va deprisa
-      ag.listo = p.ahora + (ag.plan.length > 0 ? 300 : 0);
-    }
-  }
-  return p;
-}
-
-describe('la simulación: jugar al azar nunca gana a pensar', () => {
-  const tramos = TRAMOS.map(t => t.id);
+describe('con los bancos de verdad', () => {
   for (const lengua of ['es', 'va', 'en'] as const) {
-    it(`${lengua}: 40 partidas por tramo, «piensa» contra «azar», contra quien se deja caer, contra las letras frecuentes y contra quien va deprisa sin mirar la pista`, () => {
-      for (const tramo of tramos) {
-        let sumaPiensa = 0, sumaAzar = 0;
-        for (let s = 1; s <= 40; s++) {
-          // Cada uno en cada lado la mitad de las veces
-          const piensaEs: IndiceEquipo = s % 2 === 0 ? 0 : 1;
-          const est: [Estrategia, Estrategia] = piensaEs === 0 ? ['piensa', 'azar'] : ['azar', 'piensa'];
-          const p = simular(lengua, tramo, s, est);
-          expect(p.ganador, `${lengua} ${tramo} ${s}`).not.toBeNull();
-          const piensa = p.equipos[piensaEs], azar = p.equipos[piensaEs === 0 ? 1 : 0];
-          // «Piensa» gana o empata; «azar» no gana ninguna
-          expect(p.ganador, `${lengua} ${tramo} ${s}: ${piensa.puntos} contra ${azar.puntos}`).toContain(piensaEs);
-          expect(piensa.puntos).toBeGreaterThanOrEqual(azar.puntos);
-          sumaPiensa += piensa.puntos;
-          sumaAzar += azar.puntos;
-
-          const c = simular(lengua, tramo, s + 1000, piensaEs === 0 ? ['piensa', 'caer'] : ['caer', 'piensa']);
-          expect(c.ganador, `caer ${lengua} ${tramo} ${s}`).toEqual([piensaEs]);
+    it(`${lengua}: una partida de 10 palabras en cada tramo y foco, sin repetir, con pistas que nunca resuelven`, () => {
+      for (const t of TRAMOS) {
+        const banco = bancoAhorcado(lengua, t.id);
+        for (const foco of [...new Set(banco.map(e => e.foco)), MEZCLA]) {
+          const items = itemsDe(banco, t.id, foco);
+          let p = nuevaPartidaAhorcado({ modo: 'definicion', lengua, tramo: t.id, foco, items, palabras: 10, fallosPermitidos: 8, semilla: 2026 });
+          const vistas: string[] = [];
+          while (p.fase !== 'fin') {
+            vistas.push(p.actual!.id);
+            if (t.id === 'p12') expect(p.actual!.entrada!.dibujo, p.actual!.id).toBeTruthy();
+            else expect(p.actual!.entrada!.definicion, p.actual!.id).toBeTruthy();
+            for (let k = 0; k < 6; k++) p = haz(p, { tipo: 'pista' });
+            expect(p.estado).toBe('jugando');
+            p = vistas.length % 2 ? acertar(p) : perder(p);
+            p = haz(p, { tipo: 'siguiente' });
+          }
+          expect(new Set(vistas).size, `${lengua} ${t.id} ${foco}`).toBe(10);
+          expect(p).toMatchObject({ jugadas: 10, acertadas: 5 });
         }
-        // Tampoco gana quien toca deprisa las letras frecuentes sin mirar la pista
-        for (let s = 1; s <= 40; s++) {
-          const q = simular(lengua, tramo, s + 2000, s % 2 === 0 ? ['piensa', 'frecuentes'] : ['frecuentes', 'piensa']);
-          expect(q.ganador, `frecuentes ${lengua} ${tramo} ${s}`).toEqual([s % 2 === 0 ? 0 : 1]);
-        }
-        // Ni quien sabe lo mismo que «piensa» pero va deprisa sin mirar la pista: «piensa» gana casi siempre
-        let ganaPiensa = 0;
-        for (let s = 1; s <= 40; s++) {
-          const q = simular(lengua, tramo, s + 3000, s % 2 === 0 ? ['piensa', 'rapido'] : ['rapido', 'piensa']);
-          if (q.ganador!.length === 1 && q.ganador![0] === (s % 2 === 0 ? 0 : 1)) ganaPiensa++;
-        }
-        expect(ganaPiensa, `rapido ${lengua} ${tramo}`).toBeGreaterThanOrEqual(36);
-        expect(sumaPiensa, `${lengua} ${tramo}: ${sumaPiensa} contra ${sumaAzar}`).toBeGreaterThan(3 * sumaAzar);
       }
     });
   }

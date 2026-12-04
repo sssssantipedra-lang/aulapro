@@ -1,19 +1,18 @@
 /**
  * El banco de «El ahorcado» tal como lo usa el juego (`bancoAhorcado`): cada lengua y cada tramo de `TRAMOS_AHORCADO`
- * llega al mínimo en cada foco, sin firmas sin pareja (los dos equipos reciben a la vez palabras de la misma forma) ni
- * ids repetidos; cada regla que sale tiene su texto en los tres idiomas de la interfaz (en inglés) o en su lengua; y los
+ * llega al mínimo en cada foco, sin ids repetidos; cada regla que sale tiene su texto en los tres idiomas de la interfaz (en inglés) o en su lengua; y los
  * tramos del catálogo son los del banco. Las pruebas de cada lengua están en `es.banco.test.ts`, `va.banco.test.ts` y
  * `en.banco.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
 import { TRAMOS_AHORCADO } from '../../ahorcadoAjustes';
-import { firmasSinPareja, idsRepetidos } from '../../bancos';
+import { idsRepetidos } from '../../bancos';
 import { juegoPorId } from '../../catalogo';
 import { bancoAhorcado, textoRegla } from '.';
 import { LENGUAS_AHORCADO, MINIMO_BANCO, TECLADO, letrasDe } from './tipos';
 
 describe('El ahorcado: el banco del juego', () => {
-  it('cada lengua y cada tramo llega al mínimo en cada foco, con pareja de firma y sin ids repetidos', () => {
+  it('cada lengua y cada tramo llega al mínimo en cada foco, sin ids repetidos', () => {
     for (const l of LENGUAS_AHORCADO) {
       for (const tramo of TRAMOS_AHORCADO[l]) {
         const banco = bancoAhorcado(l, tramo);
@@ -21,7 +20,6 @@ describe('El ahorcado: el banco del juego', () => {
         for (const f of new Set(banco.map(e => e.foco))) {
           const del = banco.filter(e => e.foco === f);
           expect(del.length, `${l} ${tramo} ${f}`).toBeGreaterThanOrEqual(MINIMO_BANCO[tramo].porFoco);
-          expect(firmasSinPareja(del), `${l} ${tramo} ${f}`).toEqual([]);
         }
         for (const e of banco) {
           expect(e.lengua).toBe(l);

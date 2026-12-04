@@ -4,7 +4,7 @@
  * `va-e34.ts`), con las reglas de la AVL en `reglas-va.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import { firmasSinPareja, idsRepetidos } from '../../bancos';
+import { idsRepetidos } from '../../bancos';
 import { dibujoPorId } from '../../dibujos';
 import { silabesVa } from '../../silabesVa';
 import type { Tramo } from '../../tramos';
@@ -88,7 +88,7 @@ describe('El penjat, banco en valenciano: forma', () => {
   });
 
   it('ninguna palabra es de las que la AVL acepta también escritas de otra manera', () => {
-    // Con dos formas buenas, el equipo que escribe la otra no ha fallado: se buscaría una sin saber cuál
+    // Con dos formas buenas, quien escribe la otra no ha fallado: se buscaría una sin saber cuál
     expect(TODAS.filter(e => esAcceptada(e.palabra)).map(e => e.palabra)).toEqual([]);
     // Las que el DNV recoge con dos grafías y aún no están en `formesAcceptades.ts` (tisores y estisores, bròquil y
     // bròcoli, xemeneia y ximenera)
@@ -180,7 +180,7 @@ describe('El penjat, banco en valenciano: definiciones', () => {
   });
 });
 
-describe('El penjat, banco en valenciano: los dos equipos', () => {
+describe('El penjat, banco en valenciano: mínimos por foco', () => {
   it('cada tramo llega al mínimo en cada foco', () => {
     for (const { tramo, entradas } of LEIDOS) {
       const focos = tramo === 'p12' ? ['cortas', 'largas'] : ['vocabulario', 'ortografia'];
@@ -191,13 +191,6 @@ describe('El penjat, banco en valenciano: los dos equipos', () => {
     }
   });
 
-  it('cada palabra tiene pareja de firma en su tramo y su foco', () => {
-    for (const { tramo, entradas } of LEIDOS) {
-      for (const f of new Set(entradas.map(e => e.foco))) {
-        expect(firmasSinPareja(entradas.filter(e => e.foco === f)), `${tramo} ${f}`).toEqual([]);
-      }
-    }
-  });
 });
 
 describe('El penjat, banco en valenciano: ortografía', () => {

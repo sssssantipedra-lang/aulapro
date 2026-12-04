@@ -76,8 +76,8 @@ export const partesDe = (palabra: string): number => palabra.split(/[\s-]+/).fil
 
 /**
  * La firma de una palabra (`ItemBanco.firma`): cuántas letras hay que descubrir, cuántas teclas distintas y cuántos
- * trozos. La palabra n.º k de cada equipo tiene la misma firma y nunca es la misma (`bancos.ts`), así que los dos
- * juegan una palabra igual de difícil sin poder copiarse.
+ * trozos. Desde el 4-12-2026 el juego es de un solo jugador y no empareja palabras por su firma; se conserva porque
+ * `ItemBanco` la pide (`bancos.ts`).
  */
 export function firmaAhorcado(palabra: string): string {
   const l = letrasDe(palabra);
@@ -289,7 +289,7 @@ export interface EntradaAhorcado extends ItemBanco {
 
 /** Cuántas entradas tiene que tener un banco para que su tramo se pueda elegir (`TRAMOS_AHORCADO`). */
 export const MINIMO_BANCO: Readonly<Record<Tramo, { porFoco: number; objetivoPorFoco: number }>> = {
-  // 1.º y 2.º salen de los dibujos: las que tienen pareja de firma en su foco
+  // 1.º y 2.º salen de los dibujos, con menos palabras por foco que los bancos escritos a mano
   p12: { porFoco: 40, objetivoPorFoco: 60 },
   p34: { porFoco: 60, objetivoPorFoco: 80 },
   p56: { porFoco: 60, objetivoPorFoco: 80 },

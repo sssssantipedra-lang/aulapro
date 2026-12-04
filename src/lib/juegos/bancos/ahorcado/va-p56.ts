@@ -4,7 +4,7 @@
  * ciencias, matemáticas, lengua, acciones y cualidades del curso. «Ortografia difícil»: ss y s sonora, tz, ç, c, qu, gu,
  * dièresi, g y j, tg, tx, ig, l·l, ll, ny, ix, x inicial, h y h de prefijo griego, b y v, m davant p i b, consonants
  * finals y rr, con la regla de su dificultad principal (`reglas-va.ts`). Solo formas de la AVL (DNV) y ninguna que la
- * AVL escriba también de otra manera. Las entradas van por parejas de la misma firma (`firmaAhorcado`).
+ * AVL escriba también de otra manera.
  */
 import type { BancoEscrito } from './tipos';
 

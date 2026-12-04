@@ -2,8 +2,8 @@
  * «El ahorcado» («El penjat»), valenciano, 1.º y 2.º de Primaria (docs/JUEGOS_DISENO.md, apartado 16.10): no se
  * escribe a mano. Las palabras salen del diccionario de dibujos (`dibujosPara('va', { soloDibujo: true })`, que ya deja
  * fuera las ambiguas y las `dubtosa`), con la categoría de su tema y sin definición (la pista es el dibujo); se quedan
- * las de una sola palabra, de 3 a 8 letras, que no están en `EXCLUIDAS_P12_VA` y tienen pareja de firma en su foco
- * («Paraules curtes» o «Paraules més llargues»), para que los dos equipos reciban a la vez una palabra igual de difícil.
+ * las de una sola palabra, de 3 a 8 letras, que no están en `EXCLUIDAS_P12_VA`, en su foco («Paraules curtes» o
+ * «Paraules més llargues»). Desde el 4-12-2026 (un solo jugador) no se pide pareja de firma.
  *
  * Tampoco salen las que la AVL acepta escritas de otra manera (las `acceptades` del dibujo y `formesAcceptades.ts`:
  * caragol y cargol, gos y ca, tomaca y tomàquet, espelma y candela…): con el dibujo solo, el alumnado no puede saber
@@ -61,7 +61,7 @@ export const REGLAS_P12_VA: Readonly<Record<string, ReglaVa>> = {
   mòbil: 'b-v-diferent',
 };
 
-/** Las entradas de 1.º y 2.º en valenciano, ya con su foco y su firma, solo las que tienen pareja en su foco. */
+/** Las entradas de 1.º y 2.º en valenciano, ya con su foco y su firma. */
 export function entradasP12Va(): EntradaAhorcado[] {
   const { min, max } = LIMITES.p12;
   const fuera = new Set(EXCLUIDAS_P12_VA);
@@ -79,8 +79,5 @@ export function entradasP12Va(): EntradaAhorcado[] {
       regla: REGLAS_P12_VA[palabra] ?? null, ojo: false,
     });
   }
-  // Solo las que tienen pareja de firma en su foco
-  const cuenta = new Map<string, number>();
-  for (const e of todas) cuenta.set(`${e.foco}|${e.firma}`, (cuenta.get(`${e.foco}|${e.firma}`) ?? 0) + 1);
-  return todas.filter(e => (cuenta.get(`${e.foco}|${e.firma}`) ?? 0) >= 2);
+  return todas;
 }

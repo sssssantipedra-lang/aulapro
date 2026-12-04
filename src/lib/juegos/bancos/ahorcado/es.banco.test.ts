@@ -4,7 +4,7 @@
  * reglas de la Ortografía de la RAE de 2010 en `reglas-es.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import { firmasSinPareja, idsRepetidos } from '../../bancos';
+import { idsRepetidos } from '../../bancos';
 import { dibujoPorId } from '../../dibujos';
 import { quitarTildes, silabear } from '../../silabas';
 import type { Tramo } from '../../tramos';
@@ -170,7 +170,7 @@ describe('El ahorcado, banco en castellano: definiciones', () => {
   });
 });
 
-describe('El ahorcado, banco en castellano: los dos equipos', () => {
+describe('El ahorcado, banco en castellano: mínimos por foco', () => {
   it('cada tramo llega al mínimo en cada foco', () => {
     for (const { tramo, entradas } of LEIDOS) {
       const focos = tramo === 'p12' ? ['cortas', 'largas'] : ['vocabulario', 'ortografia'];
@@ -181,13 +181,6 @@ describe('El ahorcado, banco en castellano: los dos equipos', () => {
     }
   });
 
-  it('cada palabra tiene pareja de firma en su tramo y su foco', () => {
-    for (const { tramo, entradas } of LEIDOS) {
-      for (const f of new Set(entradas.map(e => e.foco))) {
-        expect(firmasSinPareja(entradas.filter(e => e.foco === f)), `${tramo} ${f}`).toEqual([]);
-      }
-    }
-  });
 });
 
 describe('El ahorcado, banco en castellano: ortografía', () => {

@@ -5,8 +5,7 @@
  * acciones y cualidades). «Ortografia difícil»: ss y s sonora, z, tz, ç, c, qu, gu, g y j, tg y tj, tx, ig, ll, ny, ix,
  * x inicial, h, b y v, m davant p i b, consonants finals y rr, con la regla de su dificultad principal
  * (`reglas-va.ts`). Solo formas de la AVL (DNV), con las valencianas preferentes en las definiciones (xicotet, huit,
- * eixir), y ninguna palabra que la AVL escriba también de otra manera (`formesAcceptades.ts`). Las entradas van por
- * parejas de la misma firma (`firmaAhorcado`), para que los dos equipos reciban una palabra igual de difícil.
+ * eixir), y ninguna palabra que la AVL escriba también de otra manera (`formesAcceptades.ts`).
  */
 import type { BancoEscrito } from './tipos';
 

@@ -1,16 +1,15 @@
 // @vitest-environment jsdom
 /**
- * La tarjeta «La palabra» de «El ahorcado» (3-12-2026, tras jugarlo en el navegador): la regla no parte sus
- * terminaciones con guion («-ivo e -iva»: el navegador dejaba «-» al final de una línea y «iva» en la siguiente), y el
- * punt volat de la ela geminada se ve en la tarjeta blanca (salía en blanco sobre blanco).
+ * La tarjeta «La palabra» de «El ahorcado» (rehecho el 4-12-2026): la regla no parte sus terminaciones con guion
+ * («-ivo e -iva»: el navegador dejaba «-» al final de una línea y «iva» en la siguiente), el punt volat de la ela
+ * geminada sale como casilla que sale sola, y el botón dice lo que viene: «Siguiente», «Ver el resumen» u «Otra palabra».
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, screen } from '@testing-library/react';
 import { I18nProvider } from '../../i18n';
 import { TarjetaLaPalabra } from './AhorcadoPanel';
-import { nuevaPartidaAhorcado, type EquipoAhorcado } from '../../lib/juegos/ahorcado';
+import { nuevaPartidaAhorcado, reducirAhorcado, type PartidaAhorcado } from '../../lib/juegos/ahorcado';
 import { bancoAhorcado, textoRegla } from '../../lib/juegos/bancos/ahorcado';
-import { itemsDe } from '../../lib/juegos/bancos';
 import type { EntradaAhorcado, LenguaAhorcado } from '../../lib/juegos/bancos/ahorcado/tipos';
 import type { Tramo } from '../../lib/juegos/tramos';
 
@@ -26,15 +25,14 @@ function buscar(lengua: LenguaAhorcado, si: (e: EntradaAhorcado) => boolean): En
   throw new Error('No hay ninguna palabra así en el banco');
 }
 
-/** Un equipo con la palabra ya resuelta. */
-function resuelta(it: EntradaAhorcado): EquipoAhorcado {
-  const items = itemsDe(bancoAhorcado(it.lengua, it.tramo), it.tramo, 'mezcla');
-  const p = nuevaPartidaAhorcado({ lengua: it.lengua, tramo: it.tramo, items, semilla: 7, palabras: 5, globos: 6, vistos: [], revancha: [] });
-  return { ...p.equipos[0], item: it, estado: 'resuelta', probadas: [], falladas: [], puntosPalabra: 6 };
+/** Una partida del modo de la definición con esa palabra, ya resuelta. */
+function resuelta(it: EntradaAhorcado, palabras = 5): PartidaAhorcado {
+  const p = nuevaPartidaAhorcado({ modo: 'definicion', lengua: it.lengua, tramo: it.tramo, items: [it], palabras, fallosPermitidos: 8, semilla: 7 });
+  return reducirAhorcado(p, { tipo: 'resolver', texto: it.palabra });
 }
 
-const pintar = (e: EquipoAhorcado) => render(
-  <I18nProvider><TarjetaLaPalabra e={e} idiomaRegla="es" minusculas={false} decir={null} /></I18nProvider>,
+const pintar = (p: PartidaAhorcado) => render(
+  <I18nProvider><TarjetaLaPalabra p={p} idiomaRegla="es" minusculas={false} decir={null} on={() => {}} /></I18nProvider>,
 );
 
 describe('La tarjeta «La palabra»', () => {
@@ -53,5 +51,22 @@ describe('La tarjeta «La palabra»', () => {
     const { container } = pintar(resuelta(it0));
     const solas = [...container.querySelectorAll('.ah-tarjeta .ah-casilla.sola')].map(x => x.textContent);
     expect(solas).toContain('·');
+  });
+
+  it('el botón dice lo que viene', () => {
+    const it0 = buscar('es', () => true);
+    pintar(resuelta(it0, 5));
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeTruthy();
+    cleanup();
+    pintar(resuelta(it0, 1));
+    expect(screen.getByRole('button', { name: 'Ver el resumen' })).toBeTruthy();
+    cleanup();
+    const escrita = reducirAhorcado(
+      reducirAhorcado(nuevaPartidaAhorcado({ modo: 'escrita', lengua: 'es', tramo: 'p34', fallosPermitidos: 8, semilla: 3 }), { tipo: 'nuevaPalabraEscrita', palabra: 'sol' }),
+      { tipo: 'resolver', texto: 'sol' },
+    );
+    pintar(escrita);
+    expect(screen.getByRole('button', { name: 'Otra palabra' })).toBeTruthy();
+    expect(screen.getByText('¡Resuelta!')).toBeTruthy();
   });
 });

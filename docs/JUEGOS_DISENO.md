@@ -1268,7 +1268,7 @@ Un juego se publica con los tramos cuyo banco ya está revisado; los demás sale
 ### 12.4. Juegos pedidos por el dueño fuera de las tandas
 
 - **Puzlabras** (castellano y valenciano, apartado 15), pedido el 1-12-2026: «Crea uno que sea tipo un puzzle. Que tengan que unir fichas para crear palabras (tipo sílabas)». Se construye aparte de las tandas, en su propia rama. **Hecho el 1-12-2026**: `docs/JUEGOS.md`, «Puzlabras». Primera versión: Primaria entera en las dos lenguas (en valenciano, 5.º y 6.º solo con sílabas); ESO, «Próximamente en este tramo». Necesita antes el cambio del catálogo para que un juego salga en dos áreas (15.11). Reutiliza `useArrastre`, `dibujos.ts` y `silabas.ts`, y estrena `silabesVa.ts`, que podrá usar después «Encaixa!».
-- **El ahorcado** (castellano, valenciano e inglés, apartado 16), pedido el 3-12-2026: «Incluye un juego más que sea el juego del ahorcado para lengua castellana, valenciana e inglés». Sin horca: el personaje cuelga de un racimo de globos y aterriza en paracaídas. Un solo juego en tres áreas (`otrasAreas`, `tramosEn`), con los cinco tramos en las tres lenguas a medida que cada banco llegue al mínimo. Reutiliza `dibujos.ts`, `silabas.ts`, `silabesVa.ts` y el cambio del catálogo de «Puzlabras».
+- **El ahorcado** (castellano, valenciano e inglés, apartado 16), pedido el 3-12-2026: «Incluye un juego más que sea el juego del ahorcado para lengua castellana, valenciana e inglés». Primera versión (3-12-2026) sin horca, con dos equipos y el personaje colgado de globos; **rehecho el 4-12-2026** a petición del dueño: un solo jugador (toda la clase), fondo blanco, la horca de líneas, dos modos (escribir la palabra o adivinarla por la definición) y un botón «Pista» (ver la nota del principio del apartado 16). Un solo juego en tres áreas (`otrasAreas`, `tramosEn`), con los cinco tramos en las tres lenguas a medida que cada banco llegue al mínimo. Reutiliza `dibujos.ts`, `silabas.ts`, `silabesVa.ts` y el cambio del catálogo de «Puzlabras».
 
 ---
 
@@ -1649,6 +1649,8 @@ El juego funciona sin ellos: sin escena, el marco es el álbum de dibujos del ca
 
 Petición del dueño, literal: «Incluye un juego más que sea el juego del ahorcado para lengua castellana, valenciana e inglés». Es otro juego pedido fuera de las tandas (12.4), con el deseo de siempre: divertido, interactivo y con sentido pedagógico. Este apartado es el diseño de partida; lo que cambie al construirlo se contará en `docs/JUEGOS.md`, «El ahorcado».
 
+> **Rehecho el 4-12-2026.** Petición del dueño, tras ver la primera versión: «En el ahorcado quita esos globos. Y haz solo la versión de 1 jugador. No hace falta que incluyas los personajes, sino una línea (la horca) y con dos opciones: que alguien escriba la palabra y el resto la tenga que adivinar o que salga la definición y la tengan que adivinar. Incluye un botón de "pista" para ayudar. Fondo blanco». **Lo que sigue de este apartado es el diseño de partida del 3-12-2026 y ya no describe el juego**: no hay equipos, personajes, globos, paracaídas, cielo, «¡Lo sé!», puntos, tiempos, topes, bloqueos, remontada, desempate, «Individual», cursores de dos equipos, parejas de la misma firma, simulación entre equipos ni récord. Los subapartados que ya no valen llevan «(sustituido el 4-12-2026)» en su título: 16.1 a 16.5, 16.7, 16.8, 16.11 y, de 16.12, las pruebas del reductor y la simulación; de 16.10, la pareja de firma de 1.º y 2.º y las entradas escritas por parejas; de 16.14, los riesgos 1, 5, 6 y 10. Lo que se conserva: el nombre, las tres áreas y la lengua de las palabras (16.9), los teclados por lengua, la tarjeta «La palabra» (16.6, sin puntos), el contenido por tramo y lengua (16.10) y el modelo del banco (16.13; el campo `firma` sigue porque `ItemBanco` lo pide, pero ya no se usa para emparejar). El juego de ahora, en `docs/JUEGOS.md`, «El ahorcado»: un solo panel sobre blanco; la horca de líneas (11 trazos, con 6, 8 o 10 fallos permitidos); los modos «Escribe la palabra» (alguien la escribe, con una pista opcional, en campos de contraseña) y «Adivina por la definición» (el banco); «Pista», que descubre una letra y nunca la última; y «Resolver», que cuesta un trazo si se falla. De 16.15 quedan sin objeto el punto 4 (la puntuación de «¡Lo sé!») y el nombre «sin horca a la vista» del punto 1: ahora la horca se ve, de líneas y sin nada más.
+
 **Nombre:** El ahorcado (es) · El penjat (ca) · Hangman (en). Id `ahorcado`, ajustes en `aulapro_ahorcado`, vistos en `aulapro_ahorcado_vistos`, récord en `aulapro_ahorcado_record`, prefijo de clases `ah-` (libre), estilos en `estilos/ahorcado.css`, textos en `i18n/tanda/juegosAhorcado.ts`.
 
 **Sin horca ni nada violento** (decisión del dueño; el proyecto ya dejó fuera un personaje con pistola): se conserva el nombre por el que todo el mundo conoce el juego, pero lo que se ve es el personaje del equipo **colgado de un racimo de globos** sobre un paisaje. Cada letra que no está revienta un globo y el personaje baja un poco; si se acaban los globos, se abre un paracaídas y **aterriza suave** en un charco o en un montón de hojas (gracioso, nunca daño). Al acertar la palabra, los globos que quedan lo suben hasta salir por arriba y celebra.
@@ -1666,7 +1668,7 @@ Petición del dueño, literal: «Incluye un juego más que sea el juego del ahor
 - **Escritura**: «¡Lo sé!» obliga a escribir la palabra entera bien escrita; en 1.º y 2.º, con el dibujo delante, es escribir la palabra que se ve.
 - **Estrategia lingüística**: qué letras son frecuentes en cada lengua (en castellano, las vocales y la S, la R, la N; en inglés, la E, la T, la A) y qué combinaciones existen; el alumnado lo descubre jugando.
 
-### 16.1. Pantallas propias
+### 16.1. Pantallas propias (sustituido el 4-12-2026)
 
 Ajustes (`aulapro_ahorcado`), en el orden común (2.2):
 
@@ -1681,7 +1683,7 @@ Ajustes (`aulapro_ahorcado`), en el orden común (2.2):
 
 Después, `ElegirPersonajes` (en «Individual», con `solo`: un solo personaje y **sin nombre**, como Saltasílabas), la cuenta atrás y la partida.
 
-### 16.2. La pantalla de juego
+### 16.2. La pantalla de juego (sustituido el 4-12-2026)
 
 Cada equipo, su mitad (`DosEquipos`; en horizontal, dos mitades; en vertical, cara a cara con el azul arriba y girado). En cada mitad, de arriba abajo (vista desde su lado):
 
@@ -1695,7 +1697,7 @@ Cada equipo, su mitad (`DosEquipos`; en horizontal, dos mitades; en vertical, ca
 
 En la franja central (la línea entre las mitades): el número de palabra, el tope cuando corre (16.4), y los **controles del docente**: pausa, «Saltar palabra» de cada equipo (con su ● o su ◆), sonido, vista y salir. Nunca dentro del tablero de un equipo (lección de «El tren de las frases»).
 
-### 16.3. Cómo se juega cada palabra
+### 16.3. Cómo se juega cada palabra (sustituido el 4-12-2026)
 
 1. **Previa** (1,5 s): cartel «Palabra 3 de 7» y la pista ya a la vista; el teclado aún no responde. Con «Leer en voz alta», se lee la pista.
 2. **Letras**: se toca una tecla (en `pointerdown`, tecla de juego). Si la letra está, **se descubren todas sus casillas a la vez** (con un clic y una nota que sube por cada casilla): pulsar la vocal sin tilde descubre también sus formas con tilde o diéresis, que se enseñan con su tilde (la A descubre «á» y «à»; la U, «ü»; la I, «ï»). Si no está: revienta un globo («¡pop!»), el personaje baja un escalón, la tecla queda tachada y **el teclado de ese equipo espera** (16.4). Una tecla ya probada no hace nada.
@@ -1708,7 +1710,7 @@ En la franja central (la línea entre las mitades): el número de palabra, el to
 
 **Ritmo**: una palabra cada 30 a 60 s; una partida de 7 palabras dura de 5 a 7 minutos.
 
-### 16.4. Puntuación, tiempos y bloqueo
+### 16.4. Puntuación, tiempos y bloqueo (sustituido el 4-12-2026)
 
 **Puntos de una palabra resuelta** (con dos equipos; una no resuelta, 0):
 
@@ -1744,7 +1746,7 @@ Una letra que está pone a cero los fallos seguidos. Así, tocar teclas sin pens
 
 **«Saltar palabra»** (docente, por equipo): esa palabra queda sin resolver (0 puntos, va al repaso) y cuenta como aterrizada para el tope del otro.
 
-### 16.5. Individual
+### 16.5. Individual (sustituido el 4-12-2026)
 
 - **Un solo panel grande** en toda la pantalla, con el personaje y su racimo a un lado. Sin nombre (decisión del dueño del 3-12-2026 para Saltasílabas, que se sigue aquí).
 - **El teclado del ordenador** solo funciona en «Individual»: las letras son las teclas (`letraBase`: «á» o una tecla muerta con la A dan la A; la Ñ y la Ç de los teclados castellano y catalán, la suya); Intro abre «¡Lo sé!» y, dentro, comprueba; Retroceso borra; Escape cancela «¡Lo sé!» y, fuera de él, sale (con segundo toque, `useSegundoToque`); Espacio pausa. Con dos equipos no: en un solo teclado físico no se sabría de quién es cada letra (16.8).
@@ -1765,7 +1767,7 @@ Al resolverla, al aterrizar o al cortarse, en la mitad del equipo sale la tarjet
 
 **«Repaso»** al final (`Repaso`): por equipo, hasta 5 palabras no resueltas (si hay menos, se completan con las resueltas con más letras falladas), separadas en sílabas, con la regla o, si no tiene, la definición, y como detalle «No estaban: R, S, T». **«Revancha con las difíciles»** con las no resueltas, como en los demás.
 
-### 16.7. Personajes y globos
+### 16.7. Personajes y globos (sustituido el 4-12-2026)
 
 | Momento | Personaje | Globos |
 |---|---|---|
@@ -1780,7 +1782,7 @@ Al resolverla, al aterrizar o al cortarse, en la mitad del equipo sale la tarjet
 
 El personaje cuelga de las manos (la cuerda del racimo sale de encima de la cabeza del sprite, con `ancla` del manifiesto). Nunca actúa contra el otro equipo. **Lo violento queda fuera**: ni horca, ni cuerda al cuello, ni caídas bruscas, ni golpes; el aterrizaje es lento y cómico. En ESO, personaje más pequeño con halo, globos de línea fina y una colchoneta sobria.
 
-### 16.8. Controles y accesibilidad
+### 16.8. Controles y accesibilidad (sustituido el 4-12-2026)
 
 - **Táctil**: teclas de 48 px o más (60 px en 1.º y 2.º), «¡Lo sé!» de 64 px o más. Las teclas son de juego (`pointerdown`, varios dedos a la vez cuentan); lo demás, al soltar (`alSoltar`). Cada mitad atiende solo a sus dedos. Salir en mitad de una partida pide un segundo toque.
 - **Teclado del ordenador con dos equipos** (2.4): cada equipo mueve un cursor por su teclado en pantalla.
@@ -1819,7 +1821,7 @@ Saberes del bloque de vocabulario y de ortografía del RD 157/2022 y del RD 217/
 | 1.º y 2.º de ESO | 6 a 13 | Definición de 16 como mucho y categoría | «Vocabulario de las áreas» y «Ortografía difícil» | ECOSISTEMA, EXHIBICIÓN (h intercalada) · PASSATGE (ss), DESPATX (tx) · KNOWLEDGE (k muda), ISLAND |
 | 3.º y 4.º de ESO | 7 a 15 | Definición de 16 como mucho y categoría | Los mismos | DEMOCRACIA, AHUYENTAR (h intercalada) · IL·LUSIÓ (l·l), PLATJA (tj) · COLLEAGUE (dobles), CONSCIOUS |
 
-**1.º y 2.º no se escriben a mano**: las palabras salen del diccionario de dibujos (`dibujosPara(lengua, { soloDibujo: true })`, que deja fuera las ambiguas y las valencianas `dubtosa`), con la categoría de su tema, sin definición; se quedan las de 3 a 8 letras que tienen pareja de firma en su foco, y una lista escrita a mano de excluidas por lengua (las de ortografía demasiado difícil para 6 años o poco frecuentes). Hoy hay unas 150 aprovechables por lengua. Una tabla pequeña escrita a mano puede dar regla a alguna («huevo»: h-hue-hie), que sale en «La palabra».
+**1.º y 2.º no se escriben a mano**: las palabras salen del diccionario de dibujos (`dibujosPara(lengua, { soloDibujo: true })`, que deja fuera las ambiguas y las valencianas `dubtosa`), con la categoría de su tema, sin definición; se quedan las de 3 a 8 letras (hasta el 4-12-2026, solo las que tenían pareja de firma en su foco; sin dos equipos, ese filtro se quitó), y una lista escrita a mano de excluidas por lengua (las de ortografía demasiado difícil para 6 años o poco frecuentes). Hoy hay unas 150 aprovechables por lengua. Una tabla pequeña escrita a mano puede dar regla a alguna («huevo»: h-hue-hie), que sale en «La palabra».
 
 **Desde 3.º, escrito a mano** (`EntradaEscrita` en `bancos/ahorcado/tipos.ts`), con:
 
@@ -1840,9 +1842,9 @@ Saberes del bloque de vocabulario y de ortografía del RD 157/2022 y del RD 217/
 | 1.º y 2.º de ESO | 60 (80) | 120 (160) |
 | 3.º y 4.º de ESO | 60 (80) | 120 (160) |
 
-Son 12 bancos escritos a mano (3 lenguas por 4 tramos), unas 1.440 entradas con su definición como mínimo. Cada regla que sale en un tramo, con 3 entradas o más (`MIN_POR_REGLA`), y cada tramo con 6 reglas distintas o más (`MIN_REGLAS_POR_TRAMO`). **Las entradas se escriben por parejas de la misma firma** (las mismas letras por descubrir, las mismas teclas distintas y los mismos trozos): la prueba `firmasSinPareja` dice cuáles se han quedado solas, y se añade su pareja o se cambia.
+Son 12 bancos escritos a mano (3 lenguas por 4 tramos), unas 1.440 entradas con su definición como mínimo. Cada regla que sale en un tramo, con 3 entradas o más (`MIN_POR_REGLA`), y cada tramo con 6 reglas distintas o más (`MIN_REGLAS_POR_TRAMO`). Hasta el 4-12-2026, **las entradas se escribían por parejas de la misma firma** (las mismas letras por descubrir, las mismas teclas distintas y los mismos trozos) para que los dos equipos recibieran palabras de la misma forma; sustituido: con un solo jugador ya no hace falta.
 
-### 16.11. Huecos de imagen (`public/juegos/ahorcado/`)
+### 16.11. Huecos de imagen (`public/juegos/ahorcado/`) (sustituido el 4-12-2026: ya no hay ninguno)
 
 El juego funciona sin ellos: sin imagen, el cielo, las colinas, las nubes, el charco y las hojas se pintan con código. **Los globos, el paracaídas, el panel y el teclado nunca son imagen**: los dibuja el código para que se puedan contar y animar. Ninguna imagen lleva texto ni números.
 
@@ -1877,16 +1879,16 @@ El juego funciona sin ellos: sin imagen, el cielo, las colinas, las nubes, el ch
 4. El dibujo, si lo hay, existe en `dibujos.ts`; en valenciano, no es `dubtosa`.
 5. La regla es de su lengua (`REGLAS_DE`) y tiene su texto en `reglas.ts` (en inglés, en los tres idiomas); textos de 15 palabras como mucho.
 6. `idsRepetidos` vacío; ninguna palabra en dos tramos de la misma lengua; ningún par que solo se diferencie en la tilde.
-7. `firmasSinPareja` vacío en cada lengua, tramo y foco.
+7. ~~`firmasSinPareja` vacío en cada lengua, tramo y foco.~~ Sustituido el 4-12-2026: sin dos equipos no se exigen parejas.
 8. Cada foco con `MINIMO_BANCO[tramo].porFoco` entradas o más, o el tramo fuera de `TRAMOS_AHORCADO`; y el catálogo (`tramosEn`) dice lo mismo que `TRAMOS_AHORCADO`.
 9. Cada regla usada, `MIN_POR_REGLA` veces o más en su tramo; cada tramo, `MIN_REGLAS_POR_TRAMO` reglas.
 10. En castellano y valenciano, `silabear` y `silabesVa` dan sílabas que unidas son la palabra (para «La palabra»).
 11. En valenciano, `sinCastellano` en las definiciones y ninguna palabra que la AVL escriba de otra manera también (`formesAcceptades.ts` y `acceptades` de `dibujos.ts`).
 12. Sin nombres de personas (una lista de nombres de pila frecuentes en las tres lenguas) y nada con forma de clave (la prueba común).
 
-**Pruebas del reductor** (`ahorcado.test.ts`): una letra descubre todas sus casillas, con tilde y diéresis; una probada no hace nada; la fallada revienta un globo y bloquea con `bloqueoTras`; «¡Lo sé!» bien y mal (dos globos, 2,5 s); los puntos de 16.4 uno a uno; los dos topes y el más corto; la racha; la remontada; el desempate; «Saltar palabra»; Individual sin tope y con récord; la palabra n.º k de los dos, de la misma firma y distinta, y **ninguna palabra que el otro equipo ya tuvo en la partida, tampoco en la revancha ni en el desempate** (4-12-2026, `palabrasDeRonda`: el primer equipo elige entre las libres cuya firma aún tiene otra libre y el segundo, entre las libres de esa firma; con los bancos de verdad, los vistos encadenados y «Revancha con las difíciles»); las sílabas de la h intercalada (`SILABAS_H_INTERCALADA`).
+**Pruebas del reductor** (`ahorcado.test.ts`; sustituido el 4-12-2026, ver `docs/JUEGOS.md`): una letra descubre todas sus casillas, con tilde y diéresis; una probada no hace nada; la fallada revienta un globo y bloquea con `bloqueoTras`; «¡Lo sé!» bien y mal (dos globos, 2,5 s); los puntos de 16.4 uno a uno; los dos topes y el más corto; la racha; la remontada; el desempate; «Saltar palabra»; Individual sin tope y con récord; la palabra n.º k de los dos, de la misma firma y distinta, y **ninguna palabra que el otro equipo ya tuvo en la partida, tampoco en la revancha ni en el desempate** (4-12-2026, `palabrasDeRonda`: el primer equipo elige entre las libres cuya firma aún tiene otra libre y el segundo, entre las libres de esa firma; con los bancos de verdad, los vistos encadenados y «Revancha con las difíciles»); las sílabas de la h intercalada (`SILABAS_H_INTERCALADA`).
 
-**Simulación azar contra pensar** (principio del proyecto: jugar al azar nunca gana a pensar): 40 partidas por lengua y tramo, de 7 palabras y 6 globos, con el reductor y un reloj simulado:
+**Simulación azar contra pensar** (sustituido el 4-12-2026: con un solo jugador, sin tiempo ni puntos, ya no hay simulación; era el principio del proyecto: jugar al azar nunca gana a pensar): 40 partidas por lengua y tramo, de 7 palabras y 6 globos, con el reductor y un reloj simulado:
 
 - **«Azar»** toca una tecla no probada al azar en cuanto su teclado lo deja (300 ms de reacción) y, de vez en cuando, «¡Lo sé!» con letras al azar.
 - **«Piensa»** tarda 2,5 s en cada decisión y **no conoce la lista del banco** (ningún alumno la conoce; hasta el 4-12-2026 la simulación la consultaba y lo que medía era tener la lista delante, no leer la pista): entiende la pista de cada palabra con probabilidad 0,75 en Primaria y 0,6 en ESO, y entonces sabe la palabra (toca sus letras frecuentes o usa «¡Lo sé!»); si no, toca las letras más frecuentes de su lengua y, con uno o dos huecos, la reconoce en el panel casi lleno la mitad de las veces y la escribe con «¡Lo sé!».
@@ -1921,6 +1923,8 @@ La firma la calcula el código (`firmaAhorcado`): letras por descubrir, teclas d
 
 ### 16.14. Riesgos
 
+Los riesgos 1, 5, 6 y 10 son de la versión del 3-12-2026 (sustituidos el 4-12-2026): ya no hay globos, equipos, «Individual» ni tope, y la horca se ve, de líneas y sin nada más; con un solo jugador, el teclado del ordenador escribe siempre que no haya un campo de texto con el foco.
+
 1. **Tocar sin pensar.** Lo frenan los globos, el bloqueo que crece con los fallos seguidos, los puntos por globo que queda y el tope que solo aprieta de verdad tras una palabra resuelta. La simulación lo vigila; hay que ajustar con un grupo real.
 2. **La pista delata demasiado o demasiado poco.** Definiciones escritas a mano, de la longitud del tramo, sin la palabra ni su familia; revisadas por un docente de cada área. En 1.º y 2.º, el dibujo hace del juego una práctica de escritura, que es lo que se busca.
 3. **Ortografía que depende de la pronunciación** (seseo, yeísmo, apitxat): fuera como única dificultad, salvo con regla escrita.
@@ -1934,10 +1938,10 @@ La firma la calcula el código (`firmaAhorcado`): letras por descubrir, teclas d
 
 ### 16.15. Lo que tiene que decidir el dueño
 
-1. **El nombre** en las tres lenguas («El ahorcado», «El penjat», «Hangman») sin horca a la vista, o uno nuevo.
+1. **El nombre** en las tres lenguas («El ahorcado», «El penjat», «Hangman»). Desde el 4-12-2026 la horca se ve, de líneas, como pidió el dueño.
 2. **La lengua de la interfaz en Inglés**: la de la app (propuesta, como «Monstruos glotones» y «El avión de las frases») o en inglés.
 3. **La lengua de partida con la app en inglés** abierto desde «Todas»: inglés (propuesta) o castellano.
-4. **La puntuación de «¡Lo sé!»** (+1 por letra distinta que faltaba, como mucho +5) y si «¡Primero!» suma 1.
+4. ~~**La puntuación de «¡Lo sé!»**~~ Sin objeto desde el 4-12-2026: un solo jugador y sin puntos.
 5. **El alcance de la primera versión**: los cinco tramos en las tres lenguas, publicando cada uno al llegar al mínimo.
 6. **Quién revisa los bancos**: un maestro o una maestra de Lengua, un docente de valenciano y un docente de inglés.
 7. **Con la app en catalán**, el profesorado de Cataluña también recibe de partida las palabras en valenciano (lo mismo que está pendiente en «¡Al cajón!»).

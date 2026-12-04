@@ -2,8 +2,8 @@
  * «El ahorcado», castellano, 1.º y 2.º de Primaria (docs/JUEGOS_DISENO.md, apartado 16.10): no se escribe a mano.
  * Las palabras salen del diccionario de dibujos (`dibujosPara('es', { soloDibujo: true })`, sin las ambiguas), con la
  * categoría de su tema y sin definición (la pista es el dibujo); se quedan las de una sola palabra, de 3 a 8 letras,
- * que no están en `EXCLUIDAS_P12_ES` y tienen pareja de firma en su foco («Palabras cortas» o «Más largas»), para que
- * los dos equipos reciban a la vez una palabra igual de difícil.
+ * que no están en `EXCLUIDAS_P12_ES`, en su foco («Palabras cortas» o «Más largas»). Desde el 4-12-2026 (un solo
+ * jugador) no se pide pareja de firma: la versión de dos equipos dejaba fuera las que no la tenían.
  *
  * `REGLAS_P12_ES` da regla a las que tienen una dificultad que ya se trabaja en 1.º y 2.º (h, mb y mp, rr, ll, qu,
  * gue y gui, güi, c y z, j), que sale en «La palabra»; las demás van sin regla.
@@ -49,7 +49,7 @@ export const REGLAS_P12_ES: Readonly<Record<string, ReglaEs>> = {
   rey: 'y-final',
 };
 
-/** Las entradas de 1.º y 2.º en castellano, ya con su foco y su firma, solo las que tienen pareja en su foco. */
+/** Las entradas de 1.º y 2.º en castellano, ya con su foco y su firma. */
 export function entradasP12Es(): EntradaAhorcado[] {
   const { min, max } = LIMITES.p12;
   const fuera = new Set(EXCLUIDAS_P12_ES);
@@ -64,8 +64,5 @@ export function entradasP12Es(): EntradaAhorcado[] {
       regla: REGLAS_P12_ES[palabra] ?? null, ojo: false,
     });
   }
-  // Solo las que tienen pareja de firma en su foco
-  const cuenta = new Map<string, number>();
-  for (const e of todas) cuenta.set(`${e.foco}|${e.firma}`, (cuenta.get(`${e.foco}|${e.firma}`) ?? 0) + 1);
-  return todas.filter(e => (cuenta.get(`${e.foco}|${e.firma}`) ?? 0) >= 2);
+  return todas;
 }

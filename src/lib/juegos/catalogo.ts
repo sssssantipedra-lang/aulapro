@@ -103,7 +103,7 @@ export const JUEGOS: readonly Juego[] = [
   },
   {
     id: 'ahorcado', area: 'castellano', otrasAreas: ['valenciano', 'ingles'], nombre: 'El ahorcado',
-    descripcion: 'Cada equipo adivina su palabra letra a letra. Cada letra que no está revienta un globo y el personaje baja; sin globos, aterriza en paracaídas.',
+    descripcion: 'La clase adivina la palabra letra a letra: la escribe alguien o sale su definición. Cada letra que no está añade un trazo a la horca.',
     // Los cinco tramos en las tres lenguas (lib/juegos/ahorcadoAjustes.ts, `TRAMOS_AHORCADO`): la lengua de las palabras es la del área
     tramos: TODOS, tramosEn: { valenciano: TODOS, ingles: TODOS }, color: '#0891b2',
     cargar: () => import('../../components/juegos/ElAhorcado'),
