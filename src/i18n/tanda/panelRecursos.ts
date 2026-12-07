@@ -63,6 +63,12 @@ export const EN: Record<string, string> = {
   'Retirar todo de la pizarra': 'Remove everything from the whiteboard',
   'Toca otra vez para retirar todo': 'Tap again to remove everything',
   'Se ha retirado todo de la pizarra.': 'Everything has been removed from the whiteboard.',
+  // La pizarra con el menú montado
+  'Todos los recursos': 'All resources',
+  'Imán de las piezas: encajan al soltarlas': 'Piece magnet: pieces snap together when dropped',
+  'Imán de las piezas: apagado': 'Piece magnet: off',
+  'Deshacer el último cambio de las piezas': 'Undo the last change to the pieces',
+  'Rehacer el cambio de las piezas': 'Redo the change to the pieces',
 };
 
 export const CA: Record<string, string> = {
@@ -123,4 +129,10 @@ export const CA: Record<string, string> = {
   'Retirar todo de la pizarra': 'Retirar-ho tot de la pissarra',
   'Toca otra vez para retirar todo': 'Toca una altra vegada per a retirar-ho tot',
   'Se ha retirado todo de la pizarra.': 'S’ha retirat tot de la pissarra.',
+  // La pizarra con el menú montado
+  'Todos los recursos': 'Tots els recursos',
+  'Imán de las piezas: encajan al soltarlas': 'Imant de les peces: encaixen en deixar-les anar',
+  'Imán de las piezas: apagado': 'Imant de les peces: apagat',
+  'Deshacer el último cambio de las piezas': 'Desfés l’últim canvi de les peces',
+  'Rehacer el cambio de las piezas': 'Refés el canvi de les peces',
 };

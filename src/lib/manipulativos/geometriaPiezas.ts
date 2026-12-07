@@ -204,12 +204,12 @@ export function punadoPatron(): PiezaNueva[] {
     const t = tamDe(verticesPatron(forma));
     return { forma, n: PUNADO_PATRON[forma], t, ancho: PUNADO_PATRON[forma] * t.ancho + (PUNADO_PATRON[forma] - 1) * aire };
   });
-  // Dos columnas de filas para que quepa en la pizarra (unas 1110 × 700).
-  const columnas = [filas.slice(0, 3), filas.slice(3)];
+  // Una fila por bloque, una debajo de otra: así cabe junto al menú de recursos abierto (unos 830 × 700).
+  const columnas = [filas];
   const anchoCol = columnas.map(c => Math.max(...c.map(f => f.ancho)));
   const altoCol = columnas.map(c => c.reduce((s, f) => s + f.t.alto, 0) + (c.length - 1) * aire * 2);
   const separacion = 48;
-  const anchoTotal = anchoCol[0] + separacion + anchoCol[1];
+  const anchoTotal = anchoCol.reduce((s, a) => s + a, 0) + (anchoCol.length - 1) * separacion;
   const out: PiezaNueva[] = [];
   let x0 = -anchoTotal / 2;
   columnas.forEach((col, ci) => {
@@ -470,7 +470,8 @@ export function conectadas(celdas: readonly [number, number][]): boolean {
 
 /** Los doce pentominós repartidos en dos filas de seis, sin pisarse, centrados en el punto donde se suelta. */
 export function pentominosRepartidos(c = CASILLA_PENTOMINO): PiezaNueva[] {
-  const hueco = { ancho: 4 * c, alto: 5.5 * c };
+  // Seis por fila, lo bastante juntos para que quepan junto al menú de recursos abierto (unos 830 px)
+  const hueco = { ancho: 3.3 * c, alto: 5.5 * c };
   const cols = 6;
   return FORMAS_PENTOMINO.map((forma, i) => {
     const col = i % cols, fila = Math.floor(i / cols);

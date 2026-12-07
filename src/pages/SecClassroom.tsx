@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ocupar } from '../lib/ocupado';
 import { Rnd } from 'react-rnd';
 import {
@@ -8,7 +8,7 @@ import {
   Timer as TimerIcon, Dices, Car, Hand, StickyNote, Medal, QrCode, ListChecks, Image as ImageIcon,
   Maximize, Minimize, LayoutTemplate, Save, Trash2, GripHorizontal,
   Highlighter, PenTool, Pencil, Undo2, Redo2, Minus as MinusIcon, ChevronsDownUp, ChevronsUpDown, PanelTopClose, PanelTop,
-  ChevronDown, LayoutGrid, Gamepad2,
+  ChevronDown, LayoutGrid, Gamepad2, Magnet, Shapes,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
@@ -28,8 +28,19 @@ import {
 } from '../components/live/PizarraWidgets';
 import {
   FONDOS, fondoPorId, leerVentanas, leerEscenas, ajustarRect, siguienteId, enCascada, huecoLibre, rectVisible, LADO_MINIMIZADA, borrarDatosDeVentana, MAX_ESCENAS, MAX_VENTANAS,
-  type FondoId, type Rect, type Escena,
+  MAX_PIEZAS_ESCENA, type FondoId, type Rect, type Escena,
 } from '../lib/pizarraAula';
+/* El menú lateral de recursos, las herramientas nuevas y las piezas libres (7-12-2026, `docs/PIZARRA.md`) */
+import { DEFINICIONES_PIEZAS, HERRAMIENTAS_NUEVAS, RECURSOS_PIZARRA } from '../components/pizarra/registroManipulativos';
+import type { DefinicionHerramienta } from '../components/live/herramientas/tipos';
+import type { ElementoRecurso } from '../lib/manipulativos/tipos';
+import { PanelRecursos } from '../components/pizarra/PanelRecursos';
+import { CapaPiezas } from '../components/pizarra/CapaPiezas';
+import {
+  ajustarAlArea, estadoPiezas, type AccionPiezas, type EstadoPiezas, generadorIds, guardarPiezas, leerPiezas, leerPiezasGuardadas, reducirPiezas, resumenPorTipo,
+} from '../lib/manipulativos/piezas';
+import { totalEnCentimos } from '../lib/manipulativos/dinero';
+import { guardarFavoritas, guardarPanelAbierto, leerFavoritas, leerPanelAbierto } from '../lib/recursosPizarra';
 import { useRecordarClase } from '../hooks/useClaseActiva';
 import { VisorDeClase } from '../components/live/VisorDeClase';
 /** Los juegos para la clase (25-11-2026; galería desde el 26-11-2026): se cargan al abrirlos, encima de la pizarra, que sigue viva debajo. */
@@ -46,12 +57,17 @@ import { Sugerencia } from '../components/ui/Sugerencia';
    Aula Live — panel de herramientas para proyectar en clase
    ════════════════════════════════════════════════════════════ */
 
-type WidgetType =
+type TipoBase =
   | 'wheel' | 'timer' | 'noise' | 'embed' | 'calc'
   | 'clock' | 'stopwatch' | 'traffic' | 'dice' | 'symbols' | 'note' | 'score' | 'groups' | 'qr' | 'agenda';
+/**
+ * El tipo de una ventana: una de las herramientas de siempre o una de las nuevas (recta numérica, geoplano, balanza…;
+ * `HERRAMIENTAS_NUEVAS` de `components/pizarra/registroManipulativos.ts`, 7-12-2026).
+ */
+type WidgetType = string;
 
 interface WidgetConfig {
-  id: WidgetType;
+  id: TipoBase;
   title: string;
   icon: React.ReactNode;
   accent: string;
@@ -75,15 +91,21 @@ const APPS: WidgetConfig[] = [
   { id: 'qr',        title: 'Código QR',           icon: <QrCode size={19} />,       accent: '#e2e8f0' },
 ];
 
-const APP_IDS = APPS.map(a => a.id);
+/** Las herramientas nuevas, por tipo. */
+const NUEVAS: ReadonlyMap<string, DefinicionHerramienta> = new Map(HERRAMIENTAS_NUEVAS.map(h => [h.id, h]));
 
-/** Cómo se agrupan en la barra inferior: tiempo, clase, participación y recursos. */
-const DOCK_GRUPOS: WidgetType[][] = [
-  ['timer', 'stopwatch', 'clock'],
-  ['traffic', 'symbols', 'agenda', 'note'],
-  ['wheel', 'groups', 'dice', 'score'],
-  ['calc', 'noise', 'embed', 'qr'],
-];
+/** Lo que la barra y la ventana necesitan de cada herramienta, sea de siempre o nueva. */
+type ConfigVentana = { title: string; icon: React.ReactNode; accent: string };
+const CONFIGS: ReadonlyMap<string, ConfigVentana> = new Map<string, ConfigVentana>([
+  ...APPS.map((a): [string, ConfigVentana] => [a.id, a]),
+  ...HERRAMIENTAS_NUEVAS.map((h): [string, ConfigVentana] => [h.id, { title: h.title, icon: <h.Icono size={19} />, accent: h.accent }]),
+]);
+
+const APP_IDS: string[] = [...CONFIGS.keys()];
+
+/** Los identificadores de todo lo que puede ir en la barra de abajo (la elige el docente en el menú lateral). */
+const IDS_RECURSOS = RECURSOS_PIZARRA.map(r => r.id);
+const RECURSO_POR_ID: ReadonlyMap<string, ElementoRecurso> = new Map(RECURSOS_PIZARRA.map(r => [r.id, r]));
 
 /** En el móvil (hasta 640 px) las ventanas se dibujan a esta escala: la ruleta, el temporizador… caben sin taparlo todo. */
 const ESCALA_MOVIL = 0.7;
@@ -1421,7 +1443,7 @@ function EmbedWidget() {
  * (1110 px una vez descontada la barra lateral), sin que nada quede pegado al
  * borde ni tapado por el dock inferior.
  */
-const DEFAULTS: Record<WidgetType, Rect> = {
+const DEFAULTS_BASE: Record<TipoBase, Rect> = {
   timer: { x: 24,  y: 70,  width: 290, height: 350 },
   wheel: { x: 330, y: 70,  width: 290, height: 340 },
   calc:  { x: 640, y: 70,  width: 270, height: 380 },
@@ -1441,7 +1463,7 @@ const DEFAULTS: Record<WidgetType, Rect> = {
 
 /** Tamaño mínimo de cada ventana: las hay que caben en poco (el reloj) y otras que no (el contenido). */
 const MIN_BASE = { width: 220, height: 200 };
-const MINIMOS: Partial<Record<WidgetType, { width: number; height: number }>> = {
+const MINIMOS: Partial<Record<string, { width: number; height: number }>> = {
   timer: { width: 250, height: 300 },
   wheel: { width: 260, height: 300 },
   calc: { width: 240, height: 340 },
@@ -1456,7 +1478,13 @@ const MINIMOS: Partial<Record<WidgetType, { width: number; height: number }>> = 
   groups: { width: 300, height: 220 },
   qr: { width: 200, height: 240 },
 };
-const minDe = (id: WidgetType) => MINIMOS[id] ?? MIN_BASE;
+const minDe = (id: WidgetType) => MINIMOS[id] ?? NUEVAS.get(id)?.min ?? MIN_BASE;
+/** Posición y tamaño de partida de una herramienta. */
+const DEFAULTS: Readonly<Record<string, Rect>> = {
+  ...DEFAULTS_BASE,
+  ...Object.fromEntries(HERRAMIENTAS_NUEVAS.map(h => [h.id, h.rect])),
+};
+const rectDe = (tipo: WidgetType): Rect => DEFAULTS[tipo] ?? { x: 80, y: 90, width: 400, height: 320 };
 
 interface ClassroomProps {
   /** Nombres para la ruleta cuando no hay clases (el de PT y AL: su alumnado de apoyo). */
@@ -1533,6 +1561,20 @@ function leerActual(): Ventana[] | null {
 
 function leerEscenasGuardadas(): Escena[] {
   try { return leerEscenas(localStorage.getItem(ESCENAS_KEY), APP_IDS); } catch { return []; }
+}
+
+/** Si las piezas encajan al soltarlas (preferencia del dispositivo; de partida, sí). */
+const CLAVE_IMAN = 'aulapro_pizarra_iman';
+
+/**
+ * Las piezas libres: el reductor del motor (`lib/manipulativos/piezas.ts`) y, además, devolverlas al área visible
+ * cuando la pizarra se encoge, sin apuntarlo en el historial (deshacer no debe sacar una pieza de la pantalla).
+ */
+type AccionPizarraPiezas = AccionPiezas | { tipo: 'ajustarArea'; area: { width: number; height: number } };
+function reducirPiezasPizarra(e: EstadoPiezas, a: AccionPizarraPiezas): EstadoPiezas {
+  if (a.tipo !== 'ajustarArea') return reducirPiezas(e, a);
+  const piezas = ajustarAlArea(e.piezas, a.area, DEFINICIONES_PIEZAS);
+  return piezas === e.piezas ? e : { ...e, piezas };
 }
 
 /** Superficie de las barras y los menús: plana, de un solo color, sin transparencias ni brillos. */
@@ -1653,7 +1695,24 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
 
   /* ── Ventanas: el orden de la lista es el orden de apilado (la última, delante) ── */
   const [ventanas, setVentanas] = useState<Ventana[]>(() =>
-    leerActual() ?? (['timer', 'wheel'] as WidgetType[]).map(tipo => ({ id: tipo, tipo, rect: DEFAULTS[tipo] })));
+    leerActual() ?? (['timer', 'wheel'] as WidgetType[]).map(tipo => ({ id: tipo, tipo, rect: rectDe(tipo) })));
+
+  /* ── Piezas libres (regletas, bloques, fichas, monedas…), encima de lo dibujado y debajo de las ventanas ── */
+  const [piezas, despacharPiezas] = useReducer(reducirPiezasPizarra, null, () => estadoPiezas(leerPiezasGuardadas(DEFINICIONES_PIEZAS)));
+  useEffect(() => { guardarPiezas(piezas.piezas); }, [piezas.piezas]);
+  const [iman, setIman] = useState(() => { try { return localStorage.getItem(CLAVE_IMAN) !== '0'; } catch { return true; } });
+  const alternarIman = () => setIman(v => {
+    try { localStorage.setItem(CLAVE_IMAN, v ? '0' : '1'); } catch { /* sin almacenamiento */ }
+    return !v;
+  });
+  /** El área de la pizarra en medidas del ordenador, para la capa de las piezas (se mide al cambiar de tamaño). */
+  const [areaVista, setAreaVista] = useState({ width: 1110, height: 700 });
+
+  /* ── Menú lateral de recursos y barra de abajo a elección del docente ── */
+  const [panelAbierto, setPanelAbierto] = useState(() => leerPanelAbierto(typeof window === 'undefined' ? 1280 : window.innerWidth));
+  const abrirPanel = (si: boolean) => { setPanelAbierto(si); guardarPanelAbierto(si); };
+  const [favoritas, setFavoritas] = useState<string[]>(() => leerFavoritas(IDS_RECURSOS));
+  const cambiarFavoritas = (ids: string[]) => { setFavoritas(ids); guardarFavoritas(ids); };
 
   // El área en las medidas de las ventanas (las del ordenador): en el móvil se dibujan a `ESCALA_MOVIL`
   const areaPizarra = useCallback(() => {
@@ -1677,6 +1736,8 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
       // (y una imagen ampliada no se queda abierta sin verse: el botón de atrás la buscaría)
       if (r.width === 0 || r.height === 0) { setVisor(null); return; }
       const area = areaPizarra();
+      setAreaVista(a => (a.width === area.width && a.height === area.height ? a : area));
+      despacharPiezas({ tipo: 'ajustarArea', area });
       setVentanas(prev => {
         const next = prev.map(v => ({ ...v, rect: ajustarRect(v.rect, area, minDe(v.tipo)) }));
         return next.every((v, i) => JSON.stringify(v.rect) === JSON.stringify(prev[i].rect)) ? prev : next;
@@ -1711,20 +1772,31 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
   const margenesLibres = () => {
     const raiz = rootRef.current?.getBoundingClientRect();
     const e = telefono ? ESCALA_MOVIL : 1;
-    const base = { arriba: 70, abajo: 84, lados: 16 };
+    const base: { arriba: number; abajo: number; lados: number; derecha?: number } = { arriba: 70, abajo: 84, lados: 16 };
     if (!raiz) return base;
     const arriba = rootRef.current?.querySelector('.pz-top')?.getBoundingClientRect();
     const abajo = rootRef.current?.querySelector('.pz-dock-in, .pz-dock-boton')?.getBoundingClientRect();
+    // El menú de recursos (abierto o su pestaña) tapa por la derecha: lo nuevo no va debajo de él
+    const derecha = rootRef.current?.querySelector('.pr-panel, .pr-pestana')?.getBoundingClientRect();
     return {
       arriba: Math.max(base.arriba, arriba ? (arriba.bottom - raiz.top + 10) / e : 0),
       abajo: Math.max(base.abajo, abajo ? (raiz.bottom - abajo.top + 10) / e : 0),
       lados: base.lados,
+      derecha: Math.max(base.lados, derecha && derecha.width > 0 ? (raiz.right - derecha.left + 10) / e : 0),
     };
   };
-  const anadir = (tipo: WidgetType) => setVentanas(prev => {
+  /** `donde`: el punto de la pantalla donde se soltó desde el menú de recursos (la ventana va centrada ahí). */
+  const anadir = (tipo: WidgetType, donde?: { x: number; y: number }) => setVentanas(prev => {
     if (prev.length >= MAX_VENTANAS) return prev;
     const area = areaPizarra();
-    const base = ajustarRect(DEFAULTS[tipo], area, minDe(tipo));
+    const base = ajustarRect(rectDe(tipo), area, minDe(tipo));
+    const raiz = rootRef.current?.getBoundingClientRect();
+    if (donde && raiz) {
+      const e = telefono ? ESCALA_MOVIL : 1;
+      const x = (donde.x - raiz.left) / e - base.width / 2;
+      const y = (donde.y - raiz.top) / e - 20;
+      return [...prev, { id: siguienteId(tipo, prev.map(v => v.id)), tipo, rect: ajustarRect({ ...base, x, y }, area, minDe(tipo)) }];
+    }
     const margenes = margenesLibres();
     const libre = huecoLibre(base, prev.map(rectVisible), area, margenes);
     const mismas = prev.filter(v => v.tipo === tipo).length;
@@ -1806,7 +1878,7 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
     // Una ventana nueva, o una vacía que crece para la sesión: se le busca sitio
     const margenes = alDia.current.margenesLibres();
     const minimo = minDe('agenda');
-    const tam = ajustarRect({ ...DEFAULTS.agenda, ...(encargo.plan ? PLAN_CON_SESION : {}) }, area, minimo);
+    const tam = ajustarRect({ ...rectDe('agenda'), ...(encargo.plan ? PLAN_CON_SESION : {}) }, area, minimo);
     // Los otros planes del día pasan a su icono; del resto, solo las que haga falta para que este quepa sin tapar a nadie
     const sinPlanes = encargo.plan ? resto.map(v => (v.tipo === 'agenda' ? { ...v, min: true } : v)) : resto;
     const sitio = sitioParaPlan(tam, minimo.height + 40, sinPlanes, area, margenes);
@@ -1857,6 +1929,90 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
   });
   const llena = ventanas.length >= MAX_VENTANAS;
 
+  /** Trae una ventana al frente y, si estaba minimizada, la restaura (desde «En la pizarra» del menú). */
+  const mostrarVentana = (id: string) => setVentanas(prev => {
+    const v = prev.find(x => x.id === id);
+    return v ? [...prev.filter(x => x.id !== id), { ...v, min: undefined }] : prev;
+  });
+  /** Pone las piezas de un recurso en la pizarra: donde se soltó o en el centro de lo que queda libre. */
+  const ponerPiezas = (el: ElementoRecurso, donde?: { x: number; y: number }) => {
+    if (el.que.clase !== 'piezas') return;
+    const area = areaPizarra();
+    const e = telefono ? ESCALA_MOVIL : 1;
+    const raiz = rootRef.current?.getBoundingClientRect();
+    let punto: { x: number; y: number };
+    if (donde && raiz) punto = { x: (donde.x - raiz.left) / e, y: (donde.y - raiz.top) / e };
+    else {
+      const m = margenesLibres();
+      // Lo que ocupa el grupo, para buscarle un hueco libre entre las ventanas como a una ventana nueva
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const n of el.que.piezas) {
+        const def = DEFINICIONES_PIEZAS[n.tipo];
+        const tam = def ? def.tam({ id: '', tipo: n.tipo, x: 0, y: 0, rot: 0, datos: n.datos }) : { ancho: 40, alto: 40 };
+        // Girada, puede ocupar a lo ancho lo que medía a lo alto
+        const lado = n.rot && n.rot % 180 ? { ancho: tam.alto, alto: tam.ancho } : tam;
+        minX = Math.min(minX, n.dx - lado.ancho / 2); maxX = Math.max(maxX, n.dx + lado.ancho / 2);
+        minY = Math.min(minY, n.dy - lado.alto / 2); maxY = Math.max(maxY, n.dy + lado.alto / 2);
+      }
+      const hueco = Number.isFinite(minX)
+        ? huecoLibre({ width: maxX - minX, height: maxY - minY }, ventanas.map(rectVisible), area, m)
+        : null;
+      // Sin hueco, en el centro de lo que queda libre; las que se añaden seguidas no caen una encima de otra
+      const corrimiento = (piezas.piezas.length % 6) * 18;
+      punto = hueco
+        ? { x: hueco.x - minX, y: hueco.y - minY }
+        : { x: (m.lados + area.width - (m.derecha ?? m.lados)) / 2 + corrimiento, y: (m.arriba + area.height - m.abajo) / 2 + corrimiento };
+    }
+    const nuevo = generadorIds(piezas.piezas);
+    // El grupo entero cabe en lo que se ve: sin meterse bajo el menú de la derecha ni bajo la barra de abajo
+    const libres = margenesLibres();
+    const visible = { width: Math.max(200, area.width - (libres.derecha ?? 0)), height: Math.max(200, area.height - libres.abajo + 10) };
+    despacharPiezas({
+      tipo: 'anadir', nuevas: el.que.piezas, punto, area: visible, defs: DEFINICIONES_PIEZAS, ids: el.que.piezas.map(() => nuevo()),
+    });
+  };
+  const anadirRecurso = (el: ElementoRecurso, donde?: { x: number; y: number }) => {
+    const que = el.que;
+    if (que.clase === 'ventana') { if (CONFIGS.has(que.tipo)) anadir(que.tipo, donde); }
+    else if (que.clase === 'piezas') ponerPiezas(el, donde);
+    else if (que.accion === 'reto') setPicking(true);
+    else setGaleriaJuegos(true);
+  };
+  /** Quita todo de la pizarra: las ventanas (con lo que tenían dentro) y las piezas. Lo dibujado no se toca. */
+  const retirarTodo = () => {
+    ventanas.forEach(v => borrarDatosDeVentana(v.id));
+    despacharPiezas({ tipo: 'borrarTodas' });
+    if (planEnEspera && montarEncargo(planEnEspera, [])) { setPlanEnEspera(null); return; }
+    setVentanas([]);
+  };
+  const enPizarra = useMemo(() => {
+    const vistas: Record<string, number> = {};
+    const lista = ventanas.map(v => {
+      const n = (vistas[v.tipo] = (vistas[v.tipo] ?? 0) + 1);
+      const titulo = t(CONFIGS.get(v.tipo)?.title ?? v.tipo);
+      return { id: v.id, tipo: v.tipo, nombre: n > 1 ? `${titulo} ${n}` : titulo, min: !!v.min };
+    });
+    const cuantas = resumenPorTipo(piezas.piezas);
+    const deDinero = piezas.piezas.filter(p => p.tipo.startsWith('din-'));
+    return {
+      ventanas: lista,
+      piezas: Object.entries(cuantas).map(([tipo, n]) => ({ tipo, nombre: t(DEFINICIONES_PIEZAS[tipo]?.nombre ?? tipo), cuantas: n })),
+      ...(deDinero.length ? { dinero: totalEnCentimos(deDinero) / 100 } : {}),
+    };
+  }, [ventanas, piezas.piezas, t]);
+  /** La barra de abajo: lo que el docente eligió, en tramos por categoría (separados como antes). */
+  const tramosBarra = useMemo(() => {
+    const tramos: ElementoRecurso[][] = [];
+    for (const id of favoritas) {
+      const el = RECURSO_POR_ID.get(id);
+      if (!el) continue;
+      const ultimo = tramos[tramos.length - 1];
+      if (ultimo && ultimo[0].categoria === el.categoria) ultimo.push(el);
+      else tramos.push([el]);
+    }
+    return tramos;
+  }, [favoritas]);
+
   /* ── Escenas: una disposición con nombre que se puede recuperar con un clic ── */
   const [escenas, setEscenas] = useState<Escena[]>(leerEscenasGuardadas);
   const [nombreEscena, setNombreEscena] = useState('');
@@ -1867,12 +2023,21 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
   function guardarEscena() {
     if (escenas.length >= MAX_ESCENAS) return;
     const nombre = nombreEscena.trim().slice(0, 40) || t('Escena {n}', { n: escenas.length + 1 });
-    setEscenas(p => [...p, { id: 'sc' + Date.now(), nombre, fondo: fondoId, ventanas: ventanas.map(v => ({ id: v.id, tipo: v.tipo, rect: v.rect, ...(v.min ? { min: true } : {}) })) }]);
+    setEscenas(p => [...p, {
+      id: 'sc' + Date.now(), nombre, fondo: fondoId,
+      ventanas: ventanas.map(v => ({ id: v.id, tipo: v.tipo, rect: v.rect, ...(v.min ? { min: true } : {}) })),
+      // Las piezas puestas, tal como están (regletas, bloques, monedas…): son parte de la disposición
+      piezas: piezas.piezas.slice(0, MAX_PIEZAS_ESCENA),
+    }]);
     setNombreEscena('');
   }
-  /** Una escena guarda la disposición, no lo escrito dentro: al recuperarla las ventanas salen limpias. */
+  /**
+   * Una escena guarda la disposición, no lo escrito dentro: al recuperarla las ventanas salen limpias. Las piezas,
+   * si la escena las guardó, sustituyen a las de ahora (se puede deshacer); una escena de antes, sin ellas, no las toca.
+   */
   function cargarEscena(e: Escena) {
     const area = areaPizarra();
+    if (e.piezas) despacharPiezas({ tipo: 'cargar', piezas: ajustarAlArea(leerPiezas(e.piezas, DEFINICIONES_PIEZAS), area, DEFINICIONES_PIEZAS) });
     ventanas.forEach(v => borrarDatosDeVentana(v.id));
     elegirFondo(e.fondo);
     const ids: string[] = [];
@@ -1923,10 +2088,14 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
       case 'qr':        return <QrWidget uid={v.id} />;
       case 'agenda':    return <AgendaWidget key={cargas[v.id] ?? 0} uid={v.id} clase={clase} fuente={sesiones} onSesionDada={onSesionDada} onAmpliar={ampliar} onTraida={() => hacerSitioAlPlan(v.id)} />;
     }
+    const nueva = NUEVAS.get(v.tipo);
+    if (!nueva) return null;
+    const Componente = nueva.Componente;
+    return <Suspense fallback={null}><Componente uid={v.id} tono={light ? 'claro' : 'oscuro'} /></Suspense>;
   };
 
   const renderWidget = (v: Ventana, apilado: number) => {
-    const cfg = APPS.find(a => a.id === v.tipo);
+    const cfg = CONFIGS.get(v.tipo);
     if (!cfg) return null;
     const { rect } = v;
     // En el móvil, la ventana y lo que lleva dentro se dibujan a `ESCALA_MOVIL`; lo guardado sigue en las medidas del
@@ -1946,7 +2115,7 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
         bounds="parent"
         // Se arrastra desde cualquier parte que no sea un control: sin esto un botón, un campo de texto o el
         // contenido incrustado empezarían un arrastre en vez de recibir el clic (y, en el móvil, la X nunca cerraría)
-        cancel=".widget-cerrar, button, input, textarea, select, a, label, iframe, canvas, [role=checkbox]"
+        cancel=".widget-cerrar, button, input, textarea, select, a, label, iframe, canvas, [role=checkbox], .hta-toca, .htb-arrastre"
         onMouseDown={() => alFrente(v.id)}
         onDragStop={(_e, d) => ponerRect(v.id, { x: d.x / e, y: d.y / e })}
         onResizeStop={(_e, _dir, ref, _delta, p) => ponerRect(v.id, { x: p.x / e, y: p.y / e, width: ref.offsetWidth / e, height: ref.offsetHeight / e })}
@@ -1995,6 +2164,19 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
       {/* Pizarra: lápiz, rotulador, subrayador y borrador (`components/pizarra/Lienzo.tsx`) */}
       <Lienzo ref={lienzo} activo={penOn} herramienta={herramienta} color={herramienta === 'subrayador' ? colorSub : color} ancho={ANCHOS[herramienta][grosor]} onEstado={setEstado} />
 
+      {/* Piezas libres (`components/pizarra/CapaPiezas.tsx`): encima de lo dibujado y debajo de las ventanas; mientras se dibuja, no se tocan */}
+      <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 10 }}>
+        <CapaPiezas
+          estado={piezas}
+          despachar={despacharPiezas}
+          definiciones={DEFINICIONES_PIEZAS}
+          escala={telefono ? ESCALA_MOVIL : 1}
+          activa={!penOn}
+          iman={iman}
+          area={areaVista}
+        />
+      </div>
+
       {!barrasOcultas && (
         <>
       {/* Cierra el menú abierto al tocar fuera */}
@@ -2023,6 +2205,14 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
             nombre={t(pantallaCompleta ? 'Salir de la pantalla completa' : 'Pantalla completa')}
             onClick={alternarPantallaCompleta}
           />
+        )}
+        {(piezas.piezas.length > 0 || piezas.pasado.length > 0) && (
+          <>
+            <Separador />
+            <BotonBarra icono={<Magnet size={19} />} nombre={t(iman ? 'Imán de las piezas: encajan al soltarlas' : 'Imán de las piezas: apagado')} activo={iman} pulsado={iman} onClick={alternarIman} />
+            <BotonBarra icono={<Undo2 size={19} />} nombre={t('Deshacer el último cambio de las piezas')} onClick={() => despacharPiezas({ tipo: 'deshacer' })} disabled={piezas.pasado.length === 0} />
+            <BotonBarra icono={<Redo2 size={19} />} nombre={t('Rehacer el cambio de las piezas')} onClick={() => despacharPiezas({ tipo: 'rehacer' })} disabled={piezas.futuro.length === 0} />
+          </>
         )}
         <Separador />
         <BotonBarra
@@ -2214,33 +2404,66 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
       ) : (
       <div className="pz-dock">
         <div className="pz-dock-in flex items-center rounded-2xl p-1 overflow-x-auto" style={{ ...SUPERFICIE, scrollbarWidth: 'none' }}>
-          {DOCK_GRUPOS.map((grupo, gi) => (
+          {tramosBarra.map((tramo, gi) => (
             <div key={gi} className="flex items-center flex-shrink-0">
               {gi > 0 && <Separador />}
-              {grupo.map(id => {
-                const app = APPS.find(a => a.id === id)!;
-                const abiertas = ventanas.filter(v => v.tipo === id).length;
+              {tramo.map(el => {
+                const que = el.que;
+                if (que.clase === 'ventana') {
+                  const cfg = CONFIGS.get(que.tipo);
+                  if (!cfg) return null;
+                  const abiertas = ventanas.filter(v => v.tipo === que.tipo).length;
+                  return (
+                    <BotonBarra
+                      key={el.id}
+                      icono={cfg.icon}
+                      nombre={t(llena ? 'Hay demasiadas ventanas abiertas. Cierra alguna.' : 'Añadir {title}', { title: t(cfg.title) })}
+                      color={abiertas > 0 ? cfg.accent : undefined}
+                      cuenta={abiertas > 1 ? abiertas : undefined}
+                      onClick={() => anadir(que.tipo)}
+                      disabled={llena}
+                    />
+                  );
+                }
                 return (
                   <BotonBarra
-                    key={id}
-                    icono={app.icon}
-                    nombre={t(llena ? 'Hay demasiadas ventanas abiertas. Cierra alguna.' : 'Añadir {title}', { title: t(app.title) })}
-                    color={abiertas > 0 ? app.accent : undefined}
-                    cuenta={abiertas > 1 ? abiertas : undefined}
-                    onClick={() => anadir(id)}
-                    disabled={llena}
+                    key={el.id}
+                    icono={el.icono}
+                    nombre={que.clase === 'piezas' ? t('Añadir {title}', { title: t(el.nombre) }) : t(el.id === 'reto' ? 'Proyectar una ficha, un escape room o unas tarjetas' : el.nombre)}
+                    color={que.clase === 'accion' ? el.acento : undefined}
+                    onClick={() => anadirRecurso(el)}
                   />
                 );
               })}
             </div>
           ))}
+          {/* «Proyectar» y «Juegos» siguen a mano aunque no estén en la barra elegida */}
+          {(!favoritas.includes('reto') || !favoritas.includes('juegos')) && <Separador />}
+          {!favoritas.includes('reto') && <BotonBarra icono={<Flag size={19} />} nombre={t('Proyectar una ficha, un escape room o unas tarjetas')} color="#fb923c" onClick={() => setPicking(true)} />}
+          {!favoritas.includes('juegos') && <BotonBarra icono={<Gamepad2 size={19} />} nombre={t('Juegos para la clase')} color="#f87171" onClick={() => setGaleriaJuegos(true)} />}
           <Separador />
-          <BotonBarra icono={<Flag size={19} />} nombre={t('Proyectar una ficha, un escape room o unas tarjetas')} color="#fb923c" onClick={() => setPicking(true)} />
-          <BotonBarra icono={<Gamepad2 size={19} />} nombre={t('Juegos para la clase')} color="#f87171" onClick={() => setGaleriaJuegos(true)} />
+          <BotonBarra icono={<Shapes size={19} />} nombre={t('Todos los recursos')} activo={panelAbierto} pulsado={panelAbierto} onClick={() => abrirPanel(!panelAbierto)} />
           {telefono && <BotonBarra icono={<ChevronDown size={19} />} nombre={t('Plegar las herramientas')} onClick={() => plegarHerramientas(true)} />}
         </div>
       </div>
       )}
+
+      {/* Menú lateral derecho: todos los recursos para añadir, y lo que hay en la pizarra para retirarlo (`PanelRecursos.tsx`) */}
+      <PanelRecursos
+        elementos={RECURSOS_PIZARRA}
+        abierto={panelAbierto}
+        onAbierto={abrirPanel}
+        enPizarra={enPizarra}
+        onAnadir={anadirRecurso}
+        onRetirarVentana={cerrar}
+        onMostrarVentana={mostrarVentana}
+        onRetirarPiezas={tipo => despacharPiezas({ tipo: 'borrarTipo', tipoPieza: tipo })}
+        onRetirarTodo={retirarTodo}
+        favoritas={favoritas}
+        onFavoritas={cambiarFavoritas}
+        llena={llena}
+        telefono={telefono}
+      />
         </>
       )}
 

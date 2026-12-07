@@ -63,6 +63,9 @@
   width: 100%;
   max-width: 420px;
   border-radius: 0 0 0 18px;
+  /* En el móvil la barra de abajo ocupa varias filas: el menú abierto va por encima de ella, de arriba abajo */
+  bottom: 0;
+  z-index: 61;
 }
 @keyframes pr-entra {
   from { transform: translateX(24px); opacity: 0; }
