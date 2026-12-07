@@ -1139,6 +1139,32 @@ dedo o lápiz táctil. La pizarra es BLANCA por
 defecto, para que se vea bien en el proyector o el panel; el botón «Fondo
 oscuro» / «Fondo blanco» de la barra superior la cambia (se recuerda para la
 próxima vez) y lo ya dibujado cambia de color para seguir viéndose.
+MENÚ DE RECURSOS (a la derecha): la pestaña «Recursos» del borde derecho, o el
+último botón de la barra de abajo («Todos los recursos»), abre un menú con todo
+lo que se puede poner en la pizarra, por categorías (tiempo, organizar la
+clase, participación, utilidades, números, fracciones, geometría, medida,
+álgebra y funciones, azar y datos, dinero, proyectar y jugar) y con un
+buscador. Se toca una fila para añadirla o se arrastra hasta donde se quiera.
+La pestaña «En la pizarra» enseña lo que hay puesto, para mostrarlo o
+retirarlo, y «Retirar todo de la pizarra» lo quita todo (pide un segundo
+toque; lo dibujado se queda). La estrella de cada fila pone o quita ese
+recurso de la barra de abajo, y «Personalizar la barra de abajo» deja
+ordenarla; «Volver a la barra de partida» deja las herramientas de siempre.
+MANIPULATIVOS DE MATEMÁTICAS: piezas que se mueven con el dedo o el ratón,
+como en una mesa: fichas de números y signos, regletas, bloques de base 10
+(una decena se rompe en diez unidades y diez unidades se juntan en una
+decena), contadores, muros y círculos de fracciones, bloques de patrón,
+polígonos, tangram, pentominós, regla, transportador, escuadra, cartabón,
+fichas de álgebra, dados, monedas, dominó y monedas y billetes de euro (el
+menú dice el total). Al tocar una pieza sale su menú (girar, voltear,
+duplicar, color, borrar y lo propio de cada una); con dos dedos se gira. El
+imán de la barra de arriba hace que encajen al soltarlas, y al lado están
+deshacer y rehacer de las piezas. Mientras se dibuja, las piezas no se mueven.
+Además hay herramientas en ventana: recta numérica, marco de diez, tabla del
+100, ábaco, reloj de agujas, geoplano, balanza de ecuaciones, ejes de
+coordenadas (con funciones), máquina de funciones, lanzar monedas, ruleta de
+colores y recuento con gráfico. Todo se guarda en el dispositivo, las piezas
+viajan con las escenas y nada usa IA.
 JUEGOS EN LA PIZARRA: el botón del mando de videojuegos, al final de la barra
 de herramientas, abre la galería «Juegos para la clase» (la misma que en
 Recursos); al elegir un juego se abre encima de la pizarra, que sigue como

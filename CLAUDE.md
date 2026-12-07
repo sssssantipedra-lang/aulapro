@@ -104,6 +104,14 @@ Para que la app gaste poco sin cambiar lo que hace, no se cargan al abrirla:
 - **Pizarra y herramientas** (`src/components/pizarra/Lienzo.tsx`, `src/lib/trazos.ts`): los trazos se guardan como vectores (lápiz, rotulador, subrayador y borrador que quita solo una parte; deshacer y rehacer) en vez de píxeles, con eventos de puntero y sin volver a pintar el trazo entero en cada movimiento (era la causa del retraso). Probado en Chromium; **sin comprobar con un dedo ni un lápiz táctil reales** (Android, pantallas táctiles de Windows). Las ideas de otras pizarras (Classroomscreen) son solo funcionales: no hay código copiado.
 - La web (`web/DISENO.md`, secciones 40, 41 y 47) tiene los textos nuevos y, desde el 19-10-2026, las capturas y la demo de la 2.13.1.
 
+## Manipulativos y menú lateral de la pizarra (7-12-2026)
+
+- Petición del dueño: traer a «Pizarra y herramientas» lo que hace Polypad (solo ideas de funcionamiento: nada de su código, dibujos, textos ni marca) y ordenar los recursos en un menú lateral derecho desplegable para añadir y retirar. Detalle en `docs/PIZARRA.md`, «Manipulativos y menú lateral de recursos».
+- **Menú lateral** (`components/pizarra/PanelRecursos.tsx`, `lib/recursosPizarra.ts`): «Añadir» por categorías con buscador y «En la pizarra» para mostrar o retirar; la estrella de cada fila elige **la barra de abajo**, que de partida son las quince herramientas de siempre en su orden (`FAVORITAS_DE_PARTIDA`). No es un diálogo con `aria-modal` (atrás no lo cierra). Todo lo que ofrece está en `components/pizarra/registroManipulativos.ts`: **un recurso, una pieza o una herramienta nueva se añaden ahí**, y una prueba comprueba ids, categorías y datos.
+- **Piezas libres** (`lib/manipulativos/piezas.ts`, capa `CapaPiezas.tsx`): regletas, base 10, fichas, fracciones, bloques de patrón, tangram, pentominós, regla y transportador, fichas de álgebra, dados y dinero, con imán y deshacer propios; hasta 300, en el dispositivo (`aulapro_pizarra_piezas`) y en las escenas (`Escena.piezas`; una escena de antes no las toca).
+- **Doce herramientas nuevas en ventana** (`components/live/herramientas/`, `HERRAMIENTAS_A` y `HERRAMIENTAS_B`): el tipo de una ventana ya no es una lista cerrada (`WidgetType = string`, `CONFIGS` en `SecClassroom.tsx`). Lo que se arrastra dentro de una herramienta lleva `.hta-toca` o `.htb-arrastre`, que van en el `cancel` de `Rnd`: una nueva que se arrastre por dentro añade su clase ahí.
+- Sin IA y sin salir del dispositivo. Sin comprobar con un dedo real ni en Safari; la web aún no lo enseña.
+
 ## Pizarra y herramientas (2.13.0, 19-10-2026)
 
 - Petición del dueño: que se parezca a Classroomscreen, con varias ventanas de cada herramienta, más minimalista, sin tarjetas, y que se pueda minimizar todo. Detalle y decisiones en `docs/PIZARRA.md`.

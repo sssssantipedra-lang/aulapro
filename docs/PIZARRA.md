@@ -137,3 +137,49 @@ Petición del dueño: integrar su juego, que dejó a medias en un HTML suelto pa
 - **Mientras está abierto**, la versión nueva no se instala (`.cuerda` en `docenteOcupado` de `platform/web.ts`; en la pizarra ya lo impedía `.pz-raiz`), la pantalla no se apaga si el navegador lo permite (`navigator.wakeLock`) y la página de debajo no se desplaza. Nada sale del dispositivo: ni la privacidad ni las condiciones cambian.
 - **Revisión del 25-11-2026** (tres revisores: código, multitoque, matemáticas y pantalla): todo lo que se cambia arriba en negrita o con «antes». Se descartó dar pista visual de que la lista de los ajustes se desplaza más allá de una sombra arriba y abajo de la lista, y se dejó el nombre largo de un equipo cortado con puntos suspensivos en la tarjeta de la partida (en la portada ya se parte en dos líneas).
 - **Sin comprobar**: dedos reales en una tableta y en una pantalla digital táctil (se probó con toques simulados de Chromium), Safari en el iPad y el iPhone (la pantalla completa no existe en el iPhone; el botón no sale), la música en un iPhone con el interruptor de silencio, y que los rangos de cada nivel (sobre todo los topes que puso el código dentro de lo que pidió el dueño) los dé por buenos un maestro y un profesor de matemáticas.
+
+## Manipulativos y menú lateral de recursos (7-12-2026)
+
+Petición del dueño: «entra en la página web Polypad, que es una especie de pizarra digital matemática, y quiero que
+integremos esas cosas en nuestra pizarra digital de la app y que organicemos los recursos de manera que se entienda
+mucho mejor, con un menú en la parte lateral derecha desplegable, con el que se pueda añadir o retirar cosas».
+**De Polypad solo se han tomado ideas de funcionamiento** (qué manipulativos hay y para qué sirven): ningún código,
+dibujo, texto ni nombre de marca. Todo está dibujado aquí, con SVG.
+
+- **Menú lateral derecho** (`components/pizarra/PanelRecursos.tsx`, `estilos/panelRecursos.css`, cuentas en
+  `lib/recursosPizarra.ts` con pruebas). Plegado, una pestaña «Recursos» en el borde derecho, a media altura (abajo a
+  la derecha está la ayuda); abierto, un panel de 340 px con dos pestañas: **«Añadir»** (todo por categorías plegables:
+  tiempo, organizar la clase, participación, utilidades, números, fracciones, geometría, medida, álgebra y funciones,
+  azar y datos, dinero y proyectar y jugar; con buscador por nombre, descripción y palabras, sin tildes) y **«En la
+  pizarra (N)»** (cada ventana con «Mostrar» y «Retirar», cada tipo de pieza con cuántas hay y «Retirar», el dinero
+  puesto en total y «Retirar todo de la pizarra», con un segundo toque). Tocar una fila la añade; arrastrarla la suelta
+  donde se quiera. Cada fila tiene una estrella que la pone o la quita de **la barra de abajo**, que ahora la elige el
+  docente («Personalizar la barra de abajo», con subir, bajar y «Volver a la barra de partida»; hasta 24). De partida
+  lleva las quince herramientas de siempre en su orden, así que a quien ya la usaba no le cambia nada; «Proyectar» y
+  «Juegos» siguen al final aunque no estén elegidos, y el último botón, «Todos los recursos», abre y cierra el menú.
+  Abierto o plegado se recuerda en el dispositivo (de partida, abierto desde 1280 px de ancho). **No es un diálogo**
+  (`role="complementary"`, sin `aria-modal`): el botón de atrás no lo cierra. En el móvil ocupa toda la pizarra, por
+  encima de la barra de abajo. Lo nuevo no se coloca debajo del menú (`margenesLibres` le da un margen `derecha`).
+- **Piezas libres** (`lib/manipulativos/`, con pruebas; capa en `components/pizarra/CapaPiezas.tsx`): se arrastran, se
+  giran (asa o dos dedos), se voltean, se duplican, cambian de color, encajan con el imán (bordes, vértices o sectores)
+  y tienen deshacer y rehacer propios (en la barra de arriba solo cuando hay piezas, junto al imán, y Ctrl+Z con la
+  pieza elegida). Van encima de lo dibujado y debajo de las ventanas; mientras se dibuja no se tocan. Hasta 300
+  (`MAX_PIEZAS`), guardadas en el dispositivo (`aulapro_pizarra_piezas`), y viajan con las escenas (una escena de antes,
+  sin piezas, no toca las que hay). Al añadirlas buscan un hueco entre las ventanas, como una ventana nueva, y si no
+  hay, el centro de lo libre; el grupo entero queda dentro de lo que se ve. Familias: **números** (fichas del 0 al 9 y
+  en blanco, signos, regletas del 1 al 10 y en escalera, bloques de base 10 que se rompen y se juntan, contadores y
+  pares cero), **fracciones** (muros, barras y círculos de 1 a 12 partes), **geometría** (bloques de patrón, polígono
+  regular de 3 a 12 lados, tangram, pentominós), **medida** (regla, transportador, escuadra, cartabón y ángulo),
+  **álgebra** (fichas 1, x, x², y, y² y xy con su opuesto), **azar** (moneda, dados de 4 a 20, dominó) y **dinero**
+  (monedas y billetes de euro, con el total en el menú). Una definición nueva va en `components/pizarra/piezas/` y en
+  las listas de `registroManipulativos.ts` (una prueba comprueba ids, categorías y datos).
+- **Herramientas nuevas en ventana** (`components/live/herramientas/`, contrato en `tipos.ts`, lógica con pruebas en
+  `lib/manipulativos/`): recta numérica, marco de diez, tabla del 100, ábaco, reloj de agujas, geoplano, balanza de
+  ecuaciones, ejes de coordenadas (con funciones escritas a mano, sin `eval`), máquina de funciones, lanzar monedas,
+  ruleta de colores y recuento con gráfico. Se cargan al abrirlas (`lazy`), funcionan como las demás ventanas (varias,
+  minimizar, escenas) y guardan lo suyo con `usePersistido(claveDatos(uid, campo))`. Las superficies que se arrastran
+  dentro llevan `.hta-toca` o `.htb-arrastre`, que están en el `cancel` de `Rnd`: **una herramienta nueva que se
+  arrastre por dentro necesita su clase ahí**, o mover el dedo moverá la ventana.
+- Todo funciona sin IA y nada sale del dispositivo.
+- **Sin comprobar:** un dedo real (girar con dos dedos, arrastrar desde el menú), Safari, un panel táctil del aula y
+  el proyector. Las capturas y la demo de la web aún no enseñan el menú ni las piezas.
