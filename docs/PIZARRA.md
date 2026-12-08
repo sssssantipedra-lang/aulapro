@@ -180,6 +180,27 @@ dibujo, texto ni nombre de marca. Todo está dibujado aquí, con SVG.
   minimizar, escenas) y guardan lo suyo con `usePersistido(claveDatos(uid, campo))`. Las superficies que se arrastran
   dentro llevan `.hta-toca` o `.htb-arrastre`, que están en el `cancel` de `Rnd`: **una herramienta nueva que se
   arrastre por dentro necesita su clase ahí**, o mover el dedo moverá la ventana.
+- **Colores de las regletas** (8-12-2026, petición del dueño): en la barra de una regleta, «Colores de las regletas»
+  abre un recuadro donde se elige un número y después su color (18 muestras, «Otro color» con el selector del sistema
+  y «Volver a los colores de siempre»). Cambia **todas** las regletas de ese número, no una suelta, porque el color
+  es el valor. Es una preferencia del dispositivo (`aulapro_regletas_colores`, `lib/manipulativos/coloresRegleta.ts`
+  con `useColoresRegleta`), no del perfil ni de las escenas; sin nada guardado, los de siempre (`COLORES_REGLETA`).
+  Va por `DefinicionPieza.personalizar` (un ajuste común a todas las piezas de un tipo, con su `Panel`), que otra pieza
+  puede usar.
+- **La barra de la pieza elegida va encima de las ventanas** (8-12-2026): `CapaPiezas` la pinta con un portal en
+  `encima`, una capa del mismo tamaño con `zIndex` 55 en `SecClassroom.tsx` (las ventanas llegan a 30 + 24, las barras
+  de la pizarra van en 56). Tocar en ella no suelta la pieza (`encimaRef` en el oyente de «tocar fuera»).
+- **Monedas y billetes reales** (8-12-2026, petición del dueño: «que las monedas y billetes sean los reales»): las
+  monedas llevan la imagen de su **cara común** (la del valor, igual en toda la zona del euro; nunca la nacional) y los
+  billetes, el **anverso de los «specimen» del BCE a 72 ppp** (serie Europa con la firma de Lagarde; el de 500 €, de la
+  primera serie, el único que hay), en `public/pizarra/dinero/` y servidos desde la app (no se pide nada a nadie). Las
+  prepara `scripts/pizarra/preparar-dinero.py` desde www.ecb.europa.eu. **Condiciones:** la Decisión BCE/2013/10
+  permite reproducir billetes en digital sin pedir permiso si llevan la palabra «specimen» cruzada, son de una sola
+  cara y no pasan de 72 ppp al tamaño real: por eso no se quita la palabra, no se usa una imagen de más resolución, no
+  se recorta y no se pone el reverso detrás. La cara común de las monedas se puede reproducir en imágenes planas
+  (Comunicación de la Comisión 2001/C 318/03). El dibujo propio de antes queda solo como fondo mientras carga la
+  imagen (`COLORES_BILLETE`, `METAL`).
 - Todo funciona sin IA y nada sale del dispositivo.
 - **Sin comprobar:** un dedo real (girar con dos dedos, arrastrar desde el menú), Safari, un panel táctil del aula y
-  el proyector. Las capturas y la demo de la web aún no enseñan el menú ni las piezas.
+  el proyector; el selector «Otro color» en un iPad y en un Android reales. Las capturas y la demo de la web aún no
+  enseñan el menú ni las piezas.

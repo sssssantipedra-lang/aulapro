@@ -140,7 +140,8 @@ export const UNIDAD_REGLETA = 40;
 /**
  * Colores de las regletas, el convenio escolar de siempre (no es de ninguna marca): 1 madera clara, 2 roja, 3 verde
  * claro, 4 rosa, 5 amarilla, 6 verde oscuro, 7 negra, 8 marrón, 9 azul y 10 naranja. El color ES el valor: la
- * regleta no ofrece «Color».
+ * regleta no ofrece «Color» suelto, sino «Colores de las regletas», que cambia el de cada número
+ * (`coloresRegleta.ts`; estos son los de partida).
  */
 export const COLORES_REGLETA: Record<number, string> = {
   1: '#EFE3CC', 2: '#C9372F', 3: '#8CC152', 4: '#E987B4', 5: '#F4C430',

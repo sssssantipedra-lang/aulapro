@@ -14,6 +14,7 @@
  */
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent as KeyboardEventReact, type PointerEvent as PointerEventReact } from 'react';
 import { BringToFront, Copy, FlipHorizontal2, Palette, RotateCcw, RotateCw, Trash2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { useI18n } from '../../i18n';
 import type { AccionPieza, DefinicionPieza, Pieza, PropsDibujo } from '../../lib/manipulativos/tipos';
 import { generadorIds, type AccionPiezas, type Area, type EstadoPiezas } from '../../lib/manipulativos/piezas';
@@ -35,11 +36,18 @@ export interface PropsCapaPiezas {
   area: Area;
   /** Avisa de cada cambio de selección (ids). */
   onSeleccion?: (ids: string[]) => void;
+  /**
+   * Dónde poner la barra de la pieza elegida y su asa (8-12-2026): una capa del mismo tamaño por encima de las
+   * ventanas, para que una ventana no la tape. Sin ella, dentro de la propia capa.
+   */
+  encima?: HTMLElement | null;
 }
 
 /** Cuánto hay que mover el dedo (en píxeles de pantalla) para que deje de ser un toque y sea un arrastre. */
 const UMBRAL_ARRASTRE = 6;
 const LADO_BOTON = 44;
+/** Lo que ocupa abierto el ajuste propio de una pieza (los colores de las regletas), para colocar la barra. */
+const ALTO_AJUSTE = 250;
 
 type Gesto =
   | { modo: 'pieza'; ids: string[]; id: string; x0: number; y0: number; x: number; y: number; caja: Caja | null; iniciado: boolean; aplicado: { x: number; y: number }; inicio: Pieza[] }
@@ -110,10 +118,11 @@ function BotonBarra({ etiqueta, Icono, alPulsar, pulsado, peligro }: {
 
 /* ── La capa ── */
 
-export function CapaPiezas({ estado, despachar, definiciones, escala, activa, iman, area, onSeleccion }: PropsCapaPiezas) {
+export function CapaPiezas({ estado, despachar, definiciones, escala, activa, iman, area, onSeleccion, encima }: PropsCapaPiezas) {
   const { t, lang } = useI18n();
   const [sel, setSel] = useState<string[]>([]);
   const [paleta, setPaleta] = useState(false);
+  const [ajuste, setAjuste] = useState(false);
   const [aviso, setAviso] = useState('');
   const capaRef = useRef<HTMLDivElement>(null);
   const selRef = useRef<string[]>([]);
@@ -134,6 +143,7 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
     selRef.current = ids;
     setSel(ids);
     setPaleta(false);
+    setAjuste(false);
     ultimo.current.onSeleccion?.(ids);
   }, []);
 
@@ -154,12 +164,14 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
     return def ? def.etiqueta(p, ultimo.current.t) : p.tipo;
   }, []);
 
+  const encimaRef = useRef<HTMLDivElement>(null);
+
   /* Tocar fuera de la capa (el fondo de la pizarra, una ventana, una barra) suelta la selección. */
   useEffect(() => {
     const fuera = (e: PointerEvent) => {
       const capa = capaRef.current;
       if (!capa || !selRef.current.length) return;
-      if (e.target instanceof Node && capa.contains(e.target)) return;
+      if (e.target instanceof Node && (capa.contains(e.target) || encimaRef.current?.contains(e.target))) return;
       elegir([]);
     };
     document.addEventListener('pointerdown', fuera, true);
@@ -480,16 +492,17 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
   const varias = piezasSel.length > 1;
   const volteable = defsSel.length > 0 && defsSel.every(d => d.volteable);
   const coloresSel = defsSel.length > 0 && defsSel.every(d => d === defsSel[0]) ? defsSel[0].colores ?? [] : [];
+  const personalizar = defsSel.length > 0 && defsSel.every(d => d === defsSel[0]) ? defsSel[0].personalizar : undefined;
   const unica = piezasSel.length === 1 ? piezasSel[0] : null;
   const accionesPropias = unica ? (definiciones[unica.tipo]?.acciones ?? []).filter(a => !a.visible || a.visible(unica, estado.piezas)) : [];
 
   let barra: { left: number; top: number; ancho: number; asa: { x: number; y: number } } | null = null;
   if (cajaSel && seleccion.length) {
     const aw = area.width * escala, ah = area.height * escala;
-    const n = 4 + (volteable ? 1 : 0) + (coloresSel.length ? 1 : 0) + accionesPropias.length;
+    const n = 4 + (volteable ? 1 : 0) + (coloresSel.length ? 1 : 0) + (personalizar ? 1 : 0) + accionesPropias.length;
     const ancho = Math.min(n * LADO_BOTON + (n - 1) * 4 + 12, aw - 8);
     const filas = Math.ceil((n * (LADO_BOTON + 4)) / Math.max(LADO_BOTON, ancho - 12)) + (paleta ? Math.ceil((coloresSel.length * (LADO_BOTON + 4)) / Math.max(LADO_BOTON, ancho - 12)) : 0);
-    const alto = filas * (LADO_BOTON + 4) + 8;
+    const alto = filas * (LADO_BOTON + 4) + 8 + (ajuste && personalizar ? ALTO_AJUSTE : 0);
     const minX = cajaSel.minX * escala, maxX = cajaSel.maxX * escala, minY = cajaSel.minY * escala, maxY = cajaSel.maxY * escala;
     const cx = clamp((minX + maxX) / 2, 26, aw - 26);
     const asaArriba = minY - 34 >= 24;
@@ -507,6 +520,52 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
     return <PiezaVista key={p.id} pieza={p} def={def} seleccionada={seleccion.includes(p.id)} escala={escala} activa={activa} t={t} lang={lang} ayudaId={ayudaId} />;
   });
 
+  const controles = barra && (
+    <>
+      <button
+        type="button"
+        className="mp-asa"
+        style={{ transform: `translate(${barra.asa.x - 22}px, ${barra.asa.y - 22}px)` }}
+        aria-label={t(varias ? 'Asa para girar las piezas' : 'Asa para girar la pieza')}
+        title={t(varias ? 'Asa para girar las piezas' : 'Asa para girar la pieza')}
+        onPointerDown={alAsa}
+        onClick={e => { if (e.detail === 0) girar(vigente(), pasoDe(vigente())); }}
+      >
+        <RotateCw size={18} />
+      </button>
+      <div
+        className="mp-barra"
+        role="toolbar"
+        aria-label={t(varias ? 'Acciones de las piezas' : 'Acciones de la pieza')}
+        style={{ transform: `translate(${barra.left}px, ${barra.top}px)`, maxWidth: barra.ancho }}
+        onPointerDown={e => e.stopPropagation()}
+      >
+        <BotonBarra etiqueta={t(varias ? 'Girar las piezas a la izquierda' : 'Girar la pieza a la izquierda')} Icono={RotateCcw} alPulsar={() => girar(seleccion, -pasoDe(seleccion))} />
+        <BotonBarra etiqueta={t(varias ? 'Girar las piezas a la derecha' : 'Girar la pieza a la derecha')} Icono={RotateCw} alPulsar={() => girar(seleccion, pasoDe(seleccion))} />
+        {volteable && <BotonBarra etiqueta={t(varias ? 'Voltear las piezas' : 'Voltear la pieza')} Icono={FlipHorizontal2} alPulsar={() => voltear(seleccion)} />}
+        <BotonBarra etiqueta={t(varias ? 'Duplicar las piezas' : 'Duplicar la pieza')} Icono={Copy} alPulsar={() => duplicar(seleccion)} />
+        {coloresSel.length > 0 && <BotonBarra etiqueta={t(varias ? 'Cambiar el color de las piezas' : 'Cambiar el color de la pieza')} Icono={Palette} alPulsar={() => { setPaleta(v => !v); setAjuste(false); }} pulsado={paleta} />}
+        {personalizar && <BotonBarra etiqueta={t(personalizar.nombre)} Icono={Palette} alPulsar={() => { setAjuste(v => !v); setPaleta(false); }} pulsado={ajuste} />}
+        {unica && accionesPropias.map(a => <BotonBarra key={a.id} etiqueta={t(a.nombre)} Icono={a.icono} alPulsar={() => accionPropia(unica.id, a)} />)}
+        <BotonBarra etiqueta={t(varias ? 'Poner las piezas al frente' : 'Poner la pieza al frente')} Icono={BringToFront} alPulsar={() => alFrente(seleccion)} />
+        <BotonBarra etiqueta={t(varias ? 'Borrar las piezas' : 'Borrar la pieza')} Icono={Trash2} alPulsar={() => borrar(seleccion)} peligro />
+        {ajuste && personalizar && <personalizar.Panel t={t} piezas={piezasSel} />}
+        {paleta && coloresSel.length > 0 && (
+          <div className="mp-paleta" role="group" aria-label={t('Colores de la pieza')}>
+            {coloresSel.map((c, i) => {
+              const etiqueta = t('Color {n} de {total}', { n: i + 1, total: coloresSel.length });
+              const puesto = piezasSel.every(p => (p.color ?? 0) === i);
+              return (
+                <button key={c} type="button" className="mp-color" aria-label={etiqueta} title={etiqueta} aria-pressed={puesto}
+                  style={{ background: c }} onClick={() => ponerColor(seleccion, i)} />
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <div
       ref={capaRef}
@@ -516,49 +575,7 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
       onKeyDown={alTeclear}
     >
       {piezasVistas}
-      {barra && (
-        <>
-          <button
-            type="button"
-            className="mp-asa"
-            style={{ transform: `translate(${barra.asa.x - 22}px, ${barra.asa.y - 22}px)` }}
-            aria-label={t(varias ? 'Asa para girar las piezas' : 'Asa para girar la pieza')}
-            title={t(varias ? 'Asa para girar las piezas' : 'Asa para girar la pieza')}
-            onPointerDown={alAsa}
-            onClick={e => { if (e.detail === 0) girar(vigente(), pasoDe(vigente())); }}
-          >
-            <RotateCw size={18} />
-          </button>
-          <div
-            className="mp-barra"
-            role="toolbar"
-            aria-label={t(varias ? 'Acciones de las piezas' : 'Acciones de la pieza')}
-            style={{ transform: `translate(${barra.left}px, ${barra.top}px)`, maxWidth: barra.ancho }}
-            onPointerDown={e => e.stopPropagation()}
-          >
-            <BotonBarra etiqueta={t(varias ? 'Girar las piezas a la izquierda' : 'Girar la pieza a la izquierda')} Icono={RotateCcw} alPulsar={() => girar(seleccion, -pasoDe(seleccion))} />
-            <BotonBarra etiqueta={t(varias ? 'Girar las piezas a la derecha' : 'Girar la pieza a la derecha')} Icono={RotateCw} alPulsar={() => girar(seleccion, pasoDe(seleccion))} />
-            {volteable && <BotonBarra etiqueta={t(varias ? 'Voltear las piezas' : 'Voltear la pieza')} Icono={FlipHorizontal2} alPulsar={() => voltear(seleccion)} />}
-            <BotonBarra etiqueta={t(varias ? 'Duplicar las piezas' : 'Duplicar la pieza')} Icono={Copy} alPulsar={() => duplicar(seleccion)} />
-            {coloresSel.length > 0 && <BotonBarra etiqueta={t(varias ? 'Cambiar el color de las piezas' : 'Cambiar el color de la pieza')} Icono={Palette} alPulsar={() => setPaleta(v => !v)} pulsado={paleta} />}
-            {unica && accionesPropias.map(a => <BotonBarra key={a.id} etiqueta={t(a.nombre)} Icono={a.icono} alPulsar={() => accionPropia(unica.id, a)} />)}
-            <BotonBarra etiqueta={t(varias ? 'Poner las piezas al frente' : 'Poner la pieza al frente')} Icono={BringToFront} alPulsar={() => alFrente(seleccion)} />
-            <BotonBarra etiqueta={t(varias ? 'Borrar las piezas' : 'Borrar la pieza')} Icono={Trash2} alPulsar={() => borrar(seleccion)} peligro />
-            {paleta && coloresSel.length > 0 && (
-              <div className="mp-paleta" role="group" aria-label={t('Colores de la pieza')}>
-                {coloresSel.map((c, i) => {
-                  const etiqueta = t('Color {n} de {total}', { n: i + 1, total: coloresSel.length });
-                  const puesto = piezasSel.every(p => (p.color ?? 0) === i);
-                  return (
-                    <button key={c} type="button" className="mp-color" aria-label={etiqueta} title={etiqueta} aria-pressed={puesto}
-                      style={{ background: c }} onClick={() => ponerColor(seleccion, i)} />
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </>
-      )}
+      {barra && (encima ? createPortal(<div ref={encimaRef} className="mp-encima">{controles}</div>, encima) : controles)}
       <p id={ayudaId} className="mp-oculto">{t('Flechas para moverla, R para girarla, F para voltearla, Suprimir para borrarla, Ctrl+D para duplicarla y Escape para soltarla.')}</p>
       <div className="mp-oculto" role="status" aria-live="polite">{aviso}</div>
     </div>

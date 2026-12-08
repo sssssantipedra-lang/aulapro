@@ -100,6 +100,11 @@ export interface DefinicionPieza {
   contorno: (p: Pieza) => Punto[];
   /** El dibujo, en SVG, en esas coordenadas locales (centro en 0, 0); la capa lo gira, lo voltea y lo coloca. */
   Dibujo: ComponentType<PropsDibujo>;
+  /**
+   * Un ajuste propio de todas las piezas de este tipo que se abre desde la barra (8-12-2026: los colores de las
+   * regletas). `nombre` es la clave en castellano del botón; `Panel` recibe las piezas elegidas.
+   */
+  personalizar?: { nombre: string; Panel: ComponentType<{ t: PropsDibujo['t']; piezas: readonly Pieza[] }> };
   /** Colores que se pueden elegir (hex). Sin ellos, la pieza no ofrece «Color». */
   colores?: readonly string[];
   encaje: Encaje;

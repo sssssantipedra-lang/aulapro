@@ -8,10 +8,11 @@
 import type { ReactNode } from 'react';
 import type { PropsDibujo } from '../../../lib/manipulativos/tipos';
 import {
-  CUBITO, COLOR_CARA, COLOR_FICHA, COLOR_MB, COLORES_REGLETA, COLOR_SIGNO, DIAMETRO_CONTADOR, FONDO_MILLAR,
+  CUBITO, COLOR_CARA, COLOR_FICHA, COLOR_MB, COLOR_SIGNO, DIAMETRO_CONTADOR, FONDO_MILLAR,
   LADO_FICHA, UNIDAD_REGLETA, aclarar, contornoDe, datosContador, datosFicha, datosRegleta, datosSigno, letraFicha,
   textoSobre, textoValor,
 } from '../../../lib/manipulativos/numeros';
+import { useColoresRegleta } from '../../../lib/manipulativos/coloresRegleta';
 
 /** Texto centrado en (x, y). */
 export function Texto({ x = 0, y = 0, tam, color, children, peso = 700 }: {
@@ -61,7 +62,7 @@ export function DibujoSigno({ pieza }: PropsDibujo) {
 
 export function DibujoRegleta({ pieza }: PropsDibujo) {
   const { n, numero } = datosRegleta(pieza.datos);
-  const relleno = COLORES_REGLETA[n];
+  const relleno = useColoresRegleta()[n];
   const ancho = UNIDAD_REGLETA * n, alto = UNIDAD_REGLETA;
   const borde = contornoDe(relleno);
   return (

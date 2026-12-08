@@ -9,7 +9,8 @@ import { DEFINICIONES_AZAR, RECURSOS_AZAR } from './azar';
 import type { DefinicionPieza, ElementoRecurso, Pieza } from '../../../lib/manipulativos/tipos';
 import { CATEGORIAS } from '../../../lib/manipulativos/tipos';
 import { COLORES_ALGEBRA, COLOR_NEGATIVA } from '../../../lib/manipulativos/algebra';
-import { METAL, COLORES_BILLETE, totalEnCentimos } from '../../../lib/manipulativos/dinero';
+import { existsSync } from 'node:fs';
+import { METAL, COLORES_BILLETE, CENTIMOS_MONEDAS, EUROS_BILLETES, totalEnCentimos } from '../../../lib/manipulativos/dinero';
 import { COLOR_MONEDA_AZAR, COLORES_DADO, COLOR_DOMINO } from '../../../lib/manipulativos/azar';
 
 afterEach(() => { cleanup(); localStorage.clear(); });
@@ -85,11 +86,28 @@ describe('piezas de Álgebra, Dinero y Azar', () => {
       return s;
     };
     expect(ver({ id: 'a', tipo: 'alg-ficha', x: 0, y: 0, rot: 0, datos: { clase: 'x2', signo: -1 } })).toBe('−x²');
-    expect(ver({ id: 'a', tipo: 'din-moneda', x: 0, y: 0, rot: 0, datos: { cent: 50 } })).toBe('50c');
-    expect(ver({ id: 'a', tipo: 'din-moneda', x: 0, y: 0, rot: 0, datos: { cent: 200 } }, 'en')).toBe('€2');
-    expect(ver({ id: 'a', tipo: 'din-billete', x: 0, y: 0, rot: 0, datos: { euros: 20 } })).toContain('20');
     expect(ver({ id: 'a', tipo: 'azar-moneda', x: 0, y: 0, rot: 0, datos: { lado: 'cruz' } })).toBe('Cruz');
     expect(ver({ id: 'a', tipo: 'azar-dado', x: 0, y: 0, rot: 0, datos: { caras: 20, valor: 17 } })).toBe('17');
+  });
+
+  it('las monedas y los billetes llevan su imagen real, que está en public/', () => {
+    const imagen = (p: Pieza) => {
+      const { Dibujo } = def(p.tipo);
+      const { container, unmount } = render(<svg><Dibujo pieza={p} t={tEs} lang="es" seleccionada={false} /></svg>);
+      const href = container.querySelector('image')?.getAttribute('href') ?? '';
+      unmount();
+      return href;
+    };
+    for (const cent of CENTIMOS_MONEDAS) {
+      const href = imagen({ id: 'a', tipo: 'din-moneda', x: 0, y: 0, rot: 0, datos: { cent } });
+      expect(href).toMatch(new RegExp(`pizarra/dinero/moneda-${cent}\\.webp$`));
+      expect(existsSync(`public/pizarra/dinero/moneda-${cent}.webp`)).toBe(true);
+    }
+    for (const euros of EUROS_BILLETES) {
+      const href = imagen({ id: 'a', tipo: 'din-billete', x: 0, y: 0, rot: 0, datos: { euros } });
+      expect(href).toMatch(new RegExp(`pizarra/dinero/billete-${euros}\\.webp$`));
+      expect(existsSync(`public/pizarra/dinero/billete-${euros}.webp`)).toBe(true);
+    }
   });
 
   it('el texto de cada relleno se lee (contraste de 4,5 o más)', () => {

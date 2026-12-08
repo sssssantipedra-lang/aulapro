@@ -117,6 +117,14 @@ export const EN: Record<string, string> = {
   'Círculo en doceavos': 'Circle in twelfths',
   'El círculo entero, para medir con él las porciones': 'The whole circle, to measure the pieces against',
   'Un círculo partido en porciones iguales para sumar y comparar': 'A circle split into equal pieces to add and compare',
+  // Colores de las regletas (8-12-2026)
+  'Colores de las regletas': 'Rod colours',
+  'Elige un número y después su color': 'Choose a number, then its colour',
+  'Regletas de {n}': '{n} rods',
+  'Color de las regletas de {n}': 'Colour of the {n} rods',
+  'El de siempre': 'The usual one',
+  'Otro color': 'Another colour',
+  'Volver a los colores de siempre': 'Back to the usual colours',
 };
 
 export const CA: Record<string, string> = {
@@ -233,4 +241,12 @@ export const CA: Record<string, string> = {
   'Círculo en doceavos': 'Cercle en dotzens',
   'El círculo entero, para medir con él las porciones': 'El cercle sencer, per a mesurar amb ell les porcions',
   'Un círculo partido en porciones iguales para sumar y comparar': 'Un cercle partit en porcions iguals per a sumar i comparar',
+  // Colores de las regletas (8-12-2026)
+  'Colores de las regletas': 'Colors de les regletes',
+  'Elige un número y después su color': 'Tria un nombre i després el seu color',
+  'Regletas de {n}': 'Regletes de {n}',
+  'Color de las regletas de {n}': 'Color de les regletes de {n}',
+  'El de siempre': 'El de sempre',
+  'Otro color': 'Un altre color',
+  'Volver a los colores de siempre': 'Tornar als colors de sempre',
 };

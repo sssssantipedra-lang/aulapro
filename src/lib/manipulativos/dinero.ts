@@ -2,8 +2,9 @@
  * Dinero en euros de «Pizarra y herramientas» (7-12-2026): la lógica, sin pantalla.
  *
  * Monedas (`din-moneda`, `datos.cent`: 1, 2, 5, 10, 20, 50, 100 y 200) y billetes (`din-billete`, `datos.euros`: 5,
- * 10, 20, 50, 100, 200 y 500). Los tamaños son proporcionales a los reales (unas dos veces el milímetro), pero los
- * dibujos son esquemáticos y propios, no reproducen los diseños oficiales.
+ * 10, 20, 50, 100, 200 y 500). Los tamaños son proporcionales a los reales (unas dos veces el milímetro). Desde el
+ * 8-12-2026 se dibujan con su imagen real (`urlMoneda`, `urlBillete`): las condiciones de uso están en
+ * `components/pizarra/piezas/dineroDibujos.tsx`.
  *
  * «Cambiar en monedas» cambia una pieza por el menor número de piezas de menos valor que suman lo mismo
  * (2 € por 1 € + 1 €; 5 € por 2 € + 2 € + 1 €). La serie del euro es canónica, así que basta con ir cogiendo la mayor
@@ -116,6 +117,12 @@ export function piezaDeValor(cent: number): Pick<PiezaNueva, 'tipo' | 'datos'> {
     : { tipo: TIPO_MONEDA, datos: { cent } };
 }
 
+/** La imagen de la cara común de una moneda, dentro de `public/`. */
+export const urlMoneda = (cent: number): string => `pizarra/dinero/moneda-${cent}.webp`;
+
+/** La imagen del billete («specimen» del BCE), dentro de `public/`. */
+export const urlBillete = (euros: number): string => `pizarra/dinero/billete-${euros}.webp`;
+
 /** Ancho de una pieza de un valor, para colocarlas en fila. */
 export function anchoDeValor(cent: number): number {
   return cent >= 500 ? MEDIDA_BILLETE[cent / 100].ancho : DIAMETRO_MONEDA[cent];
@@ -168,7 +175,7 @@ export function metalesDe(cent: number): { centro: ColoresMoneda; aro: ColoresMo
   return { centro: METAL.oro, aro: METAL.plata };
 }
 
-/** Colores de cada billete: fondo, franja y texto (propios, no los del diseño oficial). */
+/** Colores de cada billete: fondo (mientras carga la imagen), franja (borde y acento del menú) y texto. */
 export interface ColoresBillete { fondo: string; franja: string; texto: string }
 
 export const COLORES_BILLETE: Record<number, ColoresBillete> = {

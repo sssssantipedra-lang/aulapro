@@ -19,6 +19,7 @@ import {
 import {
   DibujoCentena, DibujoContador, DibujoDecena, DibujoFicha, DibujoMillar, DibujoRegleta, DibujoSigno, DibujoUnidad,
 } from './numerosDibujo';
+import { ColoresRegletas } from './ColoresRegletas';
 
 const cuadrado = (lado: number) => () => ({ ancho: lado, alto: lado });
 
@@ -77,6 +78,7 @@ const regleta: DefinicionPieza = {
   tam: p => tamRegleta(datosRegleta(p.datos).n),
   contorno: p => rectangulo(tamRegleta(datosRegleta(p.datos).n)),
   Dibujo: DibujoRegleta,
+  personalizar: { nombre: 'Colores de las regletas', Panel: ColoresRegletas },
   encaje: 'bordes',
   pasoGiro: 90,
   acciones: [

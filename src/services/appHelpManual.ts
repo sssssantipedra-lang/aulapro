@@ -1155,8 +1155,12 @@ como en una mesa: fichas de números y signos, regletas, bloques de base 10
 (una decena se rompe en diez unidades y diez unidades se juntan en una
 decena), contadores, muros y círculos de fracciones, bloques de patrón,
 polígonos, tangram, pentominós, regla, transportador, escuadra, cartabón,
-fichas de álgebra, dados, monedas, dominó y monedas y billetes de euro (el
-menú dice el total). Al tocar una pieza sale su menú (girar, voltear,
+fichas de álgebra, dados, monedas, dominó y monedas y billetes de euro con su
+imagen real (la cara común de las monedas y los billetes de muestra del Banco
+Central Europeo, con la palabra «specimen»; el menú dice el total). En la
+barra de una regleta, «Colores de las regletas» cambia el color de cada
+número para todas las regletas (se recuerda en el dispositivo y «Volver a los
+colores de siempre» lo deshace). Al tocar una pieza sale su menú (girar, voltear,
 duplicar, color, borrar y lo propio de cada una); con dos dedos se gira. El
 imán de la barra de arriba hace que encajen al soltarlas, y al lado están
 deshacer y rehacer de las piezas. Mientras se dibuja, las piezas no se mueven.

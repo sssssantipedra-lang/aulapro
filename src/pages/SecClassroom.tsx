@@ -1701,6 +1701,7 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
   const [piezas, despacharPiezas] = useReducer(reducirPiezasPizarra, null, () => estadoPiezas(leerPiezasGuardadas(DEFINICIONES_PIEZAS)));
   useEffect(() => { guardarPiezas(piezas.piezas); }, [piezas.piezas]);
   const [iman, setIman] = useState(() => { try { return localStorage.getItem(CLAVE_IMAN) !== '0'; } catch { return true; } });
+  const [capaEncima, setCapaEncima] = useState<HTMLDivElement | null>(null);
   const alternarIman = () => setIman(v => {
     try { localStorage.setItem(CLAVE_IMAN, v ? '0' : '1'); } catch { /* sin almacenamiento */ }
     return !v;
@@ -2174,8 +2175,11 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
           activa={!penOn}
           iman={iman}
           area={areaVista}
+          encima={capaEncima}
         />
       </div>
+      {/* La barra de la pieza elegida va aquí, encima de las ventanas (que llegan a 30 + 24) y debajo de las barras de la pizarra */}
+      <div ref={setCapaEncima} className="absolute inset-0 pointer-events-none" style={{ zIndex: 55 }} />
 
       {!barrasOcultas && (
         <>
