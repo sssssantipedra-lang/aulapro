@@ -6,7 +6,6 @@ import { I18nProvider } from '../../i18n';
 import { PanelRecursos, type PropsPanelRecursos } from './PanelRecursos';
 import { RECURSOS_BASE } from './recursosBase';
 import type { ElementoRecurso } from '../../lib/manipulativos/tipos';
-import { FAVORITAS_DE_PARTIDA } from '../../lib/recursosPizarra';
 
 const REGLETAS: ElementoRecurso = {
   id: 'p:regletas', categoria: 'numeros', nombre: 'Regletas', descripcion: 'Del 1 al 10, cada número de un color.',
@@ -16,7 +15,6 @@ const ELEMENTOS = [...RECURSOS_BASE, REGLETAS];
 
 function Montaje(props: Partial<PropsPanelRecursos> & { abiertoInicial?: boolean }) {
   const [abierto, setAbierto] = useState(props.abiertoInicial ?? true);
-  const [favoritas, setFavoritas] = useState<string[]>([...FAVORITAS_DE_PARTIDA]);
   return (
     <I18nProvider>
       <PanelRecursos
@@ -29,8 +27,6 @@ function Montaje(props: Partial<PropsPanelRecursos> & { abiertoInicial?: boolean
         onMostrarVentana={() => {}}
         onRetirarPiezas={() => {}}
         onRetirarTodo={() => {}}
-        favoritas={favoritas}
-        onFavoritas={setFavoritas}
         llena={false}
         telefono={false}
         {...props}
@@ -82,17 +78,6 @@ describe('PanelRecursos', () => {
     expect(screen.getByText('No hay ningún recurso con ese nombre.')).toBeTruthy();
   });
 
-  it('la estrella pone y quita de la barra de abajo', () => {
-    render(<Montaje />);
-    const estrella = screen.getByRole('button', { name: 'Poner en la barra de abajo: Regletas' });
-    expect(estrella.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(estrella);
-    const puesta = screen.getByRole('button', { name: 'Quitar de la barra de abajo: Regletas' });
-    expect(puesta.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(puesta);
-    expect(screen.getByRole('button', { name: 'Poner en la barra de abajo: Regletas' })).toBeTruthy();
-  });
-
   it('pliega una categoría y lo recuerda', () => {
     render(<Montaje />);
     fireEvent.click(screen.getByRole('button', { name: /Números/ }));
@@ -128,6 +113,13 @@ describe('PanelRecursos', () => {
     expect(onRetirarTodo).toHaveBeenCalledTimes(1);
   });
 
+  it('sin barra de abajo: ni estrellas ni «Personalizar la barra»', () => {
+    render(<Montaje />);
+    expect(screen.queryByRole('button', { name: /barra de abajo/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Añadir Proyectar una ficha' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Añadir Juegos para la clase' })).toBeTruthy();
+  });
+
   it('vacía, lo dice', () => {
     render(<Montaje />);
     fireEvent.click(screen.getByRole('tab', { name: 'En la pizarra (0)' }));
@@ -141,16 +133,6 @@ describe('PanelRecursos', () => {
     fireEvent.keyDown(fila, { key: 'Escape' });
     expect(screen.queryByRole('complementary')).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Abrir el menú de recursos' }));
-  });
-
-  it('personaliza el orden de la barra de abajo', () => {
-    const onFavoritas = vi.fn();
-    render(<Montaje onFavoritas={onFavoritas} favoritas={['timer', 'wheel']} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Personalizar la barra de abajo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Bajar Temporizador' }));
-    expect(onFavoritas).toHaveBeenLastCalledWith(['wheel', 'timer']);
-    fireEvent.click(screen.getByRole('button', { name: 'Volver a la barra de partida' }));
-    expect(onFavoritas).toHaveBeenLastCalledWith([...FAVORITAS_DE_PARTIDA]);
   });
 
   it('arrastrar una fila fuera del panel la añade donde se suelta', () => {

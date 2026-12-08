@@ -992,7 +992,8 @@ DESDE UNA SdA: en Materiales › Ficha se elige también ficha, escape room o
 tarjetas, y se lleva a Recursos para editarla.
 PROYECTAR: «Proyectar» en el panel de una ficha guardada o en el editor (se
 abre encima de Recursos y, al salir con Esc o la X, sigues en Recursos), o
-«Reto» en el dock de Pizarra y herramientas para elegir una ficha guardada
+«Proyectar una ficha» del menú de recursos de Pizarra y herramientas para
+elegir una ficha guardada
 (al salir, sigues en la pizarra). Pensado para un proyector manejado desde
 una tableta o un móvil. Una ficha de ejercicios y una comprensión lectora se
 proyectan UN EJERCICIO POR PANTALLA: portada sencilla (el título, cuántos
@@ -1139,17 +1140,17 @@ dedo o lápiz táctil. La pizarra es BLANCA por
 defecto, para que se vea bien en el proyector o el panel; el botón «Fondo
 oscuro» / «Fondo blanco» de la barra superior la cambia (se recuerda para la
 próxima vez) y lo ya dibujado cambia de color para seguir viéndose.
-MENÚ DE RECURSOS (a la derecha): la pestaña «Recursos» del borde derecho, o el
-último botón de la barra de abajo («Todos los recursos»), abre un menú con todo
+MENÚ DE RECURSOS (a la derecha): es el único sitio desde el que se añade algo a
+la pizarra (no hay barra de herramientas abajo). La pestaña «Recursos» del
+borde derecho, o el botón de las figuras de la barra de arriba, abre un menú con todo
 lo que se puede poner en la pizarra, por categorías (tiempo, organizar la
 clase, participación, utilidades, números, fracciones, geometría, medida,
 álgebra y funciones, azar y datos, dinero, proyectar y jugar) y con un
 buscador. Se toca una fila para añadirla o se arrastra hasta donde se quiera.
 La pestaña «En la pizarra» enseña lo que hay puesto, para mostrarlo o
 retirarlo, y «Retirar todo de la pizarra» lo quita todo (pide un segundo
-toque; lo dibujado se queda). La estrella de cada fila pone o quita ese
-recurso de la barra de abajo, y «Personalizar la barra de abajo» deja
-ordenarla; «Volver a la barra de partida» deja las herramientas de siempre.
+toque; lo dibujado se queda). Ahí están también el temporizador, la ruleta y
+las demás herramientas de siempre, «Proyectar una ficha» y «Juegos para la clase».
 MANIPULATIVOS DE MATEMÁTICAS: piezas que se mueven con el dedo o el ratón,
 como en una mesa: fichas de números y signos, regletas, bloques de base 10
 (una decena se rompe en diez unidades y diez unidades se juntan en una

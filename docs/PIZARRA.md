@@ -20,7 +20,7 @@ la interfaz pública que se conocía, no de una comparación pantalla a pantalla
   `aulapro_ruleta_<id de clase>`) y no vuelve a salir hasta «Reiniciar lista», aunque se cierre la pizarra. Dos
   ruletas de la misma clase comparten la lista. El círculo se rehace en el siguiente giro y no al salir alguien, para
   no recolocar los sectores al enseñar el resultado; «Volver a meter en el sorteo» devuelve a quien acaba de salir.
-- **Varias ventanas de cada herramienta** (19-10-2026, como Classroomscreen): cada pulsación en la barra inferior abre
+- **Varias ventanas de cada herramienta** (19-10-2026, como Classroomscreen): cada vez que se añade desde el menú de recursos se abre
   otra ventana, hasta 24 (`MAX_VENTANAS`). Cada una es una instancia con su identificador (`timer`, `timer-2`…) y
   funciona por su cuenta: dos notas no comparten texto, dos marcadores no comparten puntos. La nueva se coloca en el
   primer hueco libre de la pizarra (`huecoLibre`) y, si no cabe sin tapar a otra, en cascada. El número sobre el icono
@@ -47,7 +47,7 @@ la interfaz pública que se conocía, no de una comparación pantalla a pantalla
 
 - Barra superior de **solo iconos** (lápiz, fondo, escenas, pantalla completa) con el nombre al pasar el ratón. La
   paleta del lápiz es una barra aparte, centrada, que solo sale mientras se dibuja.
-- Barra inferior de **solo iconos en cuatro grupos**: tiempo (temporizador, cronómetro, reloj), clase (semáforo,
+- (Hasta el 8-12-2026) barra inferior de **solo iconos en cuatro grupos**: tiempo (temporizador, cronómetro, reloj), clase (semáforo,
   símbolos, plan, nota), participación (ruleta, grupos, dados, marcador) y recursos (calculadora, sonómetro,
   contenido, QR), y «Reto» al final.
 - **Las herramientas no tienen tarjeta** (19-10-2026, petición del dueño: «en lugar de tarjetas, que ocupen menos
@@ -67,11 +67,11 @@ la interfaz pública que se conocía, no de una comparación pantalla a pantalla
 ## En el móvil y la tableta (2-11-2026, petición del dueño tras probarla en el iPhone)
 
 - La pizarra mide justo lo que queda bajo la barra del móvil y las pestañas (`.pz-raiz` en `src/index.css`, con `--m-top-h` y `--hub-h`, en `dvh`): la página no se desplaza. Antes le sobraban los 52 px de la barra del móvil, la página se podía desplazar y sus barras quedaban encima de las pestañas.
-- La barra de herramientas de abajo (`.pz-dock`) se coloca solo con su clase de `index.css`, sin clases de Tailwind: en el iPhone, `translate:none` no anulaba el `-translate-x-1/2` de Tailwind y la barra salía corrida a la izquierda (en Chromium sí lo anulaba). Va a todo lo ancho hasta 1024 px, en las filas que hagan falta (tres en un móvil, una en una tableta) y por encima del botón de ayuda. Antes dejaba sitio para ese botón y solo cabían unas seis herramientas; las demás quedaban cortadas.
+- (Hasta el 8-12-2026) la barra de herramientas de abajo (`.pz-dock`) se colocaba solo con su clase de `index.css`, sin clases de Tailwind, por un fallo del iPhone. Se quitó con la barra; la regla sigue valiendo para cualquier barra nueva centrada.
 - **En el móvil se pliega** (petición del dueño, el mismo día): el último botón de la barra («Plegar las herramientas») la deja en un botón «Herramientas» abajo a la izquierda, a la altura del de ayuda; se recuerda en el dispositivo (`aulapro_pizarra_herramientas_plegadas`). Para dejar la pizarra entera ya estaba «Ocultar las barras», en la barra de arriba.
 - La barra de arriba (`.pz-top`) cabe en una línea desde 360 px: botones de 36 px, sin el icono de la clase por debajo de 400 px y, si aun así no cupiera, baja a otra línea en vez de cortarse.
 - **Ventanas más pequeñas en el móvil** (petición del dueño, el mismo día): hasta 640 px, cada ventana (ruleta, temporizador…) y lo que lleva dentro se dibujan al 70 % (`ESCALA_MOVIL`, con `zoom` en el contenido de `WidgetShell`), igual que en el ordenador pero más pequeñas: su contenido tiene medidas fijas y encogerlas sin más lo cortaba. Lo guardado (posición y tamaño) sigue en las medidas del ordenador, así que una escena guardada allí sale igual en el móvil, más pequeña; minimizada, el icono conserva su tamaño de toque.
-- Una ventana nueva se coloca en un hueco que no pise las barras, medidas en la pantalla (`margenesLibres`; antes eran 70 y 84 px fijos, pensados para el ordenador), y si no hay hueco, en cascada pero nunca encima de la barra de arriba. Con la barra de abajo desplegada, en un móvil caben dos ventanas grandes sin pisarse; plegada, más.
+- Una ventana nueva se coloca en un hueco que no pise las barras, medidas en la pantalla (`margenesLibres`; antes eran 70 y 84 px fijos, pensados para el ordenador), y si no hay hueco, en cascada pero nunca encima de la barra de arriba. Abajo solo se deja sitio al botón de ayuda (24 px; hasta el 8-12-2026, a la barra de abajo).
 - Comprobado en Chromium a 360, 375, 390, 820, 1024, 1180 y 1280 px de ancho.
 
 ## Decisiones
@@ -86,7 +86,7 @@ la interfaz pública que se conocía, no de una comparación pantalla a pantalla
 
 - Webcam, tiempo meteorológico, imagen propia como fondo, encuesta en pantalla (existe «Actividades con móviles»).
 - Que una escena recuerde también lo escrito dentro de las ventanas.
-- Comprobar en un móvil Android real (barra inferior, pantalla completa) y en un proyector.
+- Comprobar en un móvil Android real (menú de recursos, pantalla completa) y en un proyector.
 - Las capturas de la portada y de la demo de la web se han vuelto a hacer enteras con la 2.13.1 (19-10-2026, `web/DISENO.md`,
   sección 41). La demo vuelve a dibujar el lápiz y su paleta, el temporizador, la ruleta (con memoria) y la pantalla de
   la calculadora sobre una captura sin ellos: si cambian las medidas, los colores o las reglas de esas herramientas
@@ -153,13 +153,15 @@ dibujo, texto ni nombre de marca. Todo está dibujado aquí, con SVG.
   azar y datos, dinero y proyectar y jugar; con buscador por nombre, descripción y palabras, sin tildes) y **«En la
   pizarra (N)»** (cada ventana con «Mostrar» y «Retirar», cada tipo de pieza con cuántas hay y «Retirar», el dinero
   puesto en total y «Retirar todo de la pizarra», con un segundo toque). Tocar una fila la añade; arrastrarla la suelta
-  donde se quiera. Cada fila tiene una estrella que la pone o la quita de **la barra de abajo**, que ahora la elige el
-  docente («Personalizar la barra de abajo», con subir, bajar y «Volver a la barra de partida»; hasta 24). De partida
-  lleva las quince herramientas de siempre en su orden, así que a quien ya la usaba no le cambia nada; «Proyectar» y
-  «Juegos» siguen al final aunque no estén elegidos, y el último botón, «Todos los recursos», abre y cierra el menú.
-  Abierto o plegado se recuerda en el dispositivo (de partida, abierto desde 1280 px de ancho). **No es un diálogo**
+  donde se quiera. **Desde el 8-12-2026 no hay barra de abajo** (petición del dueño: «Elimina la barra de bajo y que el
+  docente escoja desde el lateral»): el menú es el único sitio desde el que se añade algo, también las quince
+  herramientas de siempre, «Proyectar una ficha» y «Juegos para la clase» (una prueba de `registroManipulativos`
+  lo exige). Se abre con la pestaña del borde o con el botón de las figuras de la barra de arriba, que también lo
+  pliega. Se quitaron con ella las estrellas, «Personalizar la barra de abajo» y la barra plegada del móvil; las
+  claves `aulapro_pizarra_barra` y `aulapro_pizarra_herramientas_plegadas` que quedaran en un dispositivo ya no se
+  leen. Abierto o plegado se recuerda en el dispositivo (de partida, abierto desde 1280 px de ancho). **No es un diálogo**
   (`role="complementary"`, sin `aria-modal`): el botón de atrás no lo cierra. En el móvil ocupa toda la pizarra, por
-  encima de la barra de abajo. Lo nuevo no se coloca debajo del menú (`margenesLibres` le da un margen `derecha`).
+  encima del botón de ayuda. Lo nuevo no se coloca debajo del menú (`margenesLibres` le da un margen `derecha`).
 - **Piezas libres** (`lib/manipulativos/`, con pruebas; capa en `components/pizarra/CapaPiezas.tsx`): se arrastran, se
   giran (asa o dos dedos), se voltean, se duplican, cambian de color, encajan con el imán (bordes, vértices o sectores)
   y tienen deshacer y rehacer propios (en la barra de arriba solo cuando hay piezas, junto al imán, y Ctrl+Z con la

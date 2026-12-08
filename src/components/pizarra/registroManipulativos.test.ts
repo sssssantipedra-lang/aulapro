@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFINICIONES_PIEZAS, HERRAMIENTAS_NUEVAS, RECURSOS_PIZARRA } from './registroManipulativos';
 import { CATEGORIAS } from '../../lib/manipulativos/tipos';
-import { FAVORITAS_DE_PARTIDA } from '../../lib/recursosPizarra';
 
 const BASE = ['timer', 'wheel', 'calc', 'noise', 'embed', 'clock', 'stopwatch', 'traffic', 'dice', 'symbols', 'note', 'score', 'groups', 'qr', 'agenda'];
 
@@ -37,9 +36,8 @@ describe('lo que el menú lateral de la pizarra puede añadir', () => {
     }
   });
 
-  it('la barra de abajo de partida son las quince de siempre, todas en el menú', () => {
+  it('sin barra de abajo, el menú lleva las quince herramientas de siempre, «Proyectar» y los juegos', () => {
     const ids = new Set(RECURSOS_PIZARRA.map(r => r.id));
-    for (const id of FAVORITAS_DE_PARTIDA) expect(ids.has(id), id).toBe(true);
-    expect([...FAVORITAS_DE_PARTIDA].sort()).toEqual([...BASE].sort());
+    for (const id of [...BASE, 'reto', 'juegos']) expect(ids.has(id), id).toBe(true);
   });
 });

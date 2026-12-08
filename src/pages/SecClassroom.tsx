@@ -8,7 +8,7 @@ import {
   Timer as TimerIcon, Dices, Car, Hand, StickyNote, Medal, QrCode, ListChecks, Image as ImageIcon,
   Maximize, Minimize, LayoutTemplate, Save, Trash2, GripHorizontal,
   Highlighter, PenTool, Pencil, Undo2, Redo2, Minus as MinusIcon, ChevronsDownUp, ChevronsUpDown, PanelTopClose, PanelTop,
-  ChevronDown, LayoutGrid, Gamepad2, Magnet, Shapes,
+  Magnet, Shapes,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
@@ -40,7 +40,7 @@ import {
   ajustarAlArea, estadoPiezas, type AccionPiezas, type EstadoPiezas, generadorIds, guardarPiezas, leerPiezas, leerPiezasGuardadas, reducirPiezas, resumenPorTipo,
 } from '../lib/manipulativos/piezas';
 import { totalEnCentimos } from '../lib/manipulativos/dinero';
-import { guardarFavoritas, guardarPanelAbierto, leerFavoritas, leerPanelAbierto } from '../lib/recursosPizarra';
+import { guardarPanelAbierto, leerPanelAbierto } from '../lib/recursosPizarra';
 import { useRecordarClase } from '../hooks/useClaseActiva';
 import { VisorDeClase } from '../components/live/VisorDeClase';
 /** Los juegos para la clase (25-11-2026; galería desde el 26-11-2026): se cargan al abrirlos, encima de la pizarra, que sigue viva debajo. */
@@ -103,15 +103,9 @@ const CONFIGS: ReadonlyMap<string, ConfigVentana> = new Map<string, ConfigVentan
 
 const APP_IDS: string[] = [...CONFIGS.keys()];
 
-/** Los identificadores de todo lo que puede ir en la barra de abajo (la elige el docente en el menú lateral). */
-const IDS_RECURSOS = RECURSOS_PIZARRA.map(r => r.id);
-const RECURSO_POR_ID: ReadonlyMap<string, ElementoRecurso> = new Map(RECURSOS_PIZARRA.map(r => [r.id, r]));
 
 /** En el móvil (hasta 640 px) las ventanas se dibujan a esta escala: la ruleta, el temporizador… caben sin taparlo todo. */
 const ESCALA_MOVIL = 0.7;
-
-/** En el móvil, si la barra de herramientas está plegada (preferencia del dispositivo). */
-const CLAVE_HERRAMIENTAS_PLEGADAS = 'aulapro_pizarra_herramientas_plegadas';
 
 /** Nombres de relleno cuando aún no hay alumnos creados. */
 const DEFAULT_NAMES = ['Alumno 1', 'Alumno 2', 'Alumno 3', 'Alumno 4', 'Alumno 5', 'Alumno 6'];
@@ -1662,16 +1656,7 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
   const [menu, setMenu] = useState<null | 'fondos' | 'escenas'>(null);
   /** Barras ocultas: solo queda un botón diminuto para volver a verlas, y la pizarra aprovecha toda la pantalla. */
   const [barrasOcultas, setBarrasOcultas] = useState(false);
-  /** En el móvil, la barra de herramientas se pliega a un botón para dejar sitio (se recuerda en el dispositivo). */
   const telefono = usePhoneScreen();
-  const [herramientasPlegadas, setHerramientasPlegadas] = useState(() => {
-    try { return localStorage.getItem(CLAVE_HERRAMIENTAS_PLEGADAS) === '1'; } catch { return false; }
-  });
-  const plegarHerramientas = (si: boolean) => {
-    setHerramientasPlegadas(si);
-    try { localStorage.setItem(CLAVE_HERRAMIENTAS_PLEGADAS, si ? '1' : '0'); } catch { /* sin almacenamiento */ }
-  };
-  const plegadas = telefono && herramientasPlegadas;
 
   /** Cambia el fondo; si cambia entre claro y oscuro, lo ya dibujado y el color del lápiz pasan a su equivalente. */
   function elegirFondo(id: FondoId) {
@@ -1709,11 +1694,9 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
   /** El área de la pizarra en medidas del ordenador, para la capa de las piezas (se mide al cambiar de tamaño). */
   const [areaVista, setAreaVista] = useState({ width: 1110, height: 700 });
 
-  /* ── Menú lateral de recursos y barra de abajo a elección del docente ── */
+  /* ── Menú lateral de recursos: desde el 8-12-2026, el único sitio desde el que se añade algo a la pizarra ── */
   const [panelAbierto, setPanelAbierto] = useState(() => leerPanelAbierto(typeof window === 'undefined' ? 1280 : window.innerWidth));
   const abrirPanel = (si: boolean) => { setPanelAbierto(si); guardarPanelAbierto(si); };
-  const [favoritas, setFavoritas] = useState<string[]>(() => leerFavoritas(IDS_RECURSOS));
-  const cambiarFavoritas = (ids: string[]) => { setFavoritas(ids); guardarFavoritas(ids); };
 
   // El área en las medidas de las ventanas (las del ordenador): en el móvil se dibujan a `ESCALA_MOVIL`
   const areaPizarra = useCallback(() => {
@@ -1766,22 +1749,22 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
    * de la pizarra y, si no queda ninguno, en cascada sobre las demás.
    */
   /**
-   * Las franjas que dejan libres las barras de arriba y de abajo, en las medidas de las ventanas. Se miden en la
-   * pantalla: en el móvil la barra de abajo ocupa varias filas y todo va a `ESCALA_MOVIL`, así que las de siempre
-   * (70 y 84, pensadas para el ordenador) se quedaban cortas y la ventana nueva salía encima de las barras.
+   * Las franjas que dejan libres la barra de arriba y el menú de la derecha, en las medidas de las ventanas. Se miden
+   * en la pantalla: en el móvil la barra de arriba ocupa varias filas y todo va a `ESCALA_MOVIL`, así que un margen
+   * fijo se quedaba corto y la ventana nueva salía encima de la barra.
    */
   const margenesLibres = () => {
     const raiz = rootRef.current?.getBoundingClientRect();
     const e = telefono ? ESCALA_MOVIL : 1;
-    const base: { arriba: number; abajo: number; lados: number; derecha?: number } = { arriba: 70, abajo: 84, lados: 16 };
+    // Abajo ya no hay barra (8-12-2026): solo el botón de ayuda, en la esquina
+    const base: { arriba: number; abajo: number; lados: number; derecha?: number } = { arriba: 70, abajo: 24, lados: 16 };
     if (!raiz) return base;
     const arriba = rootRef.current?.querySelector('.pz-top')?.getBoundingClientRect();
-    const abajo = rootRef.current?.querySelector('.pz-dock-in, .pz-dock-boton')?.getBoundingClientRect();
     // El menú de recursos (abierto o su pestaña) tapa por la derecha: lo nuevo no va debajo de él
     const derecha = rootRef.current?.querySelector('.pr-panel, .pr-pestana')?.getBoundingClientRect();
     return {
       arriba: Math.max(base.arriba, arriba ? (arriba.bottom - raiz.top + 10) / e : 0),
-      abajo: Math.max(base.abajo, abajo ? (raiz.bottom - abajo.top + 10) / e : 0),
+      abajo: base.abajo,
       lados: base.lados,
       derecha: Math.max(base.lados, derecha && derecha.width > 0 ? (raiz.right - derecha.left + 10) / e : 0),
     };
@@ -1896,7 +1879,7 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
     setBarrasOcultas(false);
     // Uno nuevo sustituye al que esperaba: el docente ha pedido otra sesión
     setPlanEnEspera(montarEncargo(encargo) ? null : encargo);
-  }, [montarEncargo, recordarClase]);
+  }, [montarEncargo, recordarClase, setPlanEnEspera]);
   /** El docente ha traído una sesión a un «Plan del día» que tenía abierto: la ventana crece, sin moverse ni tapar a otra. */
   const hacerSitioAlPlan = useCallback((id: string) => {
     const area = areaPizarra();
@@ -1965,7 +1948,7 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
         : { x: (m.lados + area.width - (m.derecha ?? m.lados)) / 2 + corrimiento, y: (m.arriba + area.height - m.abajo) / 2 + corrimiento };
     }
     const nuevo = generadorIds(piezas.piezas);
-    // El grupo entero cabe en lo que se ve: sin meterse bajo el menú de la derecha ni bajo la barra de abajo
+    // El grupo entero cabe en lo que se ve: sin meterse bajo el menú de la derecha ni bajo el botón de ayuda
     const libres = margenesLibres();
     const visible = { width: Math.max(200, area.width - (libres.derecha ?? 0)), height: Math.max(200, area.height - libres.abajo + 10) };
     despacharPiezas({
@@ -2001,18 +1984,6 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
       ...(deDinero.length ? { dinero: totalEnCentimos(deDinero) / 100 } : {}),
     };
   }, [ventanas, piezas.piezas, t]);
-  /** La barra de abajo: lo que el docente eligió, en tramos por categoría (separados como antes). */
-  const tramosBarra = useMemo(() => {
-    const tramos: ElementoRecurso[][] = [];
-    for (const id of favoritas) {
-      const el = RECURSO_POR_ID.get(id);
-      if (!el) continue;
-      const ultimo = tramos[tramos.length - 1];
-      if (ultimo && ultimo[0].categoria === el.categoria) ultimo.push(el);
-      else tramos.push([el]);
-    }
-    return tramos;
-  }, [favoritas]);
 
   /* ── Escenas: una disposición con nombre que se puede recuperar con un clic ── */
   const [escenas, setEscenas] = useState<Escena[]>(leerEscenasGuardadas);
@@ -2225,6 +2196,7 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
           onClick={minimizarTodas}
           disabled={ventanas.length === 0}
         />
+        <BotonBarra icono={<Shapes size={19} />} nombre={t(panelAbierto ? 'Plegar el menú de recursos' : 'Abrir el menú de recursos')} activo={panelAbierto} pulsado={panelAbierto} onClick={() => abrirPanel(!panelAbierto)} />
         <BotonBarra icono={<PanelTopClose size={19} />} nombre={t('Ocultar las barras')} onClick={() => { setMenu(null); setBarrasOcultas(true); }} />
       </div>
 
@@ -2396,62 +2368,6 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
 
       {!barrasOcultas && (
         <>
-      {/* Barra inferior: solo iconos, en cuatro grupos. Cada pulsación abre otra ventana de esa herramienta. */}
-      {/* Dónde va lo pone `.pz-dock` (index.css): centrada en el ordenador; en el móvil y la tableta, a todo lo ancho,
-          en varias filas y por encima del botón de ayuda. En el móvil se pliega a un botón. */}
-      {plegadas ? (
-        <div className="pz-dock plegada">
-          <button type="button" className="pz-dock-boton" style={SUPERFICIE} onClick={() => plegarHerramientas(false)} aria-expanded={false}>
-            <LayoutGrid size={18} aria-hidden="true" />{t('Herramientas')}
-          </button>
-        </div>
-      ) : (
-      <div className="pz-dock">
-        <div className="pz-dock-in flex items-center rounded-2xl p-1 overflow-x-auto" style={{ ...SUPERFICIE, scrollbarWidth: 'none' }}>
-          {tramosBarra.map((tramo, gi) => (
-            <div key={gi} className="flex items-center flex-shrink-0">
-              {gi > 0 && <Separador />}
-              {tramo.map(el => {
-                const que = el.que;
-                if (que.clase === 'ventana') {
-                  const cfg = CONFIGS.get(que.tipo);
-                  if (!cfg) return null;
-                  const abiertas = ventanas.filter(v => v.tipo === que.tipo).length;
-                  return (
-                    <BotonBarra
-                      key={el.id}
-                      icono={cfg.icon}
-                      nombre={t(llena ? 'Hay demasiadas ventanas abiertas. Cierra alguna.' : 'Añadir {title}', { title: t(cfg.title) })}
-                      color={abiertas > 0 ? cfg.accent : undefined}
-                      cuenta={abiertas > 1 ? abiertas : undefined}
-                      onClick={() => anadir(que.tipo)}
-                      disabled={llena}
-                    />
-                  );
-                }
-                return (
-                  <BotonBarra
-                    key={el.id}
-                    icono={el.icono}
-                    nombre={que.clase === 'piezas' ? t('Añadir {title}', { title: t(el.nombre) }) : t(el.id === 'reto' ? 'Proyectar una ficha, un escape room o unas tarjetas' : el.nombre)}
-                    color={que.clase === 'accion' ? el.acento : undefined}
-                    onClick={() => anadirRecurso(el)}
-                  />
-                );
-              })}
-            </div>
-          ))}
-          {/* «Proyectar» y «Juegos» siguen a mano aunque no estén en la barra elegida */}
-          {(!favoritas.includes('reto') || !favoritas.includes('juegos')) && <Separador />}
-          {!favoritas.includes('reto') && <BotonBarra icono={<Flag size={19} />} nombre={t('Proyectar una ficha, un escape room o unas tarjetas')} color="#fb923c" onClick={() => setPicking(true)} />}
-          {!favoritas.includes('juegos') && <BotonBarra icono={<Gamepad2 size={19} />} nombre={t('Juegos para la clase')} color="#f87171" onClick={() => setGaleriaJuegos(true)} />}
-          <Separador />
-          <BotonBarra icono={<Shapes size={19} />} nombre={t('Todos los recursos')} activo={panelAbierto} pulsado={panelAbierto} onClick={() => abrirPanel(!panelAbierto)} />
-          {telefono && <BotonBarra icono={<ChevronDown size={19} />} nombre={t('Plegar las herramientas')} onClick={() => plegarHerramientas(true)} />}
-        </div>
-      </div>
-      )}
-
       {/* Menú lateral derecho: todos los recursos para añadir, y lo que hay en la pizarra para retirarlo (`PanelRecursos.tsx`) */}
       <PanelRecursos
         elementos={RECURSOS_PIZARRA}
@@ -2463,8 +2379,6 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
         onMostrarVentana={mostrarVentana}
         onRetirarPiezas={tipo => despacharPiezas({ tipo: 'borrarTipo', tipoPieza: tipo })}
         onRetirarTodo={retirarTodo}
-        favoritas={favoritas}
-        onFavoritas={cambiarFavoritas}
         llena={llena}
         telefono={telefono}
       />

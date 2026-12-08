@@ -6,8 +6,9 @@
  * Plegado, es una pestaña vertical en el borde derecho, a media altura (abajo a la derecha está el botón de ayuda).
  * Abierto, un `aside` de arriba abajo con dos pestañas: «Añadir» (los recursos por categorías, plegables, con un
  * buscador; tocar una fila la añade y arrastrarla la suelta donde se quiera) y «En la pizarra» (lo que hay puesto,
- * para mostrarlo o retirarlo). Al final, «Personalizar la barra de abajo». No es un diálogo (`aria-modal`): el
- * botón de atrás del navegador sigue haciendo lo de siempre y `loAbierto` no lo cuenta como ventana.
+ * para mostrarlo o retirarlo). Desde el 8-12-2026 es el único sitio desde el que se añade algo: la barra de abajo se
+ * quitó (petición del dueño: «que el docente escoja desde el lateral»). No es un diálogo (`aria-modal`): el botón de
+ * atrás del navegador sigue haciendo lo de siempre y `loAbierto` no lo cuenta como ventana.
  *
  * Es un componente controlado: quien lo monta decide qué hay en la pizarra y qué pasa al añadir o retirar. Lo único
  * que guarda él mismo, en el dispositivo, son las categorías plegadas.
@@ -16,13 +17,12 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as PE } from 'react';
 import {
-  ChevronDown, ChevronRight, ChevronUp, LayoutGrid, PanelRightClose, PanelRightOpen, Search, Star, X, Eye, Trash2, Settings2,
+  ChevronDown, ChevronRight, LayoutGrid, PanelRightClose, PanelRightOpen, Search, X, Eye, Trash2,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import type { Categoria, ElementoRecurso } from '../../lib/manipulativos/tipos';
 import {
-  NOMBRE_CATEGORIA, agruparPorCategoria, alternarFavorita, alternarPlegada, buscarRecursos, guardarPlegadas, leerPlegadas,
-  moverFavorita, FAVORITAS_DE_PARTIDA, MAX_FAVORITAS,
+  NOMBRE_CATEGORIA, agruparPorCategoria, alternarPlegada, buscarRecursos, guardarPlegadas, leerPlegadas,
 } from '../../lib/recursosPizarra';
 import '../../estilos/panelRecursos.css';
 
@@ -45,8 +45,6 @@ export interface PropsPanelRecursos {
   onMostrarVentana: (id: string) => void;
   onRetirarPiezas: (tipo: string) => void;
   onRetirarTodo: () => void;
-  favoritas: readonly string[];
-  onFavoritas: (ids: string[]) => void;
   /** Con todas las ventanas ocupadas, lo que abre una ventana no se puede añadir. */
   llena: boolean;
   telefono: boolean;
@@ -60,7 +58,7 @@ interface Arrastre { id: number; el: ElementoRecurso; x0: number; y0: number; ta
 export function PanelRecursos(props: PropsPanelRecursos) {
   const {
     elementos, abierto, onAbierto, enPizarra, onAnadir, onRetirarVentana, onMostrarVentana, onRetirarPiezas, onRetirarTodo,
-    favoritas, onFavoritas, llena, telefono,
+    llena, telefono,
   } = props;
   const { t, lang } = useI18n();
   const uid = useId();
@@ -69,7 +67,6 @@ export function PanelRecursos(props: PropsPanelRecursos) {
   const [pestana, setPestana] = useState<'anadir' | 'pizarra'>('anadir');
   const [busqueda, setBusqueda] = useState('');
   const [plegadas, setPlegadas] = useState<Categoria[]>(() => leerPlegadas());
-  const [personalizar, setPersonalizar] = useState(false);
   const [aviso, setAviso] = useState('');
   const [confirmarTodo, setConfirmarTodo] = useState(false);
   const [fantasma, setFantasma] = useState<{ el: ElementoRecurso; x: number; y: number; fuera: boolean } | null>(null);
@@ -94,7 +91,6 @@ export function PanelRecursos(props: PropsPanelRecursos) {
 
   const grupos = useMemo(() => agruparPorCategoria(elementos), [elementos]);
   const resultados = useMemo(() => buscarRecursos(elementos, busqueda, t), [elementos, busqueda, t]);
-  const porId = useMemo(() => new Map(elementos.map(e => [e.id, e])), [elementos]);
   const iconoDeTipo = (tipo: string) => {
     const el = elementos.find(e => (e.que.clase === 'ventana' && e.que.tipo === tipo)
       || (e.que.clase === 'piezas' && e.que.piezas.some(p => p.tipo === tipo)));
@@ -198,9 +194,7 @@ export function PanelRecursos(props: PropsPanelRecursos) {
   };
 
   const fila = (el: ElementoRecurso) => {
-    const fav = favoritas.includes(el.id);
     const off = bloqueado(el);
-    const sinSitio = !fav && favoritas.length >= MAX_FAVORITAS;
     return (
       <li key={el.id} className="pr-fila">
         <button
@@ -223,17 +217,6 @@ export function PanelRecursos(props: PropsPanelRecursos) {
             <span className="pr-nombre">{t(el.nombre)}</span>
             <span className="pr-desc" id={`${uid}-d-${el.id}`}>{t(el.descripcion)}</span>
           </span>
-        </button>
-        <button
-          type="button"
-          className="pr-estrella"
-          aria-pressed={fav}
-          disabled={sinSitio}
-          title={sinSitio ? t('La barra de abajo está llena.') : fav ? t('Quitar de la barra de abajo') : t('Poner en la barra de abajo')}
-          aria-label={`${fav ? t('Quitar de la barra de abajo') : t('Poner en la barra de abajo')}: ${t(el.nombre)}`}
-          onClick={() => onFavoritas(alternarFavorita(favoritas, el.id))}
-        >
-          <Star size={18} fill={fav ? 'currentColor' : 'none'} aria-hidden="true" />
         </button>
       </li>
     );
@@ -342,49 +325,6 @@ export function PanelRecursos(props: PropsPanelRecursos) {
                   );
                 })}
 
-                <section className="pr-categoria pr-personalizar">
-                  <h3 className="pr-cat-titulo">
-                    <button type="button" className="pr-cat-boton" aria-expanded={personalizar} aria-controls={`${uid}-barra`} onClick={() => setPersonalizar(p => !p)}>
-                      {personalizar ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
-                      <Settings2 size={16} aria-hidden="true" />
-                      <span>{t('Personalizar la barra de abajo')}</span>
-                    </button>
-                  </h3>
-                  {personalizar && (
-                    <div id={`${uid}-barra`}>
-                      <p className="pr-ayuda">{t('Marca con la estrella lo que quieres tener a mano en la barra de abajo.')}</p>
-                      {favoritas.length === 0 ? (
-                        <p className="pr-vacio">{t('La barra de abajo está vacía.')}</p>
-                      ) : (
-                        <ol className="pr-lista pr-favoritas">
-                          {favoritas.map((id, i) => {
-                            const el = porId.get(id);
-                            if (!el) return null;
-                            const nombre = t(el.nombre);
-                            return (
-                              <li key={id} className="pr-fav">
-                                <span className="pr-icono pr-icono-peq" style={{ color: el.acento }} aria-hidden="true">{el.icono}</span>
-                                <span className="pr-nombre pr-fav-nombre">{nombre}</span>
-                                <button type="button" className="pr-boton-icono" disabled={i === 0} onClick={() => onFavoritas(moverFavorita(favoritas, id, -1))} title={t('Subir {nombre}', { nombre })} aria-label={t('Subir {nombre}', { nombre })}>
-                                  <ChevronUp size={18} aria-hidden="true" />
-                                </button>
-                                <button type="button" className="pr-boton-icono" disabled={i === favoritas.length - 1} onClick={() => onFavoritas(moverFavorita(favoritas, id, 1))} title={t('Bajar {nombre}', { nombre })} aria-label={t('Bajar {nombre}', { nombre })}>
-                                  <ChevronDown size={18} aria-hidden="true" />
-                                </button>
-                                <button type="button" className="pr-boton-icono" onClick={() => onFavoritas(alternarFavorita(favoritas, id))} title={t('Quitar {nombre} de la barra de abajo', { nombre })} aria-label={t('Quitar {nombre} de la barra de abajo', { nombre })}>
-                                  <X size={18} aria-hidden="true" />
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ol>
-                      )}
-                      <button type="button" className="pr-boton pr-ancho" onClick={() => onFavoritas([...FAVORITAS_DE_PARTIDA])}>
-                        {t('Volver a la barra de partida')}
-                      </button>
-                    </div>
-                  )}
-                </section>
               </>
             )}
           </div>

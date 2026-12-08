@@ -2,9 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CATEGORIAS, type ElementoRecurso } from './manipulativos/tipos';
 import {
   NOMBRE_CATEGORIA, buscarRecursos, agruparPorCategoria, normalizar,
-  FAVORITAS_DE_PARTIDA, MAX_FAVORITAS, favoritasDe, leerFavoritas, guardarFavoritas, alternarFavorita, moverFavorita,
   plegadasDe, alternarPlegada, leerPlegadas, guardarPlegadas,
-  panelAbiertoDe, leerPanelAbierto, guardarPanelAbierto, CLAVE_FAVORITAS,
+  panelAbiertoDe, leerPanelAbierto, guardarPanelAbierto,
 } from './recursosPizarra';
 
 const el = (id: string, categoria: ElementoRecurso['categoria'], nombre: string, descripcion = '', palabras?: string[]): ElementoRecurso => ({
@@ -60,40 +59,12 @@ describe('buscarRecursos', () => {
   });
 });
 
-describe('barra de abajo', () => {
+describe('preferencias del dispositivo', () => {
   afterEach(() => vi.unstubAllGlobals());
-
-  it('de partida, las quince de siempre en el orden de siempre', () => {
-    expect(FAVORITAS_DE_PARTIDA).toHaveLength(15);
-    expect(favoritasDe(null)).toEqual([...FAVORITAS_DE_PARTIDA]);
-    expect(favoritasDe('{roto')).toEqual([...FAVORITAS_DE_PARTIDA]);
-  });
-
-  it('limpia lo guardado: desconocidos fuera, sin repetir, con tope', () => {
-    expect(favoritasDe(JSON.stringify(['timer', 'nada', 'timer', 3, 'calc']), ['timer', 'calc'])).toEqual(['timer', 'calc']);
-    const muchas = Array.from({ length: 40 }, (_, i) => `x${i}`);
-    expect(favoritasDe(JSON.stringify(muchas))).toHaveLength(MAX_FAVORITAS);
-    expect(favoritasDe('[]')).toEqual([]);
-  });
-
-  it('alterna y mueve', () => {
-    expect(alternarFavorita(['a', 'b'], 'a')).toEqual(['b']);
-    expect(alternarFavorita(['a'], 'b')).toEqual(['a', 'b']);
-    const llena = Array.from({ length: MAX_FAVORITAS }, (_, i) => `x${i}`);
-    expect(alternarFavorita(llena, 'nueva')).toHaveLength(MAX_FAVORITAS);
-    expect(moverFavorita(['a', 'b', 'c'], 'b', -1)).toEqual(['b', 'a', 'c']);
-    expect(moverFavorita(['a', 'b', 'c'], 'b', 1)).toEqual(['a', 'c', 'b']);
-    expect(moverFavorita(['a', 'b'], 'a', -1)).toEqual(['a', 'b']);
-    expect(moverFavorita(['a', 'b'], 'z', 1)).toEqual(['a', 'b']);
-  });
 
   it('se guarda y se lee del dispositivo', () => {
     const datos = new Map<string, string>();
     vi.stubGlobal('localStorage', { getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => { datos.set(k, v); } });
-    guardarFavoritas(['calc', 'calc', 'timer']);
-    expect(datos.get(CLAVE_FAVORITAS)).toBe('["calc","timer"]');
-    expect(leerFavoritas(['calc', 'timer'])).toEqual(['calc', 'timer']);
-    expect(leerFavoritas(['timer'])).toEqual(['timer']);
     guardarPlegadas(['tiempo', 'nada' as never]);
     expect(leerPlegadas()).toEqual(['tiempo']);
     guardarPanelAbierto(false);
@@ -102,8 +73,7 @@ describe('barra de abajo', () => {
 
   it('sin almacenamiento, no se rompe', () => {
     vi.stubGlobal('localStorage', { getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } });
-    expect(leerFavoritas()).toEqual([...FAVORITAS_DE_PARTIDA]);
-    expect(() => guardarFavoritas(['a'])).not.toThrow();
+    expect(() => guardarPlegadas(['tiempo'])).not.toThrow();
     expect(leerPlegadas()).toEqual([]);
     expect(leerPanelAbierto(500)).toBe(false);
   });
