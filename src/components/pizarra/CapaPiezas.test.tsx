@@ -194,6 +194,35 @@ describe('CapaPiezas', () => {
     expect(pieza('a').x).toBe(100);
   });
 
+  it('como en Canva: al arrastrar se pega a las guías, las enseña y aparta la barra', async () => {
+    montar({ piezas: [R('a', 100, 100), R('b', 300, 300)] });
+    tocar(golpe('Rectángulo b'));
+    expect(screen.getByRole('toolbar')).toBeTruthy();
+    const el = golpe('Rectángulo b');
+    fireEvent.pointerDown(el, { pointerId: 1, button: 0, clientX: 300, clientY: 300 });
+    // b baja a x = 104: su centro pasa a 4 del centro de a (100) y se pega.
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 104, clientY: 240 });
+    await act(() => new Promise(r => requestAnimationFrame(() => r(undefined))));
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(document.querySelectorAll('.mp-guia-v').length).toBeGreaterThan(0);
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 104, clientY: 240 });
+    expect(pieza('b').x).toBe(100);
+    expect(document.querySelector('.mp-guia')).toBeNull();
+    expect(screen.getByRole('toolbar')).toBeTruthy();
+  });
+
+  it('el segundo dedo fuera de la pieza también la gira, sin soltarla', () => {
+    montar({ piezas: [R('a', 100, 100)] });
+    fireEvent.pointerDown(golpe('Rectángulo a'), { pointerId: 1, button: 0, clientX: 60, clientY: 100 });
+    const fuera = screen.getByRole('button', { name: 'Fuera de la capa' });
+    fireEvent.pointerDown(fuera, { pointerId: 2, button: 0, clientX: 300, clientY: 100 });
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 60, clientY: 340 });
+    fireEvent.pointerUp(window, { pointerId: 2, clientX: 60, clientY: 340 });
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 60, clientY: 100 });
+    expect(Math.round(pieza('a').rot)).toBe(90);
+    expect(screen.getByRole('button', { name: 'Rectángulo a' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('el asa gira de 15 en 15', () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 1000, height: 600, right: 1000, bottom: 600, x: 0, y: 0, toJSON: () => ({}) } as DOMRect);
     montar({ piezas: [R('a', 100, 100)] });

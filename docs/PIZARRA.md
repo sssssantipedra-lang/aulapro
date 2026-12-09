@@ -168,7 +168,17 @@ dibujo, texto ni nombre de marca. Todo está dibujado aquí, con SVG.
   pieza elegida). Van encima de lo dibujado y debajo de las ventanas; mientras se dibuja no se tocan. Hasta 300
   (`MAX_PIEZAS`), guardadas en el dispositivo (`aulapro_pizarra_piezas`), y viajan con las escenas (una escena de antes,
   sin piezas, no toca las que hay). Al añadirlas buscan un hueco entre las ventanas, como una ventana nueva, y si no
-  hay, el centro de lo libre; el grupo entero queda dentro de lo que se ve. Familias: **números** (fichas del 0 al 9 y
+  hay, el centro de lo libre; el grupo entero queda dentro de lo que se ve. **Se mueven como en el lienzo de Canva para
+  tableta** (9-12-2026, petición del dueño): tocar y arrastrar elige la pieza y la mueve a la vez; mientras se arrastra,
+  sus bordes y su centro se pegan (a 8 px de pantalla) al centro de la pizarra y a los bordes y centros de las demás
+  piezas, con una guía rosa de lado a lado (`lib/manipulativos/guias.ts`, con pruebas), y la barra y el asa se apartan;
+  al soltar vuelve la barra, **encima de la pieza, y el asa de girar debajo** (al revés si no caben); con dos dedos se
+  gira y se mueve, y **el segundo dedo puede caer fuera de la pieza** (en una tableta, una ficha pequeña no admite dos
+  dedos): no suelta la selección ni llega a lo de debajo; al girar (asa o dos dedos) se enseña el ángulo; tocar el
+  vacío suelta. Las piezas no se agrandan con los dedos, a propósito: su tamaño es su valor (una regleta de 3 mide tres
+  unidades). **`touch-action: none` va en `.mp-pieza` y en su `svg`, no solo en el contorno**: Chrome no lo atiende dentro
+  de un SVG y, en una tableta, cancelaba el arrastre con el dedo para desplazar la pantalla (se vio con toques reales de
+  Chromium, CDP). Las ventanas siguen arrastrándose desde cualquier parte que no sea un control, sin guías. Familias: **números** (fichas del 0 al 9 y
   en blanco, signos, regletas del 1 al 10 y en escalera, bloques de base 10 que se rompen y se juntan, contadores y
   pares cero), **fracciones** (muros, barras y círculos de 1 a 12 partes), **geometría** (bloques de patrón, polígono
   regular de 3 a 12 lados, tangram, pentominós), **medida** (regla, transportador, escuadra, cartabón y ángulo),

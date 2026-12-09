@@ -20,6 +20,7 @@ import type { AccionPieza, DefinicionPieza, Pieza, PropsDibujo } from '../../lib
 import { generadorIds, type AccionPiezas, type Area, type EstadoPiezas } from '../../lib/manipulativos/piezas';
 import { cajaDeGrupo, centroDeGrupo, difAngulo, limitarDesplazamiento, type Caja } from '../../lib/manipulativos/geometria';
 import { aplicarAjuste, encajar } from '../../lib/manipulativos/encaje';
+import { ajustarAGuias, coincidencias, guiasDe, type Coincidencias, type Guias } from '../../lib/manipulativos/guias';
 import '../../estilos/manipulativos.css';
 
 export interface PropsCapaPiezas {
@@ -48,9 +49,12 @@ const UMBRAL_ARRASTRE = 6;
 const LADO_BOTON = 44;
 /** Lo que ocupa abierto el ajuste propio de una pieza (los colores de las regletas), para colocar la barra. */
 const ALTO_AJUSTE = 250;
+/** A cuántos píxeles de pantalla se pega lo que se arrastra a una guía de alineación (como en Canva). */
+const UMBRAL_GUIA = 8;
+const SIN_LINEAS: Coincidencias = { v: [], h: [] };
 
 type Gesto =
-  | { modo: 'pieza'; ids: string[]; id: string; x0: number; y0: number; x: number; y: number; caja: Caja | null; iniciado: boolean; aplicado: { x: number; y: number }; inicio: Pieza[] }
+  | { modo: 'pieza'; ids: string[]; id: string; x0: number; y0: number; x: number; y: number; caja: Caja | null; iniciado: boolean; aplicado: { x: number; y: number }; inicio: Pieza[]; tactil: boolean; guias: Guias }
   | { modo: 'dos'; ids: string[]; punteros: Map<number, { x: number; y: number }>; ang0: number; mid0: { x: number; y: number }; caja: Caja | null; giro: number; mov: { x: number; y: number }; inicio: Pieza[] }
   | { modo: 'asa'; ids: string[]; centro: { x: number; y: number }; centroPantalla: { x: number; y: number }; angPrev: number; total: number; aplicado: number; libre: boolean };
 
@@ -124,6 +128,13 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
   const [paleta, setPaleta] = useState(false);
   const [ajuste, setAjuste] = useState(false);
   const [aviso, setAviso] = useState('');
+  /** Mientras se arrastra o se gira con dos dedos, la barra y el asa se apartan (como en Canva). */
+  const [moviendo, setMoviendo] = useState(false);
+  /** Mientras se gira (con el asa o con dos dedos), se enseña el ángulo. */
+  const [girando, setGirando] = useState(false);
+  /** Las guías de alineación que se ven ahora. */
+  const [lineas, setLineas] = useState<Coincidencias>(SIN_LINEAS);
+  const lineasClave = useRef('');
   const capaRef = useRef<HTMLDivElement>(null);
   const selRef = useRef<string[]>([]);
   const gestos = useRef(new Map<number, Gesto>());
@@ -166,17 +177,27 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
 
   const encimaRef = useRef<HTMLDivElement>(null);
 
+  /** El único gesto de un dedo que arrastra piezas ahora, si lo hay. */
+  const unDedoArrastrando = useCallback((): [number, Extract<Gesto, { modo: 'pieza' }>] | null => {
+    const todos = [...gestos.current.entries()];
+    if (todos.length !== 1) return null;
+    const [pid, g] = todos[0];
+    return g.modo === 'pieza' && g.tactil ? [pid, g] : null;
+  }, []);
+
   /* Tocar fuera de la capa (el fondo de la pizarra, una ventana, una barra) suelta la selección. */
   useEffect(() => {
     const fuera = (e: PointerEvent) => {
       const capa = capaRef.current;
       if (!capa || !selRef.current.length) return;
       if (e.target instanceof Node && (capa.contains(e.target) || encimaRef.current?.contains(e.target))) return;
+      // Un segundo dedo mientras otro arrastra una pieza no la suelta: la gira (más abajo, `aDosDedos`).
+      if (e.pointerType === 'touch' && unDedoArrastrando()) return;
       elegir([]);
     };
     document.addEventListener('pointerdown', fuera, true);
     return () => document.removeEventListener('pointerdown', fuera, true);
-  }, [elegir]);
+  }, [elegir, unDedoArrastrando]);
 
   /* ── Lo que se hace en vivo, como mucho una vez por fotograma ── */
 
@@ -184,12 +205,20 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
     cuadro.current = 0;
     const { despachar: d, escala: e, area: a } = ultimo.current;
     const hechos = new Set<Gesto>();
+    const vistas: Coincidencias = { v: [], h: [] };
     for (const g of gestos.current.values()) {
       if (hechos.has(g)) continue;
       hechos.add(g);
       if (g.modo === 'pieza') {
         if (!g.iniciado) continue;
-        const total = g.caja ? limitarDesplazamiento(g.caja, (g.x - g.x0) / e, (g.y - g.y0) / e, a) : { x: (g.x - g.x0) / e, y: (g.y - g.y0) / e };
+        let mx = (g.x - g.x0) / e, my = (g.y - g.y0) / e;
+        // Como en Canva: los bordes y el centro se pegan a las guías que pasan cerca.
+        if (g.caja) ({ dx: mx, dy: my } = ajustarAGuias(g.caja, mx, my, g.guias, UMBRAL_GUIA / e));
+        const total = g.caja ? limitarDesplazamiento(g.caja, mx, my, a) : { x: mx, y: my };
+        if (g.caja) {
+          const c = coincidencias({ minX: g.caja.minX + total.x, maxX: g.caja.maxX + total.x, minY: g.caja.minY + total.y, maxY: g.caja.maxY + total.y }, g.guias);
+          vistas.v.push(...c.v); vistas.h.push(...c.h);
+        }
         const dx = total.x - g.aplicado.x, dy = total.y - g.aplicado.y;
         if (!dx && !dy) continue;
         g.aplicado = total;
@@ -212,6 +241,11 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
         g.aplicado = objetivo;
         d({ tipo: 'transformar', ids: g.ids, dx: 0, dy: 0, grados: dg, centro: g.centro });
       }
+    }
+    const clave = `${vistas.v.join(',')}|${vistas.h.join(',')}`;
+    if (clave !== lineasClave.current) {
+      lineasClave.current = clave;
+      setLineas(vistas.v.length || vistas.h.length ? vistas : SIN_LINEAS);
     }
   }, []);
 
@@ -249,7 +283,13 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
     }
     const quedan = new Set(gestos.current.values());
     quedan.delete(g);
-    if (!quedan.size) d({ tipo: 'confirmar' });
+    if (!quedan.size) {
+      d({ tipo: 'confirmar' });
+      setMoviendo(false);
+      setGirando(false);
+      lineasClave.current = '';
+      setLineas(SIN_LINEAS);
+    }
   }, [aplicarGestos, decir, nombreDe]);
 
   /* Mover y soltar: en la ventana, porque el dedo capturado puede salir de la pieza. */
@@ -263,6 +303,7 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
           if (Math.hypot(g.x - g.x0, g.y - g.y0) < UMBRAL_ARRASTRE) return;
           g.iniciado = true;
           ultimo.current.despachar({ tipo: 'empezar' });
+          setMoviendo(true);
         }
       } else if (g.modo === 'dos') {
         g.punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -301,6 +342,44 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
     try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch { /* el navegador no lo deja: siguen valiendo los de la ventana */ }
   };
 
+  /**
+   * Un segundo dedo mientras otro arrastra: girar (y mover) con los dos, como en Canva. El segundo dedo puede caer
+   * sobre la pieza o en cualquier otro sitio de la pizarra (en una tableta, las piezas pequeñas no caben dos dedos).
+   */
+  const aDosDedos = useCallback((pid: number, g: Extract<Gesto, { modo: 'pieza' }>, pointerId: number, x: number, y: number) => {
+    if (!g.iniciado) ultimo.current.despachar({ tipo: 'empezar' });
+    aplicarGestos();
+    const p1 = { x: g.x, y: g.y }, p2 = { x, y };
+    const dos: Gesto = {
+      modo: 'dos', ids: g.ids, punteros: new Map([[pid, p1], [pointerId, p2]]),
+      ang0: anguloDe(p1.x, p1.y, p2.x, p2.y), mid0: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 },
+      caja: g.caja && { minX: g.caja.minX + g.aplicado.x, maxX: g.caja.maxX + g.aplicado.x, minY: g.caja.minY + g.aplicado.y, maxY: g.caja.maxY + g.aplicado.y }, giro: 0, mov: { x: 0, y: 0 },
+      inicio: g.inicio.map(p => ({ ...p, x: p.x + g.aplicado.x, y: p.y + g.aplicado.y })),
+    };
+    gestos.current.set(pid, dos);
+    gestos.current.set(pointerId, dos);
+    lineasClave.current = '';
+    setLineas(SIN_LINEAS);
+    setMoviendo(true);
+    setGirando(true);
+  }, [aplicarGestos]);
+
+  /* El segundo dedo fuera de la pieza (sobre el fondo, el dibujo o una ventana): se queda para girar y no llega debajo. */
+  useEffect(() => {
+    const segundo = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' || !ultimo.current.activa) return;
+      if (e.target instanceof Element && e.target.closest('[data-mp-id]') && capaRef.current?.contains(e.target)) return;
+      if (e.target instanceof Node && encimaRef.current?.contains(e.target)) return;
+      const uno = unDedoArrastrando();
+      if (!uno) return;
+      e.stopPropagation();
+      e.preventDefault();
+      aDosDedos(uno[0], uno[1], e.pointerId, e.clientX, e.clientY);
+    };
+    document.addEventListener('pointerdown', segundo, true);
+    return () => document.removeEventListener('pointerdown', segundo, true);
+  }, [aDosDedos, unDedoArrastrando]);
+
   /* ── Tocar una pieza ── */
 
   const alTocar = useCallback((e: PointerEventReact<HTMLDivElement>) => {
@@ -316,17 +395,7 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
     // Un segundo dedo sobre lo que ya arrastra otro: girar (y mover) con dos dedos.
     for (const [pid, g] of gestos.current) {
       if (g.modo === 'pieza' && g.ids.includes(id)) {
-        if (!g.iniciado) ultimo.current.despachar({ tipo: 'empezar' });
-        aplicarGestos();
-        const p1 = { x: g.x, y: g.y }, p2 = { x: e.clientX, y: e.clientY };
-        const dos: Gesto = {
-          modo: 'dos', ids: g.ids, punteros: new Map([[pid, p1], [e.pointerId, p2]]),
-          ang0: anguloDe(p1.x, p1.y, p2.x, p2.y), mid0: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 },
-          caja: g.caja && { minX: g.caja.minX + g.aplicado.x, maxX: g.caja.maxX + g.aplicado.x, minY: g.caja.minY + g.aplicado.y, maxY: g.caja.maxY + g.aplicado.y }, giro: 0, mov: { x: 0, y: 0 },
-          inicio: g.inicio.map(p => ({ ...p, x: p.x + g.aplicado.x, y: p.y + g.aplicado.y })),
-        };
-        gestos.current.set(pid, dos);
-        gestos.current.set(e.pointerId, dos);
+        aDosDedos(pid, g, e.pointerId, e.clientX, e.clientY);
         return;
       }
     }
@@ -347,11 +416,13 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
       elegir(ids);
     }
     const set = new Set(ids);
+    const otras = est.piezas.filter(p => !set.has(p.id)).map(p => cajaDeGrupo([p], defs)).filter((c): c is Caja => !!c);
     gestos.current.set(e.pointerId, {
       modo: 'pieza', ids, id, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, iniciado: false, aplicado: { x: 0, y: 0 },
       caja: cajaDeGrupo(est.piezas.filter(p => set.has(p.id)), defs), inicio: est.piezas.filter(p => set.has(p.id)),
+      tactil: e.pointerType === 'touch', guias: guiasDe(otras, ultimo.current.area),
     });
-  }, [aplicarGestos, elegir, vigente]);
+  }, [aDosDedos, elegir, vigente]);
 
   /* ── El asa de girar ── */
 
@@ -367,6 +438,7 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
     const esc = ultimo.current.escala;
     const centroPantalla = { x: (caja?.left ?? 0) + centro.x * esc, y: (caja?.top ?? 0) + centro.y * esc };
     ultimo.current.despachar({ tipo: 'empezar' });
+    setGirando(true);
     gestos.current.set(e.pointerId, {
       modo: 'asa', ids, centro, centroPantalla, angPrev: anguloDe(centroPantalla.x, centroPantalla.y, e.clientX, e.clientY),
       total: 0, aplicado: 0, libre: e.shiftKey,
@@ -499,17 +571,18 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
   let barra: { left: number; top: number; ancho: number; asa: { x: number; y: number } } | null = null;
   if (cajaSel && seleccion.length) {
     const aw = area.width * escala, ah = area.height * escala;
-    const n = 4 + (volteable ? 1 : 0) + (coloresSel.length ? 1 : 0) + (personalizar ? 1 : 0) + accionesPropias.length;
+    const n = 5 + (volteable ? 1 : 0) + (coloresSel.length ? 1 : 0) + (personalizar ? 1 : 0) + accionesPropias.length;
     const ancho = Math.min(n * LADO_BOTON + (n - 1) * 4 + 12, aw - 8);
     const filas = Math.ceil((n * (LADO_BOTON + 4)) / Math.max(LADO_BOTON, ancho - 12)) + (paleta ? Math.ceil((coloresSel.length * (LADO_BOTON + 4)) / Math.max(LADO_BOTON, ancho - 12)) : 0);
     const alto = filas * (LADO_BOTON + 4) + 8 + (ajuste && personalizar ? ALTO_AJUSTE : 0);
     const minX = cajaSel.minX * escala, maxX = cajaSel.maxX * escala, minY = cajaSel.minY * escala, maxY = cajaSel.maxY * escala;
     const cx = clamp((minX + maxX) / 2, 26, aw - 26);
-    const asaArriba = minY - 34 >= 24;
-    const asa = { x: cx, y: asaArriba ? minY - 34 : Math.min(maxY + 34, ah - 24) };
-    const bajo = (asaArriba ? maxY : asa.y + 24) + 10;
-    const sobre = (asaArriba ? asa.y - 24 : minY) - 10 - alto;
-    const top = bajo + alto <= ah - 4 ? bajo : sobre >= 4 ? sobre : clamp(ah - alto - 4, 4, ah);
+    // Como en Canva para tableta: el asa de girar debajo de la pieza y la barra encima; si no caben, al revés.
+    const asaAbajo = maxY + 34 <= ah - 24 || minY - 34 < 24;
+    const asa = { x: cx, y: asaAbajo ? Math.min(maxY + 34, ah - 24) : minY - 34 };
+    const sobre = (asaAbajo ? minY : asa.y - 24) - 10 - alto;
+    const bajo = (asaAbajo ? asa.y + 24 : maxY) + 10;
+    const top = sobre >= 4 ? sobre : bajo + alto <= ah - 4 ? bajo : clamp(ah - alto - 4, 4, ah);
     const left = clamp(cx - ancho / 2, 4, Math.max(4, aw - ancho - 4));
     barra = { left, top, ancho, asa };
   }
@@ -520,9 +593,13 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
     return <PiezaVista key={p.id} pieza={p} def={def} seleccionada={seleccion.includes(p.id)} escala={escala} activa={activa} t={t} lang={lang} ayudaId={ayudaId} />;
   });
 
+  const grados = unica ? ((Math.round(unica.rot) % 360) + 360) % 360 : null;
   const controles = barra && (
     <>
-      <button
+      {girando && grados !== null && (
+        <div className="mp-grados" aria-hidden="true" style={{ transform: `translate(${barra.asa.x + 30}px, ${barra.asa.y - 14}px)` }}>{grados}°</div>
+      )}
+      {!moviendo && <button
         type="button"
         className="mp-asa"
         style={{ transform: `translate(${barra.asa.x - 22}px, ${barra.asa.y - 22}px)` }}
@@ -532,8 +609,8 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
         onClick={e => { if (e.detail === 0) girar(vigente(), pasoDe(vigente())); }}
       >
         <RotateCw size={18} />
-      </button>
-      <div
+      </button>}
+      {!moviendo && !girando && <div
         className="mp-barra"
         role="toolbar"
         aria-label={t(varias ? 'Acciones de las piezas' : 'Acciones de la pieza')}
@@ -562,9 +639,17 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
             })}
           </div>
         )}
-      </div>
+      </div>}
     </>
   );
+
+  const guias = (lineas.v.length > 0 || lineas.h.length > 0) && (
+    <>
+      {lineas.v.map(x => <div key={`v${x}`} className="mp-guia mp-guia-v" style={{ transform: `translateX(${x * escala}px)` }} />)}
+      {lineas.h.map(y => <div key={`h${y}`} className="mp-guia mp-guia-h" style={{ transform: `translateY(${y * escala}px)` }} />)}
+    </>
+  );
+  const sobrePiezas = (barra || guias) && <div ref={encimaRef} className="mp-encima">{guias}{controles}</div>;
 
   return (
     <div
@@ -575,7 +660,7 @@ export function CapaPiezas({ estado, despachar, definiciones, escala, activa, im
       onKeyDown={alTeclear}
     >
       {piezasVistas}
-      {barra && (encima ? createPortal(<div ref={encimaRef} className="mp-encima">{controles}</div>, encima) : controles)}
+      {sobrePiezas && (encima ? createPortal(sobrePiezas, encima) : sobrePiezas)}
       <p id={ayudaId} className="mp-oculto">{t('Flechas para moverla, R para girarla, F para voltearla, Suprimir para borrarla, Ctrl+D para duplicarla y Escape para soltarla.')}</p>
       <div className="mp-oculto" role="status" aria-live="polite">{aviso}</div>
     </div>

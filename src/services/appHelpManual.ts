@@ -1162,7 +1162,10 @@ Central Europeo, con la palabra «specimen»; el menú dice el total). En la
 barra de una regleta, «Colores de las regletas» cambia el color de cada
 número para todas las regletas (se recuerda en el dispositivo y «Volver a los
 colores de siempre» lo deshace). Al tocar una pieza sale su menú (girar, voltear,
-duplicar, color, borrar y lo propio de cada una); con dos dedos se gira. El
+duplicar, color, borrar y lo propio de cada una); al
+arrastrar se pegan al centro de la pizarra y a las demás piezas con una guía
+rosa, el asa de girar queda debajo y con dos dedos (el segundo puede ir fuera
+de la pieza) se giran y se ve el ángulo. El
 imán de la barra de arriba hace que encajen al soltarlas, y al lado están
 deshacer y rehacer de las piezas. Mientras se dibuja, las piezas no se mueven.
 Además hay herramientas en ventana: recta numérica, marco de diez, tabla del

@@ -15,8 +15,11 @@
   pointer-events: none;
   outline: none;
   will-change: transform;
+  /* En la pieza y no solo en su contorno: el navegador no hace caso de touch-action dentro de un SVG y, en una tableta,
+     cancelaba el arrastre con el dedo para desplazar la pantalla. */
+  touch-action: none;
 }
-.mp-pieza svg { display: block; overflow: visible; pointer-events: none; }
+.mp-pieza svg { display: block; overflow: visible; pointer-events: none; touch-action: none; }
 
 .mp-dibujo {
   pointer-events: none;
@@ -187,3 +190,21 @@
 
 /* La barra y el asa, en la capa de encima de las ventanas (8-12-2026). */
 .mp-encima { position: absolute; inset: 0; pointer-events: none; }
+
+/* Guías de alineación al arrastrar (9-12-2026, como en el lienzo de Canva): rosas, de lado a lado de la pizarra. */
+.mp-guia { position: absolute; left: 0; top: 0; background: #ec4899; pointer-events: none; }
+.mp-guia-v { width: 1px; height: 100%; margin-left: -0.5px; }
+.mp-guia-h { height: 1px; width: 100%; margin-top: -0.5px; }
+/* El ángulo mientras se gira. */
+.mp-grados {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #1e2433;
+  color: #fbbf24;
+  font: 600 14px/20px system-ui, sans-serif;
+  pointer-events: none;
+  white-space: nowrap;
+}
