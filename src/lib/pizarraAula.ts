@@ -58,9 +58,18 @@ export interface Escena {
   nombre: string;
   fondo: FondoId;
   ventanas: VentanaGuardada[];
+  /**
+   * Las piezas libres (regletas, bloques, tangram…; `lib/manipulativos/`), desde el 7-12-2026. Se guardan tal cual y
+   * se validan al cargar la escena con sus definiciones (`leerPiezas`). Sin el campo (escenas de antes), cargar la
+   * escena no toca las piezas que haya.
+   */
+  piezas?: unknown[];
 }
 
 export const MAX_ESCENAS = 12;
+
+/** Tope de piezas libres que guarda una escena (el mismo que `MAX_PIEZAS` de `lib/manipulativos/piezas.ts`). */
+export const MAX_PIEZAS_ESCENA = 300;
 
 const esNumero = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
@@ -113,9 +122,12 @@ export function leerEscenas(raw: string | null, idsValidos: readonly string[]): 
   const out: Escena[] = [];
   for (const e of data) {
     if (!e || typeof e !== 'object') continue;
-    const { id, nombre, fondo, ventanas } = e as Record<string, unknown>;
+    const { id, nombre, fondo, ventanas, piezas } = e as Record<string, unknown>;
     if (typeof id !== 'string' || typeof nombre !== 'string' || !nombre.trim()) continue;
-    out.push({ id, nombre: nombre.trim().slice(0, 40), fondo: fondoPorId(fondo).id, ventanas: leerVentanas(ventanas, idsValidos) });
+    out.push({
+      id, nombre: nombre.trim().slice(0, 40), fondo: fondoPorId(fondo).id, ventanas: leerVentanas(ventanas, idsValidos),
+      ...(Array.isArray(piezas) ? { piezas: piezas.slice(0, MAX_PIEZAS_ESCENA) } : {}),
+    });
   }
   return out.slice(0, MAX_ESCENAS);
 }
@@ -147,9 +159,10 @@ export function rectVisible(v: { rect: Rect; min?: boolean }): Rect {
  */
 export function huecoLibre(
   tam: { width: number; height: number }, ocupados: readonly Rect[], area: { width: number; height: number },
-  margen = { arriba: 70, abajo: 84, lados: 16 }, paso = 24, aire = 12,
+  margen: { arriba: number; abajo: number; lados: number; derecha?: number } = { arriba: 70, abajo: 84, lados: 16 }, paso = 24, aire = 12,
 ): Rect | null {
-  const maxX = area.width - margen.lados - tam.width;
+  // `derecha`: lo que tapa por la derecha el menú de recursos abierto (sin él, como el lado izquierdo)
+  const maxX = area.width - (margen.derecha ?? margen.lados) - tam.width;
   const maxY = area.height - margen.abajo - tam.height;
   for (let y = margen.arriba; y <= maxY; y += paso) {
     for (let x = margen.lados; x <= maxX; x += paso) {

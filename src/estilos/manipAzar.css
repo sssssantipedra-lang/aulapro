@@ -1,0 +1,31 @@
+/* Moneda y dados de «Pizarra y herramientas» (7-12-2026): una animación corta al lanzar. Se anima el grupo de
+   dentro, que no lleva atributo transform (la capa coloca la pieza en otro grupo, por fuera). */
+
+.mpz-tirada-moneda,
+.mpz-tirada-dado {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mpz-tirada-moneda { animation: mpz-moneda 0.55s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.mpz-tirada-dado { animation: mpz-dado 0.5s cubic-bezier(0.3, 0.7, 0.4, 1); }
+
+@keyframes mpz-moneda {
+  0% { transform: scaleX(1); }
+  20% { transform: scaleX(0.08) translateY(-10px); }
+  40% { transform: scaleX(1) translateY(-16px); }
+  60% { transform: scaleX(0.08) translateY(-10px); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes mpz-dado {
+  0% { transform: rotate(0deg) scale(1); }
+  35% { transform: rotate(-24deg) scale(1.12); }
+  70% { transform: rotate(14deg) scale(0.97); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mpz-tirada-moneda,
+  .mpz-tirada-dado { animation: none; }
+}

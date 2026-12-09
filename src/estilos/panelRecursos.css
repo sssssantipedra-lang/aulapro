@@ -1,0 +1,314 @@
+/* Menú lateral derecho de «Pizarra y herramientas» (7-12-2026), `components/pizarra/PanelRecursos.tsx`.
+   Superficie oscura fija, como las barras de la pizarra: se lee igual sobre cualquier fondo. */
+
+.pr-pestana,
+.pr-panel,
+.pr-fantasma {
+  --pr-fondo: #1e2433;
+  --pr-fondo-2: #283043;
+  --pr-texto: #eef2f8;
+  --pr-suave: #b6bfcf;
+  --pr-linea: rgba(255, 255, 255, 0.1);
+  --pr-foco: #93c5fd;
+  --pr-sombra: 0 1px 2px rgba(15, 23, 42, 0.25), 0 10px 28px rgba(15, 23, 42, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: var(--pr-texto);
+  font-family: inherit;
+}
+
+/* ── Plegado: pestaña vertical en el borde derecho, a media altura ── */
+.pr-pestana {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 58;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  padding: 14px 10px;
+  border: 0;
+  border-radius: 14px 0 0 14px;
+  background: var(--pr-fondo);
+  box-shadow: var(--pr-sombra);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pr-pestana:hover { background: var(--pr-fondo-2); }
+.pr-pestana-texto { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: 0.02em; }
+
+/* ── Abierto ── */
+.pr-panel {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  /* Deja libre la esquina del botón de ayuda (52 px a 20 px del borde) */
+  bottom: 90px;
+  z-index: 58;
+  width: 340px;
+  max-width: calc(100% - 20px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--pr-fondo);
+  box-shadow: var(--pr-sombra);
+  overflow: hidden;
+  animation: pr-entra 180ms ease-out;
+}
+.pr-panel.pr-movil {
+  top: 0;
+  right: 0;
+  width: 100%;
+  max-width: 420px;
+  border-radius: 0 0 0 18px;
+  /* En el móvil la barra de abajo ocupa varias filas: el menú abierto va por encima de ella, de arriba abajo */
+  bottom: 0;
+  z-index: 61;
+}
+@keyframes pr-entra {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-panel { animation: none; }
+}
+
+.pr-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 4px 16px;
+}
+.pr-titulo { margin: 0; font-size: 18px; font-weight: 700; }
+
+.pr-boton-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--pr-suave);
+  cursor: pointer;
+}
+.pr-boton-icono:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); color: var(--pr-texto); }
+.pr-boton-icono:disabled { opacity: 0.35; cursor: default; }
+.pr-retirar:hover:not(:disabled) { color: #fca5a5; }
+
+.pr-pestana:focus-visible,
+.pr-panel button:focus-visible,
+.pr-panel input:focus-visible {
+  outline: 2px solid var(--pr-foco);
+  outline-offset: 2px;
+}
+
+.pr-buscador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 12px 8px;
+  padding: 0 4px 0 12px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--pr-fondo-2);
+  color: var(--pr-suave);
+}
+.pr-buscador input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--pr-texto);
+  font-size: 15px;
+}
+.pr-buscador input::placeholder { color: var(--pr-suave); }
+.pr-buscador input:focus { outline: none; }
+.pr-buscador:focus-within { box-shadow: 0 0 0 2px var(--pr-foco); }
+.pr-buscador input::-webkit-search-cancel-button { display: none; }
+.pr-limpiar { width: 40px; height: 40px; }
+
+.pr-pestanas {
+  display: flex;
+  gap: 4px;
+  margin: 0 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--pr-fondo-2);
+}
+.pr-tab {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--pr-suave);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pr-tab[aria-selected='true'] { background: rgba(255, 255, 255, 0.14); color: var(--pr-texto); }
+
+.pr-cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 8px 12px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.pr-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.pr-categoria + .pr-categoria { margin-top: 4px; }
+.pr-cat-titulo { margin: 0; }
+.pr-cat-boton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pr-texto);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+.pr-cat-boton:hover { background: rgba(255, 255, 255, 0.06); }
+.pr-cuenta {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--pr-suave);
+  font-size: 12px;
+  text-align: center;
+}
+
+.pr-fila { display: flex; align-items: stretch; gap: 2px; }
+.pr-anadir {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: grab;
+  /* Con el dedo, lo vertical desplaza la lista; lo horizontal arrastra la fila a la pizarra */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pr-anadir:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); }
+.pr-anadir:active:not(:disabled) { background: rgba(255, 255, 255, 0.11); }
+.pr-anadir:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.pr-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+.pr-textos { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.pr-nombre { font-size: 15px; font-weight: 600; line-height: 1.25; }
+.pr-desc { font-size: 13px; line-height: 1.3; color: var(--pr-suave); }
+
+.pr-vacio { margin: 12px 10px; color: var(--pr-suave); font-size: 14px; line-height: 1.4; }
+
+.pr-subtitulo {
+  margin: 10px 8px 4px;
+  color: var(--pr-suave);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pr-puesto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 4px 4px 8px;
+  border-radius: 12px;
+}
+.pr-puesto .pr-textos { flex: 1; }
+
+.pr-dinero {
+  margin: 4px 8px 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde68a;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pr-boton {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--pr-texto);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pr-boton:hover { background: rgba(255, 255, 255, 0.16); }
+.pr-ancho { display: block; width: calc(100% - 16px); margin: 12px 8px 4px; }
+.pr-peligro { color: #fecaca; }
+.pr-confirmar { background: #b91c1c; color: #fff; }
+.pr-confirmar:hover { background: #991b1b; }
+
+.pr-aviso {
+  margin: 0;
+  min-height: 0;
+  padding: 0 14px;
+  color: #bbf7d0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pr-aviso:not(:empty) { padding: 8px 14px 10px; border-top: 1px solid var(--pr-linea); }
+
+/* ── Lo que sigue al dedo al arrastrar ── */
+.pr-fantasma {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 14px;
+  background: var(--pr-fondo);
+  box-shadow: var(--pr-sombra), 0 16px 36px rgba(15, 23, 42, 0.35);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.95);
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.pr-fantasma.pr-fuera { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+@media (prefers-reduced-motion: reduce) {
+  .pr-fantasma, .pr-fantasma.pr-fuera { transform: translate(-50%, -50%); }
+}

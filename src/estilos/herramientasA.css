@@ -1,0 +1,251 @@
+/* Herramientas en ventana de la pizarra, grupo A (7-12-2026): recta numérica, marco de diez, tabla del 100, ábaco,
+   reloj de agujas y geoplano. Sin tarjeta: la tinta sigue al fondo con `--pz-rgb`; el color de la herramienta es
+   `--pz-accent` (botón principal) y `--pz-ac` (si va en un texto). */
+
+.hta-raiz {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: rgb(var(--pz-rgb));
+}
+
+/* Lo que se toca y se arrastra (la recta, la esfera): el dedo no desplaza la página */
+.hta-toca { touch-action: none; user-select: none; -webkit-user-select: none; }
+
+.hta-lienzo {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+
+.hta-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.hta-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: rgba(var(--pz-rgb), 0.08);
+  color: rgba(var(--pz-rgb), 0.78);
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+.hta-boton:hover:not(:disabled) { background: rgba(var(--pz-rgb), 0.15); color: rgb(var(--pz-rgb)); }
+.hta-boton:focus-visible, .hta-muestra:focus-visible, .hta-elegir:focus-visible, .hta-celda:focus-visible,
+.hta-foco:focus-visible { outline: 3px solid var(--pz-ac, #38bdf8); outline-offset: 2px; }
+.hta-boton:disabled { opacity: 0.35; cursor: default; }
+.hta-boton.hta-activo {
+  background: rgba(var(--pz-rgb), 0.18);
+  color: rgb(var(--pz-rgb));
+  border-color: rgba(var(--pz-rgb), 0.45);
+}
+.hta-boton.hta-principal { background: var(--pz-accent, #e2e8f0); color: #0b1220; }
+.hta-boton.hta-principal:hover:not(:disabled) { background: var(--pz-accent, #e2e8f0); color: #0b1220; opacity: 0.9; }
+
+.hta-elegir {
+  height: 44px;
+  border-radius: 12px;
+  padding: 0 10px;
+  background: rgba(var(--pz-rgb), 0.08);
+  color: rgb(var(--pz-rgb));
+  border: 1.5px solid transparent;
+  font-weight: 700;
+  font-size: 13.5px;
+  max-width: 100%;
+}
+.hta-elegir option { color: #0f172a; background: #fff; }
+
+.hta-colores { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.hta-muestra {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 2px solid transparent;
+  cursor: pointer;
+  color: rgba(var(--pz-rgb), 0.8);
+}
+.hta-muestra > span { width: 26px; height: 26px; border-radius: 999px; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25) inset; }
+.hta-muestra-on { border-color: rgb(var(--pz-rgb)); background: rgba(var(--pz-rgb), 0.1); }
+
+/* Panel de ajustes que se abre sobre el dibujo */
+.hta-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 12px;
+  background: #1e2433;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  --pz-rgb: 255, 255, 255;
+}
+.hta-panel h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.hta-campo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; }
+.hta-campo > span:first-child { min-width: 90px; color: rgba(255, 255, 255, 0.75); }
+.hta-num {
+  width: 90px;
+  height: 44px;
+  border-radius: 12px;
+  padding: 0 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.hta-cifra { font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; text-align: center; }
+.hta-nota { font-size: 13px; font-weight: 600; color: rgba(var(--pz-rgb), 0.6); text-align: center; }
+
+/* ── Marco de diez ── */
+.hta-marcos { display: flex; align-items: center; justify-content: center; gap: 14px; height: 100%; width: 100%; }
+.hta-marco {
+  display: grid;
+  grid-template-columns: repeat(5, var(--hta-celda));
+  grid-auto-rows: var(--hta-celda);
+  border: 3px solid rgba(var(--pz-rgb), 0.75);
+  border-radius: 6px;
+}
+.hta-marco .hta-celda { border: 1.5px solid rgba(var(--pz-rgb), 0.45); }
+.hta-celda {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  min-width: 0;
+  min-height: 0;
+}
+.hta-ficha {
+  width: 76%;
+  height: 76%;
+  border-radius: 999px;
+  border: 3px solid rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.15);
+}
+
+/* ── Tabla del 100 ── */
+.hta-tabla {
+  display: grid;
+  grid-template-columns: repeat(10, var(--hta-celda));
+  grid-auto-rows: var(--hta-celda);
+  margin: auto;
+  border: 2px solid rgba(var(--pz-rgb), 0.55);
+}
+.hta-tabla .hta-celda {
+  border: 1px solid rgba(var(--pz-rgb), 0.25);
+  color: rgb(var(--pz-rgb));
+  font-weight: 800;
+  font-size: calc(var(--hta-celda) * 0.4);
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+.hta-tabla .hta-multiplo { box-shadow: inset 0 0 0 3px var(--pz-ac, #38bdf8); font-weight: 900; }
+.hta-tabla .hta-tapada { background: rgba(var(--pz-rgb), 0.13); }
+
+/* ── Ábaco ── */
+.hta-abaco { display: flex; height: 100%; width: 100%; gap: 4px; align-items: stretch; }
+.hta-varilla { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hta-varilla-tit { font-weight: 900; font-size: 18px; color: rgba(var(--pz-rgb), 0.85); }
+.hta-varilla-palo {
+  flex: 1 1 auto;
+  min-height: 60px;
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 6px 0 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.hta-varilla-palo::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 6px;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  background: rgba(var(--pz-rgb), 0.5);
+}
+.hta-varilla-palo:hover { background: rgba(var(--pz-rgb), 0.05); }
+.hta-cuenta {
+  position: relative;
+  width: 78%;
+  max-width: 90px;
+  height: calc((100% - 6px) / 10);
+  flex: 0 0 auto;
+  border-radius: 999px;
+  border: 2px solid rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+}
+.hta-cuenta-sobra { outline: 3px dashed rgb(var(--pz-rgb)); outline-offset: 1px; }
+.hta-base { height: 10px; border-radius: 5px; background: rgba(var(--pz-rgb), 0.55); flex: 0 0 auto; }
+.hta-varilla-mas { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+
+/* ── Reloj ── */
+.hta-reloj svg { width: 100%; height: 100%; display: block; }
+.hta-aguja { cursor: grab; }
+.hta-digital { font-size: clamp(22px, 7vmin, 64px); }
+
+/* ── Geoplano ── */
+.hta-geo { position: relative; margin: auto; }
+.hta-geo svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hta-clavija {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hta-clavija > span {
+  width: 36%;
+  height: 36%;
+  min-width: 7px;
+  min-height: 7px;
+  border-radius: 999px;
+  background: rgba(var(--pz-rgb), 0.7);
+}
+.hta-clavija:hover > span { background: rgb(var(--pz-rgb)); transform: scale(1.3); }
+.hta-clavija-ini > span { box-shadow: 0 0 0 3px var(--pz-ac, #38bdf8); }
+.hta-gomas { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hta-boton, .hta-clavija > span { transition: none; }
+}

@@ -740,7 +740,8 @@ await pestana('Pizarra y herramientas');
     const grupo = n => paleta.querySelector(`[role=group][aria-label="${n}"]`);
     const nombre = b => b.getAttribute('aria-label');
     const barra = btn('Dejar de dibujar').parentElement;
-    const dock = btn('Añadir Temporizador').parentElement.parentElement;
+    // Sin barra de abajo desde el 8-12-2026: lo que ocupa su sitio es el menú de recursos (abierto o su pestaña)
+    const dock = document.querySelector('.pr-panel, .pr-pestana');
 
     const datos = {
       barra: caja(barra),
@@ -762,7 +763,7 @@ await pestana('Pizarra y herramientas');
         deshacer: caja(btn('Deshacer')), rehacer: caja(btn('Rehacer')), borrar: caja(btn('Borrar todo')),
       },
     };
-    datos.bloques = [datos.barra, caja(dock), datos.paleta.caja, ...ventanas.map(v => caja(marco(v))), caja(document.querySelector('.help-fab'))];
+    datos.bloques = [datos.barra, ...(dock ? [caja(dock)] : []), datos.paleta.caja, ...ventanas.map(v => caja(marco(v))), caja(document.querySelector('.help-fab'))];
     return datos;
   });
 

@@ -32,6 +32,13 @@ import { EN as TANDA_JUEGOSENCAIXA_EN } from './tanda/juegosEncaixa';
 import { EN as TANDA_JUEGOSAVION_EN } from './tanda/juegosAvion';
 import { EN as TANDA_JUEGOSPUZLE_EN } from './tanda/juegosPuzle';
 import { EN as TANDA_JUEGOSAHORCADO_EN } from './tanda/juegosAhorcado';
+import { EN as TANDA_PANELRECURSOS_EN } from './tanda/panelRecursos';
+import { EN as TANDA_MANIPVENTANASB_EN } from './tanda/manipVentanasB';
+import { EN as TANDA_MANIPVENTANASA_EN } from './tanda/manipVentanasA';
+import { EN as TANDA_MANIPALGEBRA_EN } from './tanda/manipAlgebra';
+import { EN as TANDA_MANIPGEOMETRIA_EN } from './tanda/manipGeometria';
+import { EN as TANDA_MANIPNUMEROS_EN } from './tanda/manipNumeros';
+import { EN as TANDA_MANIPPIEZAS_EN } from './tanda/manipPiezas';
 import { EN as TANDA_JUEGOSTREN_EN } from './tanda/juegosTren';
 import { EN as TANDA_JUEGOSCACA_EN } from './tanda/juegosCaca';
 import { EN as TANDA_NOTIFICACIONES_EN } from './tanda/notificaciones';
@@ -2233,6 +2240,13 @@ const EN: Record<string, string> = {
   ...TANDA_JUEGOSAVION_EN,
   ...TANDA_JUEGOSPUZLE_EN,
   ...TANDA_JUEGOSAHORCADO_EN,
+  ...TANDA_PANELRECURSOS_EN,
+  ...TANDA_MANIPVENTANASB_EN,
+  ...TANDA_MANIPVENTANASA_EN,
+  ...TANDA_MANIPALGEBRA_EN,
+  ...TANDA_MANIPGEOMETRIA_EN,
+  ...TANDA_MANIPNUMEROS_EN,
+  ...TANDA_MANIPPIEZAS_EN,
   ...TANDA_JUEGOSTREN_EN,
   ...TANDA_JUEGOSCACA_EN,
   ...TANDA_NOTIFICACIONES_EN,

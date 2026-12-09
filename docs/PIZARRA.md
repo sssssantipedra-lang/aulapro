@@ -20,7 +20,7 @@ la interfaz pública que se conocía, no de una comparación pantalla a pantalla
   `aulapro_ruleta_<id de clase>`) y no vuelve a salir hasta «Reiniciar lista», aunque se cierre la pizarra. Dos
   ruletas de la misma clase comparten la lista. El círculo se rehace en el siguiente giro y no al salir alguien, para
   no recolocar los sectores al enseñar el resultado; «Volver a meter en el sorteo» devuelve a quien acaba de salir.
-- **Varias ventanas de cada herramienta** (19-10-2026, como Classroomscreen): cada pulsación en la barra inferior abre
+- **Varias ventanas de cada herramienta** (19-10-2026, como Classroomscreen): cada vez que se añade desde el menú de recursos se abre
   otra ventana, hasta 24 (`MAX_VENTANAS`). Cada una es una instancia con su identificador (`timer`, `timer-2`…) y
   funciona por su cuenta: dos notas no comparten texto, dos marcadores no comparten puntos. La nueva se coloca en el
   primer hueco libre de la pizarra (`huecoLibre`) y, si no cabe sin tapar a otra, en cascada. El número sobre el icono
@@ -47,7 +47,7 @@ la interfaz pública que se conocía, no de una comparación pantalla a pantalla
 
 - Barra superior de **solo iconos** (lápiz, fondo, escenas, pantalla completa) con el nombre al pasar el ratón. La
   paleta del lápiz es una barra aparte, centrada, que solo sale mientras se dibuja.
-- Barra inferior de **solo iconos en cuatro grupos**: tiempo (temporizador, cronómetro, reloj), clase (semáforo,
+- (Hasta el 8-12-2026) barra inferior de **solo iconos en cuatro grupos**: tiempo (temporizador, cronómetro, reloj), clase (semáforo,
   símbolos, plan, nota), participación (ruleta, grupos, dados, marcador) y recursos (calculadora, sonómetro,
   contenido, QR), y «Reto» al final.
 - **Las herramientas no tienen tarjeta** (19-10-2026, petición del dueño: «en lugar de tarjetas, que ocupen menos
@@ -67,11 +67,11 @@ la interfaz pública que se conocía, no de una comparación pantalla a pantalla
 ## En el móvil y la tableta (2-11-2026, petición del dueño tras probarla en el iPhone)
 
 - La pizarra mide justo lo que queda bajo la barra del móvil y las pestañas (`.pz-raiz` en `src/index.css`, con `--m-top-h` y `--hub-h`, en `dvh`): la página no se desplaza. Antes le sobraban los 52 px de la barra del móvil, la página se podía desplazar y sus barras quedaban encima de las pestañas.
-- La barra de herramientas de abajo (`.pz-dock`) se coloca solo con su clase de `index.css`, sin clases de Tailwind: en el iPhone, `translate:none` no anulaba el `-translate-x-1/2` de Tailwind y la barra salía corrida a la izquierda (en Chromium sí lo anulaba). Va a todo lo ancho hasta 1024 px, en las filas que hagan falta (tres en un móvil, una en una tableta) y por encima del botón de ayuda. Antes dejaba sitio para ese botón y solo cabían unas seis herramientas; las demás quedaban cortadas.
+- (Hasta el 8-12-2026) la barra de herramientas de abajo (`.pz-dock`) se colocaba solo con su clase de `index.css`, sin clases de Tailwind, por un fallo del iPhone. Se quitó con la barra; la regla sigue valiendo para cualquier barra nueva centrada.
 - **En el móvil se pliega** (petición del dueño, el mismo día): el último botón de la barra («Plegar las herramientas») la deja en un botón «Herramientas» abajo a la izquierda, a la altura del de ayuda; se recuerda en el dispositivo (`aulapro_pizarra_herramientas_plegadas`). Para dejar la pizarra entera ya estaba «Ocultar las barras», en la barra de arriba.
 - La barra de arriba (`.pz-top`) cabe en una línea desde 360 px: botones de 36 px, sin el icono de la clase por debajo de 400 px y, si aun así no cupiera, baja a otra línea en vez de cortarse.
 - **Ventanas más pequeñas en el móvil** (petición del dueño, el mismo día): hasta 640 px, cada ventana (ruleta, temporizador…) y lo que lleva dentro se dibujan al 70 % (`ESCALA_MOVIL`, con `zoom` en el contenido de `WidgetShell`), igual que en el ordenador pero más pequeñas: su contenido tiene medidas fijas y encogerlas sin más lo cortaba. Lo guardado (posición y tamaño) sigue en las medidas del ordenador, así que una escena guardada allí sale igual en el móvil, más pequeña; minimizada, el icono conserva su tamaño de toque.
-- Una ventana nueva se coloca en un hueco que no pise las barras, medidas en la pantalla (`margenesLibres`; antes eran 70 y 84 px fijos, pensados para el ordenador), y si no hay hueco, en cascada pero nunca encima de la barra de arriba. Con la barra de abajo desplegada, en un móvil caben dos ventanas grandes sin pisarse; plegada, más.
+- Una ventana nueva se coloca en un hueco que no pise las barras, medidas en la pantalla (`margenesLibres`; antes eran 70 y 84 px fijos, pensados para el ordenador), y si no hay hueco, en cascada pero nunca encima de la barra de arriba. Abajo solo se deja sitio al botón de ayuda (24 px; hasta el 8-12-2026, a la barra de abajo).
 - Comprobado en Chromium a 360, 375, 390, 820, 1024, 1180 y 1280 px de ancho.
 
 ## Decisiones
@@ -86,7 +86,7 @@ la interfaz pública que se conocía, no de una comparación pantalla a pantalla
 
 - Webcam, tiempo meteorológico, imagen propia como fondo, encuesta en pantalla (existe «Actividades con móviles»).
 - Que una escena recuerde también lo escrito dentro de las ventanas.
-- Comprobar en un móvil Android real (barra inferior, pantalla completa) y en un proyector.
+- Comprobar en un móvil Android real (menú de recursos, pantalla completa) y en un proyector.
 - Las capturas de la portada y de la demo de la web se han vuelto a hacer enteras con la 2.13.1 (19-10-2026, `web/DISENO.md`,
   sección 41). La demo vuelve a dibujar el lápiz y su paleta, el temporizador, la ruleta (con memoria) y la pantalla de
   la calculadora sobre una captura sin ellos: si cambian las medidas, los colores o las reglas de esas herramientas
@@ -137,3 +137,93 @@ Petición del dueño: integrar su juego, que dejó a medias en un HTML suelto pa
 - **Mientras está abierto**, la versión nueva no se instala (`.cuerda` en `docenteOcupado` de `platform/web.ts`; en la pizarra ya lo impedía `.pz-raiz`), la pantalla no se apaga si el navegador lo permite (`navigator.wakeLock`) y la página de debajo no se desplaza. Nada sale del dispositivo: ni la privacidad ni las condiciones cambian.
 - **Revisión del 25-11-2026** (tres revisores: código, multitoque, matemáticas y pantalla): todo lo que se cambia arriba en negrita o con «antes». Se descartó dar pista visual de que la lista de los ajustes se desplaza más allá de una sombra arriba y abajo de la lista, y se dejó el nombre largo de un equipo cortado con puntos suspensivos en la tarjeta de la partida (en la portada ya se parte en dos líneas).
 - **Sin comprobar**: dedos reales en una tableta y en una pantalla digital táctil (se probó con toques simulados de Chromium), Safari en el iPad y el iPhone (la pantalla completa no existe en el iPhone; el botón no sale), la música en un iPhone con el interruptor de silencio, y que los rangos de cada nivel (sobre todo los topes que puso el código dentro de lo que pidió el dueño) los dé por buenos un maestro y un profesor de matemáticas.
+
+## Manipulativos y menú lateral de recursos (7-12-2026)
+
+Petición del dueño: «entra en la página web Polypad, que es una especie de pizarra digital matemática, y quiero que
+integremos esas cosas en nuestra pizarra digital de la app y que organicemos los recursos de manera que se entienda
+mucho mejor, con un menú en la parte lateral derecha desplegable, con el que se pueda añadir o retirar cosas».
+**De Polypad solo se han tomado ideas de funcionamiento** (qué manipulativos hay y para qué sirven): ningún código,
+dibujo, texto ni nombre de marca. Todo está dibujado aquí, con SVG.
+
+- **Menú lateral derecho** (`components/pizarra/PanelRecursos.tsx`, `estilos/panelRecursos.css`, cuentas en
+  `lib/recursosPizarra.ts` con pruebas). Plegado, una pestaña «Recursos» en el borde derecho, a media altura (abajo a
+  la derecha está la ayuda); abierto, un panel de 340 px con dos pestañas: **«Añadir»** (todo por categorías plegables:
+  tiempo, organizar la clase, participación, utilidades, números, fracciones, geometría, medida, álgebra y funciones,
+  azar y datos, dinero y proyectar y jugar; con buscador por nombre, descripción y palabras, sin tildes) y **«En la
+  pizarra (N)»** (cada ventana con «Mostrar» y «Retirar», cada tipo de pieza con cuántas hay y «Retirar», el dinero
+  puesto en total y «Retirar todo de la pizarra», con un segundo toque). Tocar una fila la añade; arrastrarla la suelta
+  donde se quiera. **Desde el 8-12-2026 no hay barra de abajo** (petición del dueño: «Elimina la barra de bajo y que el
+  docente escoja desde el lateral»): el menú es el único sitio desde el que se añade algo, también las quince
+  herramientas de siempre, «Proyectar una ficha» y «Juegos para la clase» (una prueba de `registroManipulativos`
+  lo exige). Se abre con la pestaña del borde o con el botón de las figuras de la barra de arriba, que también lo
+  pliega. Se quitaron con ella las estrellas, «Personalizar la barra de abajo» y la barra plegada del móvil; las
+  claves `aulapro_pizarra_barra` y `aulapro_pizarra_herramientas_plegadas` que quedaran en un dispositivo ya no se
+  leen. Abierto o plegado se recuerda en el dispositivo (de partida, abierto desde 1280 px de ancho). **No es un diálogo**
+  (`role="complementary"`, sin `aria-modal`): el botón de atrás no lo cierra. En el móvil ocupa toda la pizarra, por
+  encima del botón de ayuda. Lo nuevo no se coloca debajo del menú (`margenesLibres` le da un margen `derecha`).
+- **Piezas libres** (`lib/manipulativos/`, con pruebas; capa en `components/pizarra/CapaPiezas.tsx`): se arrastran, se
+  giran (asa o dos dedos), se voltean, se duplican, cambian de color, encajan con el imán (bordes, vértices o sectores)
+  y tienen deshacer y rehacer propios (en la barra de arriba solo cuando hay piezas, junto al imán, y Ctrl+Z con la
+  pieza elegida). Van encima de lo dibujado y debajo de las ventanas; mientras se dibuja no se tocan. Hasta 300
+  (`MAX_PIEZAS`), guardadas en el dispositivo (`aulapro_pizarra_piezas`), y viajan con las escenas (una escena de antes,
+  sin piezas, no toca las que hay). Al añadirlas buscan un hueco entre las ventanas, como una ventana nueva, y si no
+  hay, el centro de lo libre; el grupo entero queda dentro de lo que se ve. **Se mueven como en el lienzo de Canva para
+  tableta** (9-12-2026, petición del dueño): tocar y arrastrar elige la pieza y la mueve a la vez; mientras se arrastra,
+  sus bordes y su centro se pegan (a 8 px de pantalla) al centro de la pizarra y a los bordes y centros de las demás
+  piezas, con una guía rosa de lado a lado (`lib/manipulativos/guias.ts`, con pruebas), y la barra y el asa se apartan;
+  al soltar vuelve la barra, **encima de la pieza, y el asa de girar debajo** (al revés si no caben); con dos dedos se
+  gira y se mueve, y **el segundo dedo puede caer fuera de la pieza** (en una tableta, una ficha pequeña no admite dos
+  dedos): no suelta la selección ni llega a lo de debajo; al girar (asa o dos dedos) se enseña el ángulo; tocar el
+  vacío suelta. Las piezas no se agrandan con los dedos, a propósito: su tamaño es su valor (una regleta de 3 mide tres
+  unidades). **`touch-action: none` va en `.mp-pieza` y en su `svg`, no solo en el contorno**: Chrome no lo atiende dentro
+  de un SVG y, en una tableta, cancelaba el arrastre con el dedo para desplazar la pantalla (se vio con toques reales de
+  Chromium, CDP). Las ventanas siguen arrastrándose desde cualquier parte que no sea un control, sin guías. **Elegir,
+  duplicar y ordenar, también como en Canva** (9-12-2026, mismo día): un **recuadro** arrastrado sobre el fondo elige lo
+  que toca (con Mayúsculas o en «Seleccionar varias», lo suma; para que el navegador no lo tome por un desplazamiento,
+  `.pz-raiz` lleva `touch-action: none` mientras hay piezas y no se dibuja); **mantener pulsada** una pieza medio segundo
+  pasa a «Seleccionar varias» (franja arriba con «Hecho»): cada toque añade o quita y arrastrar una elegida mueve el
+  grupo; varias elegidas llevan un marco discontinuo común. La barra lleva girar, voltear, duplicar, color, lo propio,
+  borrar y **«Más»**: copiar, cortar, pegar (portapapeles de la pestaña, `portapapeles` en `CapaPiezas.tsx`; cada pegada
+  se aleja 24 px más), al frente, al fondo (`alFondo`), **bloquear** (`Pieza.bloqueada`: el reductor no la mueve, no la
+  gira, no la voltea ni la borra, `libres`; se guarda y viaja en las escenas, y una copia sale sin bloquear; la barra de
+  lo bloqueado ofrece desbloquear y duplicar, con un candado), seleccionar varias o todas, **alinear** (varias entre
+  ellas; una sola, con la pizarra) y, con tres o más, **repartir** con el mismo espacio (`lib/manipulativos/organizar.ts`,
+  con pruebas). Teclado: Ctrl+A, Ctrl+C, Ctrl+X y Ctrl+V con el foco en una pieza. Familias: **números** (fichas del 0 al 9 y
+  en blanco, signos, regletas del 1 al 10 y en escalera, bloques de base 10 que se rompen y se juntan, contadores y
+  pares cero), **fracciones** (muros, barras y círculos de 1 a 12 partes), **geometría** (bloques de patrón, polígono
+  regular de 3 a 12 lados, tangram, pentominós), **medida** (regla, transportador, escuadra, cartabón y ángulo),
+  **álgebra** (fichas 1, x, x², y, y² y xy con su opuesto), **azar** (moneda, dados de 4 a 20, dominó) y **dinero**
+  (monedas y billetes de euro, con el total en el menú). Una definición nueva va en `components/pizarra/piezas/` y en
+  las listas de `registroManipulativos.ts` (una prueba comprueba ids, categorías y datos).
+- **Herramientas nuevas en ventana** (`components/live/herramientas/`, contrato en `tipos.ts`, lógica con pruebas en
+  `lib/manipulativos/`): recta numérica, marco de diez, tabla del 100, ábaco, reloj de agujas, geoplano, balanza de
+  ecuaciones, ejes de coordenadas (con funciones escritas a mano, sin `eval`), máquina de funciones, lanzar monedas,
+  ruleta de colores y recuento con gráfico. Se cargan al abrirlas (`lazy`), funcionan como las demás ventanas (varias,
+  minimizar, escenas) y guardan lo suyo con `usePersistido(claveDatos(uid, campo))`. Las superficies que se arrastran
+  dentro llevan `.hta-toca` o `.htb-arrastre`, que están en el `cancel` de `Rnd`: **una herramienta nueva que se
+  arrastre por dentro necesita su clase ahí**, o mover el dedo moverá la ventana.
+- **Colores de las regletas** (8-12-2026, petición del dueño): en la barra de una regleta, «Colores de las regletas»
+  abre un recuadro donde se elige un número y después su color (18 muestras, «Otro color» con el selector del sistema
+  y «Volver a los colores de siempre»). Cambia **todas** las regletas de ese número, no una suelta, porque el color
+  es el valor. Es una preferencia del dispositivo (`aulapro_regletas_colores`, `lib/manipulativos/coloresRegleta.ts`
+  con `useColoresRegleta`), no del perfil ni de las escenas; sin nada guardado, los de siempre (`COLORES_REGLETA`).
+  Va por `DefinicionPieza.personalizar` (un ajuste común a todas las piezas de un tipo, con su `Panel`), que otra pieza
+  puede usar.
+- **La barra de la pieza elegida va encima de las ventanas** (8-12-2026): `CapaPiezas` la pinta con un portal en
+  `encima`, una capa del mismo tamaño con `zIndex` 55 en `SecClassroom.tsx` (las ventanas llegan a 30 + 24, las barras
+  de la pizarra van en 56). Tocar en ella no suelta la pieza (`encimaRef` en el oyente de «tocar fuera»).
+- **Monedas y billetes reales** (8-12-2026, petición del dueño: «que las monedas y billetes sean los reales»): las
+  monedas llevan la imagen de su **cara común** (la del valor, igual en toda la zona del euro; nunca la nacional) y los
+  billetes, el **anverso de los «specimen» del BCE a 72 ppp** (serie Europa con la firma de Lagarde; el de 500 €, de la
+  primera serie, el único que hay), en `public/pizarra/dinero/` y servidos desde la app (no se pide nada a nadie). Las
+  prepara `scripts/pizarra/preparar-dinero.py` desde www.ecb.europa.eu. **Condiciones:** la Decisión BCE/2013/10
+  permite reproducir billetes en digital sin pedir permiso si llevan la palabra «specimen» cruzada, son de una sola
+  cara y no pasan de 72 ppp al tamaño real: por eso no se quita la palabra, no se usa una imagen de más resolución, no
+  se recorta y no se pone el reverso detrás. La cara común de las monedas se puede reproducir en imágenes planas
+  (Comunicación de la Comisión 2001/C 318/03). El dibujo propio de antes queda solo como fondo mientras carga la
+  imagen (`COLORES_BILLETE`, `METAL`).
+- Todo funciona sin IA y nada sale del dispositivo.
+- **Sin comprobar:** un dedo real (girar con dos dedos, arrastrar desde el menú), Safari, un panel táctil del aula y
+  el proyector; el selector «Otro color» en un iPad y en un Android reales. Las capturas y la demo de la web aún no
+  enseñan el menú ni las piezas.
