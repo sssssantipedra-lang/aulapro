@@ -170,3 +170,89 @@ self.addEventListener('fetch', event => {
     return res;
   })());
 });
+
+/*
+ * Recordatorios de la Agenda (9-12-2026): la víspera y el mismo día de cada evento. La app guarda en IndexedDB
+ * (`src/platform/recordatorios.ts`, misma base) los avisos de hoy y de mañana con su texto ya escrito; aquí solo se
+ * enseñan los que tocan cuando el sistema despierta al service worker con la app cerrada (Chrome en Android con
+ * AulaPro instalada, `periodicsync`, cuando el sistema quiere). Nada sale del dispositivo.
+ */
+const BD_RECORDATORIOS = 'aulapro-recordatorios';
+
+function abrirRecordatorios() {
+  return new Promise(resolve => {
+    try {
+      const pet = indexedDB.open(BD_RECORDATORIOS, 1);
+      pet.onupgradeneeded = () => pet.result.createObjectStore('kv');
+      pet.onsuccess = () => resolve(pet.result);
+      pet.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+
+function leerKv(bd, clave) {
+  return new Promise(resolve => {
+    try {
+      const pet = bd.transaction('kv').objectStore('kv').get(clave);
+      pet.onsuccess = () => resolve(pet.result);
+      pet.onerror = () => resolve(undefined);
+    } catch { resolve(undefined); }
+  });
+}
+
+function escribirKv(bd, clave, valor) {
+  return new Promise(resolve => {
+    try {
+      const tx = bd.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(valor, clave);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch { resolve(); }
+  });
+}
+
+/** El momento local como AAAA-MM-DDTHH:MM (lo mismo que `momentoLocal` de `lib/recordatorios.ts`). */
+function momentoLocal(d = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+async function avisarRecordatorios() {
+  const bd = await abrirRecordatorios();
+  if (!bd) return;
+  try {
+    if (!(await leerKv(bd, 'activos'))) return;
+    const lista = (await leerKv(bd, 'lista')) || [];
+    const avisados = (await leerKv(bd, 'avisados')) || {};
+    const ahora = momentoLocal();
+    const hoy = ahora.slice(0, 10);
+    const toca = lista.filter(r => r && r.dia === hoy && !avisados[r.clave] && (!r.hasta || ahora < r.hasta));
+    if (!toca.length) return;
+    for (const r of toca) avisados[r.clave] = r.dia;
+    await escribirKv(bd, 'avisados', avisados);
+    for (const r of toca) {
+      await self.registration.showNotification(r.titulo, { body: r.cuerpo, tag: r.clave, icon: 'icono-192.png', badge: 'icono-192.png', data: { ruta: '#/agenda' } });
+    }
+  } finally { bd.close(); }
+}
+
+self.addEventListener('periodicsync', event => {
+  if (event.tag === 'aulapro-recordatorios') event.waitUntil(avisarRecordatorios());
+});
+
+/** Tocar un recordatorio abre la Agenda: en la pestaña de AulaPro que ya esté abierta o en una nueva. */
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const ruta = (event.notification.data && event.notification.data.ruta) || '#/agenda';
+  event.waitUntil((async () => {
+    const base = new URL('./', self.location).href;
+    const abiertas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = abiertas.find(c => c.url.startsWith(base));
+    if (app) {
+      await app.focus();
+      try { await app.navigate(base + ruta); } catch { /* la pestaña ya está en la app */ }
+      return;
+    }
+    await self.clients.openWindow(base + ruta);
+  })());
+});

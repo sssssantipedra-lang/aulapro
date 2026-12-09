@@ -60,6 +60,7 @@ import { Campana, PanelAvisos } from './components/Notificaciones';
 import { avisosDe, leerOcultos, ocultarAviso, separar, volverAEnsenar, type Aviso } from './lib/notificaciones';
 import { CURSO_ENTERO, cuentaEn, guardarPeriodoElegido, periodoDeHoy, periodoElegido, rangosGuardados } from './lib/periodos';
 import { useHoy } from './hooks/useHoy';
+import { useRecordatorios } from './hooks/useRecordatorios';
 import { DEMO_USER, DEMO_COMMUNITY } from './lib/demoData';
 import { useI18n, priorityLabel } from './i18n';
 import { isAndroidApp, isWebApp } from './lib/platform';
@@ -306,6 +307,8 @@ function AppInner() {
    * de Asistencia o del Cuaderno, que responden al instante. Con el día de `useHoy`.
    */
   const hoy = useHoy();
+  // Recordatorios de la Agenda: la víspera y el mismo día de cada evento, en este dispositivo (`hooks/useRecordatorios.ts`)
+  useRecordatorios(st.calEvents, st.classes, hoy);
   const datosRadar = useMemo(() => ({
     classes: st.classes, students: st.students, gradeCategories: gradeView.gradeCategories, gradeItems: gradeView.gradeItems,
     grades: gradeView.grades, attendance: st.attendance, classMarks: st.classMarks, evaluations: st.evaluations, hoy,
