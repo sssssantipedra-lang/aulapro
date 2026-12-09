@@ -61,6 +61,12 @@ export type AccionPiezas =
   | { tipo: 'borrarTodas' }
   /** Las pone encima de las demás, en el orden en que estaban. */
   | { tipo: 'alFrente'; ids: readonly string[] }
+  /** Las pone debajo de las demás, en el orden en que estaban. */
+  | { tipo: 'alFondo'; ids: readonly string[] }
+  /** Bloquea o desbloquea piezas: una bloqueada no se mueve, no gira, no se voltea ni se borra. */
+  | { tipo: 'bloquear'; ids: readonly string[]; bloqueada: boolean }
+  /** Pone copias de `piezas` (de otro momento: lo copiado), desplazadas `dx`, `dy`, con los `ids` dados o nuevos, al frente. */
+  | { tipo: 'pegar'; piezas: readonly Pieza[]; nuevosIds?: readonly string[]; dx: number; dy: number }
   /** Cambia la lista entera, con historial (lo que devuelve una `AccionPieza`). */
   | { tipo: 'reemplazar'; piezas: readonly Pieza[] }
   /** Cambia la lista entera desde una escena guardada, con historial. */
@@ -161,9 +167,35 @@ function mismasPiezas(a: readonly Pieza[], b: readonly Pieza[]): boolean {
   return a.length === b.length && a.every((p, i) => p === b[i]);
 }
 
+/** Los ids de `ids` que no están bloqueados (lo bloqueado no se mueve, no gira, no se voltea ni se borra). */
+function libres(piezas: readonly Pieza[], ids: readonly string[]): string[] {
+  const bloqueadas = new Set(piezas.filter(p => p.bloqueada).map(p => p.id));
+  return bloqueadas.size ? ids.filter(id => !bloqueadas.has(id)) : [...ids];
+}
+
+/** Copias de `originales` desplazadas, con ids libres (los pedidos si están libres) y sin el bloqueo. */
+function copiasDe(e: EstadoPiezas, originales: readonly Pieza[], dx: number, dy: number, pedidos?: readonly string[]): Pieza[] {
+  const gen = generadorIds(e.piezas);
+  const usados = new Set(e.piezas.map(p => p.id));
+  return originales.slice(0, Math.max(0, MAX_PIEZAS - e.piezas.length)).map((p, i) => {
+    const pedido = pedidos?.[i];
+    const id = pedido && !usados.has(pedido) ? pedido : gen();
+    usados.add(id);
+    const copia: Pieza = { ...p, id, x: p.x + dx, y: p.y + dy, ...(p.datos ? { datos: { ...p.datos } } : {}) };
+    delete copia.bloqueada;
+    return copia;
+  });
+}
+
 /* ── El reductor ── */
 
 export function reducirPiezas(e: EstadoPiezas, a: AccionPiezas): EstadoPiezas {
+  // Lo bloqueado no se toca: se quita de los ids de lo que mueve, gira, voltea o borra.
+  if ((a.tipo === 'mover' || a.tipo === 'transformar' || a.tipo === 'girar' || a.tipo === 'ponerGiro' || a.tipo === 'voltear' || a.tipo === 'borrar') && e.piezas.some(p => p.bloqueada)) {
+    const ids = libres(e.piezas, a.ids);
+    if (!ids.length) return e;
+    if (ids.length !== a.ids.length) a = { ...a, ids };
+  }
   switch (a.tipo) {
     case 'anadir': {
       const sitio = MAX_PIEZAS - e.piezas.length;
@@ -226,18 +258,12 @@ export function reducirPiezas(e: EstadoPiezas, a: AccionPiezas): EstadoPiezas {
     }
     case 'duplicar': {
       const set = new Set(a.ids);
-      const originales = e.piezas.filter(p => set.has(p.id)).slice(0, MAX_PIEZAS - e.piezas.length);
-      if (!originales.length) return e;
-      const gen = generadorIds(e.piezas);
-      const usados = new Set(e.piezas.map(p => p.id));
-      const dx = a.dx ?? DESPLAZAMIENTO_COPIA, dy = a.dy ?? DESPLAZAMIENTO_COPIA;
-      const copias = originales.map((p, i) => {
-        const pedido = a.nuevosIds?.[i];
-        const id = pedido && !usados.has(pedido) ? pedido : gen();
-        usados.add(id);
-        return { ...p, id, x: p.x + dx, y: p.y + dy, ...(p.datos ? { datos: { ...p.datos } } : {}) };
-      });
-      return conHistorial(e, [...e.piezas, ...copias]);
+      const copias = copiasDe(e, e.piezas.filter(p => set.has(p.id)), a.dx ?? DESPLAZAMIENTO_COPIA, a.dy ?? DESPLAZAMIENTO_COPIA, a.nuevosIds);
+      return copias.length ? conHistorial(e, [...e.piezas, ...copias]) : e;
+    }
+    case 'pegar': {
+      const copias = copiasDe(e, a.piezas, a.dx, a.dy, a.nuevosIds);
+      return copias.length ? conHistorial(e, [...e.piezas, ...copias]) : e;
     }
     case 'color':
       return conHistorial(e, cambiar(e.piezas, a.ids, p => (p.color === a.color ? p : { ...p, color: a.color })));
@@ -261,6 +287,21 @@ export function reducirPiezas(e: EstadoPiezas, a: AccionPiezas): EstadoPiezas {
       const piezas = [...e.piezas.filter(p => !set.has(p.id)), ...delante];
       return mismasPiezas(piezas, e.piezas) ? e : conHistorial(e, piezas);
     }
+    case 'alFondo': {
+      const set = new Set(a.ids);
+      const detras = e.piezas.filter(p => set.has(p.id));
+      if (!detras.length) return e;
+      const piezas = [...detras, ...e.piezas.filter(p => !set.has(p.id))];
+      return mismasPiezas(piezas, e.piezas) ? e : conHistorial(e, piezas);
+    }
+    case 'bloquear':
+      return conHistorial(e, cambiar(e.piezas, a.ids, p => {
+        if (!!p.bloqueada === a.bloqueada) return p;
+        if (a.bloqueada) return { ...p, bloqueada: true };
+        const libre = { ...p };
+        delete libre.bloqueada;
+        return libre;
+      }));
     case 'reemplazar':
     case 'cargar': {
       const piezas = limpiarLista(a.piezas);
@@ -312,6 +353,7 @@ export function leerPiezas(raw: unknown, defs: Defs): Pieza[] {
     const def = defs[tipo];
     const pieza: Pieza = { id, tipo, x, y, rot: finito(rot) ? normalizarGrados(rot) : 0 };
     if (r.volteada === true) pieza.volteada = true;
+    if (r.bloqueada === true) pieza.bloqueada = true;
     const n = def.colores?.length ?? 0;
     if (Number.isInteger(r.color) && (r.color as number) >= 0 && (r.color as number) < n) pieza.color = r.color as number;
     if (def.datosValidos) {

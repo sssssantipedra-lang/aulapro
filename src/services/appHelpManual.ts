@@ -1165,7 +1165,10 @@ colores de siempre» lo deshace). Al tocar una pieza sale su menú (girar, volte
 duplicar, color, borrar y lo propio de cada una); al
 arrastrar se pegan al centro de la pizarra y a las demás piezas con una guía
 rosa, el asa de girar queda debajo y con dos dedos (el segundo puede ir fuera
-de la pieza) se giran y se ve el ángulo. El
+de la pieza) se giran y se ve el ángulo. Para elegir varias, arrastra un
+recuadro sobre el fondo o mantén pulsada una pieza y toca las demás. El botón
+«Más» de su menú copia, corta y pega, las pone al frente o al fondo, las
+bloquea para que no se muevan, las alinea y las reparte con el mismo espacio. El
 imán de la barra de arriba hace que encajen al soltarlas, y al lado están
 deshacer y rehacer de las piezas. Mientras se dibuja, las piezas no se mueven.
 Además hay herramientas en ventana: recta numérica, marco de diez, tabla del

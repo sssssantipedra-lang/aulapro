@@ -2110,6 +2110,9 @@ export default function SecClassroom({ studentNames = [], clases = [], claseInic
       style={{
         // Sin pantalla completa, el alto lo pone `.pz-raiz` (index.css): lo que queda bajo las barras de arriba
         ...(pantallaCompleta ? { height: '100vh' } : {}), background: fondo.css,
+        // Con piezas y sin dibujar, el fondo es para elegirlas con un recuadro (como en Canva): que el navegador no
+        // lo tome para desplazar la pantalla y cancele el gesto
+        ...(piezas.piezas.length && !penOn ? { touchAction: 'none' } : {}),
         // Tinta de las herramientas: blanca sobre fondos oscuros y azul pizarra sobre claros
         ['--pz-rgb' as string]: light ? '15,23,42' : '255,255,255',
       }}

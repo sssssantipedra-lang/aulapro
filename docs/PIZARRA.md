@@ -178,7 +178,18 @@ dibujo, texto ni nombre de marca. Todo está dibujado aquí, con SVG.
   vacío suelta. Las piezas no se agrandan con los dedos, a propósito: su tamaño es su valor (una regleta de 3 mide tres
   unidades). **`touch-action: none` va en `.mp-pieza` y en su `svg`, no solo en el contorno**: Chrome no lo atiende dentro
   de un SVG y, en una tableta, cancelaba el arrastre con el dedo para desplazar la pantalla (se vio con toques reales de
-  Chromium, CDP). Las ventanas siguen arrastrándose desde cualquier parte que no sea un control, sin guías. Familias: **números** (fichas del 0 al 9 y
+  Chromium, CDP). Las ventanas siguen arrastrándose desde cualquier parte que no sea un control, sin guías. **Elegir,
+  duplicar y ordenar, también como en Canva** (9-12-2026, mismo día): un **recuadro** arrastrado sobre el fondo elige lo
+  que toca (con Mayúsculas o en «Seleccionar varias», lo suma; para que el navegador no lo tome por un desplazamiento,
+  `.pz-raiz` lleva `touch-action: none` mientras hay piezas y no se dibuja); **mantener pulsada** una pieza medio segundo
+  pasa a «Seleccionar varias» (franja arriba con «Hecho»): cada toque añade o quita y arrastrar una elegida mueve el
+  grupo; varias elegidas llevan un marco discontinuo común. La barra lleva girar, voltear, duplicar, color, lo propio,
+  borrar y **«Más»**: copiar, cortar, pegar (portapapeles de la pestaña, `portapapeles` en `CapaPiezas.tsx`; cada pegada
+  se aleja 24 px más), al frente, al fondo (`alFondo`), **bloquear** (`Pieza.bloqueada`: el reductor no la mueve, no la
+  gira, no la voltea ni la borra, `libres`; se guarda y viaja en las escenas, y una copia sale sin bloquear; la barra de
+  lo bloqueado ofrece desbloquear y duplicar, con un candado), seleccionar varias o todas, **alinear** (varias entre
+  ellas; una sola, con la pizarra) y, con tres o más, **repartir** con el mismo espacio (`lib/manipulativos/organizar.ts`,
+  con pruebas). Teclado: Ctrl+A, Ctrl+C, Ctrl+X y Ctrl+V con el foco en una pieza. Familias: **números** (fichas del 0 al 9 y
   en blanco, signos, regletas del 1 al 10 y en escalera, bloques de base 10 que se rompen y se juntan, contadores y
   pares cero), **fracciones** (muros, barras y círculos de 1 a 12 partes), **geometría** (bloques de patrón, polígono
   regular de 3 a 12 lados, tangram, pentominós), **medida** (regla, transportador, escuadra, cartabón y ángulo),

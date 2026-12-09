@@ -223,6 +223,82 @@ describe('CapaPiezas', () => {
     expect(screen.getByRole('button', { name: 'Rectángulo a' }).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('un recuadro sobre el fondo elige lo que toca; un toque en el vacío lo suelta', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 1000, height: 600, right: 1000, bottom: 600, x: 0, y: 0, toJSON: () => ({}) } as DOMRect);
+    const { container } = montar({ piezas: [R('a', 100, 100), R('b', 300, 100), R('c', 600, 500)] });
+    const fondo = container.firstElementChild!;
+    fireEvent.pointerDown(fondo, { pointerId: 4, button: 0, clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(window, { pointerId: 4, clientX: 320, clientY: 150 });
+    expect(document.querySelector('.mp-marco')).toBeTruthy();
+    fireEvent.pointerUp(window, { pointerId: 4, clientX: 320, clientY: 150 });
+    expect(document.querySelector('.mp-marco')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Rectángulo a' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Rectángulo b' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Rectángulo c' }).getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('.mp-grupo')).toBeTruthy();
+    tocar(fondo, { clientX: 900, clientY: 400 });
+    expect(screen.getByRole('button', { name: 'Rectángulo a' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('mantener pulsado pasa a «Seleccionar varias»: cada toque añade o quita', () => {
+    vi.useFakeTimers();
+    try {
+      montar({ piezas: [R('a', 100, 100), R('b', 300, 100), R('c', 500, 100)] });
+      tocar(golpe('Rectángulo a'));
+      fireEvent.pointerDown(golpe('Rectángulo b'), { pointerId: 5, button: 0, clientX: 300, clientY: 100 });
+      act(() => { vi.advanceTimersByTime(600); });
+      fireEvent.pointerUp(window, { pointerId: 5, clientX: 300, clientY: 100 });
+      const pulsada = (n: string) => screen.getByRole('button', { name: n }).getAttribute('aria-pressed');
+      expect([pulsada('Rectángulo a'), pulsada('Rectángulo b')]).toEqual(['true', 'true']);
+      expect(screen.getByText('Toca piezas para añadirlas o quitarlas')).toBeTruthy();
+      tocar(golpe('Rectángulo c'));
+      expect(pulsada('Rectángulo c')).toBe('true');
+      tocar(golpe('Rectángulo a'));
+      expect([pulsada('Rectángulo a'), pulsada('Rectángulo b'), pulsada('Rectángulo c')]).toEqual(['false', 'true', 'true']);
+      fireEvent.click(screen.getByRole('button', { name: 'Hecho' }));
+      expect(screen.queryByText('Toca piezas para añadirlas o quitarlas')).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('el menú «Más»: copiar y pegar, bloquear, al fondo y alinear', () => {
+    montar({ piezas: [R('a', 100, 100), R('b', 300, 200)] });
+    tocar(golpe('Rectángulo a'));
+    const mas = () => fireEvent.click(screen.getByRole('button', { name: 'Más acciones' }));
+    mas();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar' }));
+    mas();
+    fireEvent.click(screen.getByRole('button', { name: 'Pegar' }));
+    expect(visto.estado.piezas.map(p => [p.id, p.x])).toEqual([['a', 100], ['b', 300], ['p1', 124]]);
+    // Lo pegado queda elegido; al fondo.
+    mas();
+    fireEvent.click(screen.getByRole('button', { name: 'Al fondo' }));
+    expect(visto.estado.piezas[0].id).toBe('p1');
+    // Bloquear: ya no se mueve ni se borra; la barra ofrece desbloquear.
+    mas();
+    fireEvent.click(screen.getByRole('button', { name: 'Bloquear' }));
+    expect(pieza('p1').bloqueada).toBe(true);
+    arrastrar(golpe('Rectángulo p1'), [124, 124], [400, 400]);
+    expect(pieza('p1').x).toBe(124);
+    expect(screen.queryByRole('button', { name: 'Borrar la pieza' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Desbloquear la pieza' }));
+    expect(pieza('p1').bloqueada).toBeUndefined();
+    // Una sola pieza se alinea con la pizarra.
+    mas();
+    fireEvent.click(screen.getByRole('button', { name: 'Centrar en horizontal' }));
+    expect(pieza('p1').x).toBe(500);
+  });
+
+  it('Ctrl+A elige todas y Ctrl+C con Ctrl+V pegan', () => {
+    montar({ piezas: [R('a', 100, 100), R('b', 300, 200)] });
+    tocar(golpe('Rectángulo a'));
+    const el = screen.getByRole('button', { name: 'Rectángulo a' });
+    fireEvent.keyDown(el, { key: 'a', ctrlKey: true });
+    expect(screen.getByRole('button', { name: 'Rectángulo b' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.keyDown(el, { key: 'c', ctrlKey: true });
+    fireEvent.keyDown(el, { key: 'v', ctrlKey: true });
+    expect(visto.estado.piezas).toHaveLength(4);
+  });
+
   it('el asa gira de 15 en 15', () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 1000, height: 600, right: 1000, bottom: 600, x: 0, y: 0, toJSON: () => ({}) } as DOMRect);
     montar({ piezas: [R('a', 100, 100)] });

@@ -42,6 +42,8 @@ export interface Pieza {
   /** Índice en `colores` de su definición; sin él, el de partida. */
   color?: number;
   datos?: Record<string, ValorDato>;
+  /** Bloqueada (9-12-2026, como en Canva): no se mueve, no gira, no se voltea ni se borra hasta desbloquearla. */
+  bloqueada?: boolean;
 }
 
 /** Medidas de una pieza sin girar, en las medidas del ordenador. */
