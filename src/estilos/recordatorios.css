@@ -1,0 +1,20 @@
+/* Recordatorios de la Agenda (RecordatoriosAgenda.tsx, 9-12-2026). Prefijo rec-. */
+.rec-tarjeta {
+  display: flex; gap: 14px; align-items: flex-start; margin-top: 16px; padding: 16px 18px;
+  background: var(--card); border: 0.5px solid var(--border); border-radius: 16px;
+}
+.rec-compacta { margin-top: 18px; padding: 14px 0 0; background: none; border: 0; border-top: 0.5px solid var(--border); border-radius: 0; }
+.rec-ico {
+  flex: none; width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: var(--accent-l); color: var(--accent-d);
+}
+.rec-ico.rec-bloqueados, .rec-ico.rec-instalar, .rec-ico.rec-no { background: var(--surface); color: var(--text-3); }
+.rec-cuerpo { min-width: 0; flex: 1; }
+.rec-titulo { margin: 0; font-size: 15px; font-weight: 800; color: var(--text); }
+.rec-texto { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.rec-nota { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-3); }
+.rec-aviso { color: var(--text-2); }
+.rec-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rec-botones:empty { display: none; }
+.rec-estado { margin: 6px 0 0; font-size: 12px; color: var(--ok, #15803d); min-height: 0; }
+.rec-estado:empty { display: none; }

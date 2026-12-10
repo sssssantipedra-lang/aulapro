@@ -152,6 +152,15 @@ evento cercano en fin de semana sale en el mes y en la campana); y la tarjeta
 «Agenda mensual» de la portada lo dice de su próximo evento. En el Inicio, en
 «Tu semana» y en «Próximos eventos», con lo que falta al lado. Con «reducir
 movimiento» activado en el sistema no parpadea: solo queda la marca.
+RECORDATORIOS DE LA AGENDA: en la portada de la Agenda (y en Configuración ›
+Apariencia), «Activar recordatorios» pide permiso al navegador y, desde
+entonces, el dispositivo avisa con una notificación el día antes y el mismo día
+de cada evento (nombre, hora y clase); al tocarla se abre la Agenda. «Probar un
+aviso» enseña uno de prueba y «Desactivar» los quita. Se activan en cada
+dispositivo. Con AulaPro abierta avisan al momento; con la app cerrada solo
+llegan si está instalada (en Android con Chrome, cuando el sistema lo permite).
+En un iPad o un iPhone hay que instalarla antes (Compartir › Añadir a pantalla
+de inicio) y avisan al abrirla. Nada sale del dispositivo.
 En las pantallas que trabajan clase a clase (Cuaderno, Asistencia, Informes,
 Actas…) la clase se elige arriba: con pocas clases, botones con su color; con
 más de seis, un desplegable agrupado en Primaria, ESO y otras clases, con

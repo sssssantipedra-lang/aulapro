@@ -39,6 +39,7 @@ import { EN as TANDA_MANIPALGEBRA_EN } from './tanda/manipAlgebra';
 import { EN as TANDA_MANIPGEOMETRIA_EN } from './tanda/manipGeometria';
 import { EN as TANDA_MANIPNUMEROS_EN } from './tanda/manipNumeros';
 import { EN as TANDA_MANIPPIEZAS_EN } from './tanda/manipPiezas';
+import { EN as TANDA_RECORDATORIOS_EN } from './tanda/recordatorios';
 import { EN as TANDA_JUEGOSTREN_EN } from './tanda/juegosTren';
 import { EN as TANDA_JUEGOSCACA_EN } from './tanda/juegosCaca';
 import { EN as TANDA_NOTIFICACIONES_EN } from './tanda/notificaciones';
@@ -2247,6 +2248,7 @@ const EN: Record<string, string> = {
   ...TANDA_MANIPGEOMETRIA_EN,
   ...TANDA_MANIPNUMEROS_EN,
   ...TANDA_MANIPPIEZAS_EN,
+  ...TANDA_RECORDATORIOS_EN,
   ...TANDA_JUEGOSTREN_EN,
   ...TANDA_JUEGOSCACA_EN,
   ...TANDA_NOTIFICACIONES_EN,

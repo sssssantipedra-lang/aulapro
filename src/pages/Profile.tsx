@@ -28,6 +28,7 @@ import { TipoDocentePicker, type TipoDocente, type EleccionTipo } from '../compo
 import { especialidadTexto } from '../lib/apoyo';
 import { ATRIBUCION_MULBERRY } from '../lib/atribucionPictos';
 import { CARPETAS } from '../lib/carpetas';
+import { RecordatoriosAgenda } from '../components/agenda/RecordatoriosAgenda';
 import { registrarCopia } from '../lib/avisoCopia';
 import { leerCopiaDeDatos } from '../lib/copiaDeDatos';
 import type { DatosDelCurso, PlanDeCurso } from '../lib/cursoNuevo';
@@ -448,6 +449,8 @@ export function Profile({ user, profile, profileId, course, onUpdateUser, onUpda
               {t('«Grande» agranda las letras de toda la aplicación. Se recuerda en este dispositivo.')}
             </p>
           </div>
+
+          <RecordatoriosAgenda compacta />
         </div>
       )}
 

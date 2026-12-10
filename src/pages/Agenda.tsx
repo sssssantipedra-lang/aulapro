@@ -25,6 +25,7 @@ import { useCalendarioEscolar } from '../hooks/useCalendarioEscolar';
 import { useHoy } from '../hooks/useHoy';
 import { diasSiCerca, textoDeFalta } from '../lib/notificaciones';
 import { CLASE_CERCA, MarcaCerca } from '../components/MarcaCerca';
+import { RecordatoriosAgenda } from '../components/agenda/RecordatoriosAgenda';
 import {
   calendarioDe, citarCalendario, cursoDe, diaEscolar, faltaProvincia, marcasDelDia, tieneCalendario, type EtapaCalendario,
 } from '../lib/calendarioEscolar';
@@ -460,6 +461,7 @@ export function Agenda({
           </button>
         </div>
       )}
+      {view === 'inicio' && <RecordatoriosAgenda />}
 
       {/* ===== MONTHLY VIEW ===== */}
       {view === 'mensual' && (
