@@ -82,6 +82,8 @@ interface Props {
   acsDeAlumno?: (s: Student) => React.ReactNode;
   /** Lo más relevante del alumno, arriba de su ficha (`components/clases/ResumenDeAlumno.tsx`, 18-11-2026). */
   resumenDeAlumno?: (s: Student) => React.ReactNode;
+  /** El registro de anotaciones del alumno (`components/actitud/RegistroAnotaciones.tsx`, 12-12-2026), plegado en su ficha. */
+  registroDeAlumno?: (s: Student) => React.ReactNode;
   /** El radar de todo el alumnado (`lib/radarClase.ts`): quién necesita atención y quién destaca. */
   radar?: Radar;
   /** Un alumno cuya ficha hay que abrir al entrar (desde el Inicio o el buscador); después se avisa con `onAlumnoAbierto`. Solo se mira al montar: quien lo pasa cambia la `key`. */
@@ -116,7 +118,7 @@ export function ClassesManager({
   classes, students, evaluations, rubrics,
   onAddClass, onUpdateClass, onDeleteClass,
   onAddStudent, onUpdateStudent, onDeleteStudent,
-  onAddStudents, onOpenEval, profileId, comunidad, gradeCategories, gradeItems, grades, acsDeAlumno, resumenDeAlumno, radar, alumnoInicial, claseInicial, onAlumnoAbierto,
+  onAddStudents, onOpenEval, profileId, comunidad, gradeCategories, gradeItems, grades, acsDeAlumno, resumenDeAlumno, registroDeAlumno, radar, alumnoInicial, claseInicial, onAlumnoAbierto,
 }: Props) {
   const { toast: notify } = useToast();
   const { t } = useI18n();
@@ -631,6 +633,14 @@ export function ClassesManager({
             {/* Lo primero que se ve al abrir la ficha: lo más relevante, en positivo y en negativo. Con el alumno
                 guardado (`studentModal`), no con lo que se está escribiendo. */}
             {studentModal && studentModal.id !== '__new__' && resumenDeAlumno?.(studentModal)}
+
+            {/* Todo lo anotado en el aula, día a día y con su motivo (12-12-2026): plegado para no alargar la ficha */}
+            {studentModal && studentModal.id !== '__new__' && registroDeAlumno && (
+              <details className="reg-an-ficha">
+                <summary>{t('Registro de anotaciones')}</summary>
+                {registroDeAlumno(studentModal)}
+              </details>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               {/* name */}

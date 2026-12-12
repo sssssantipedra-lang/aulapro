@@ -1,0 +1,67 @@
+/* Registro de anotaciones por alumno (12-12-2026): `components/actitud/RegistroAnotaciones.tsx`, en la ficha
+   del alumno y en «Anotar actitud», y la franja «Añadir el motivo» de `pages/Actitud.tsx`. */
+
+.reg-an { display:flex; flex-direction:column; gap:12px; }
+.reg-an-hd { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.reg-an-cuenta { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-size:13px; color:var(--text-2); }
+.reg-an-cuenta strong { font-size:14px; color:var(--text); }
+.reg-an-pos { color:var(--ok-fg); font-weight:700; }
+.reg-an-neg { color:var(--danger); font-weight:700; }
+.reg-an-excel { display:inline-flex; align-items:center; gap:6px; }
+.reg-an-filtros { display:flex; flex-direction:column; gap:6px; }
+.reg-an-vacio { margin:6px 0; font-size:13px; color:var(--text-3); }
+
+.reg-an-dias { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:14px; }
+.reg-an-dia { margin:0 0 6px; font-size:12px; font-weight:800; letter-spacing:.02em; color:var(--text-2); }
+.reg-an-lista { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.reg-an-item {
+  display:flex; align-items:flex-start; gap:10px; padding:9px 10px; border-radius:10px;
+  background:var(--card); border:1px solid var(--border); border-left:4px solid var(--ok);
+}
+.reg-an-item.neg { border-left-color:var(--danger); }
+.reg-an-ico { flex-shrink:0; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:var(--ok-bg); color:var(--ok-fg); }
+.reg-an-item.neg .reg-an-ico { background:color-mix(in srgb, var(--danger) 14%, transparent); color:var(--danger); }
+.reg-an-cuerpo { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.reg-an-linea { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:13.5px; color:var(--text); }
+.reg-an-meta { font-size:12px; color:var(--text-3); }
+.reg-an-motivo { margin:0; font-size:13px; line-height:1.45; color:var(--text-2); overflow-wrap:anywhere; }
+.reg-an-anadir { font-size:12px; align-self:flex-start; }
+.reg-an-editor { display:flex; align-items:center; gap:4px; }
+.reg-an-editor .finput { flex:1; min-width:0; height:34px; font-size:13px; }
+.reg-an-acciones { flex-shrink:0; display:flex; align-items:center; gap:2px; }
+.reg-an-pregunta { font-size:12.5px; font-weight:700; color:var(--text-2); margin-right:4px; }
+.reg-an-si { color:var(--danger); }
+.reg-an-pie { margin:0; font-size:12px; color:var(--text-3); line-height:1.5; }
+
+/* Plegado dentro de la ficha del alumno (Mis clases) */
+.reg-an-ficha { margin:14px 0; border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:var(--surface); }
+.reg-an-ficha > summary { cursor:pointer; font-size:14px; font-weight:700; color:var(--text); }
+.reg-an-ficha[open] > summary { margin-bottom:10px; }
+
+/* «Anotar actitud»: el nombre abre el registro */
+.act-name-btn {
+  background:none; border:none; padding:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;
+  text-decoration:underline; text-decoration-color:transparent; text-underline-offset:3px;
+}
+.act-name-btn:hover, .act-name-btn:focus-visible { text-decoration-color:currentColor; }
+
+/* Franja tras cada anotación: «Añadir el motivo» */
+.act-ultima {
+  position:sticky; bottom:12px; z-index:5; margin-top:12px;
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding:8px 10px 8px 14px; border-radius:12px; background:var(--card);
+  border:1.5px solid var(--accent-d); box-shadow:0 6px 20px rgba(0,0,0,.12);
+}
+.act-ultima-txt { flex:1; min-width:0; font-size:13.5px; font-weight:600; color:var(--text); overflow-wrap:anywhere; }
+.act-ultima-txt em { font-weight:400; color:var(--text-2); }
+.act-ultima-btn { display:inline-flex; align-items:center; gap:6px; }
+.act-ultima-form { flex:1; display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0; }
+.act-ultima-lbl { flex-basis:100%; font-size:12.5px; font-weight:700; color:var(--text-2); }
+.act-ultima-form .finput { flex:1; min-width:0; height:38px; }
+.act-ultima-form .btn-accent { display:inline-flex; align-items:center; gap:6px; }
+
+@media (max-width: 600px) {
+  .reg-an-item { padding:8px; gap:8px; }
+  .act-ultima { bottom:calc(12px + env(safe-area-inset-bottom)); }
+}

@@ -1,3 +1,4 @@
+import { horaDe } from '../lib/registroAnotaciones';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import type {
   Class, Student, ScheduleBlock, CalEvent, Task, Rubric, Evaluation,
@@ -1015,7 +1016,9 @@ export function useAppState() {
   /* ── Anotaciones del aula ── */
 
   const addClassMark = useCallback((m: ClassMark, label: string) => {
-    setClassMarks(prev => [...prev, m]);
+    // La hora, para el registro de cada alumno (12-12-2026): solo si se anota el mismo día
+    const conHora: ClassMark = m.hora || m.date !== isoDate() ? m : { ...m, hora: horaDe() };
+    setClassMarks(prev => [...prev, conHora]);
     log('create', 'classMark', m.id, `${label}: ${studentName(m.student_id)}`, `en ${className(m.class_id)}`);
   }, [log, studentName, className]);
 
@@ -1027,6 +1030,19 @@ export function useAppState() {
     setClassMarks(prev => prev.filter(m => m.id !== id));
     if (gone) log('delete', 'classMark', id, `${label}: ${studentName(gone.student_id)}`);
   }, [log, studentName, apuntarBorrado]);
+
+  /** Cambia el motivo de una anotación (registro por alumno, 12-12-2026); vacío = sin motivo. */
+  const setMotivoDeAnotacion = useCallback((id: string, motivo: string | undefined, label: string) => {
+    const antes = mirrorRef.current.classMarks.find(m => m.id === id);
+    if (!antes || (antes.motivo ?? '') === (motivo ?? '')) return;
+    setClassMarks(prev => prev.map(m => {
+      if (m.id !== id) return m;
+      const copia = { ...m };
+      delete copia.motivo;
+      return motivo ? { ...copia, motivo } : copia;
+    }));
+    log('update', 'classMark', id, `${label}: ${studentName(antes.student_id)}`, motivo ? 'motivo' : 'sin motivo');
+  }, [log, studentName]);
 
   const setMarksConfig = useCallback((classId: string, subject: string, cfg: MarksBlockConfig, motivo?: 'regla') => {
     setMarksConfigs(prev => ({ ...prev, [`${classId}|${subject}`]: cfg }));
@@ -1299,7 +1315,7 @@ export function useAppState() {
     fichas, saveFicha, deleteFicha,
     workSessions, saveWorkSession, deleteWorkSession,
     seatingPlans, setSeatingPlan,
-    classMarks, addClassMark, deleteClassMark,
+    classMarks, addClassMark, deleteClassMark, setMotivoDeAnotacion,
     marksConfigs, setMarksConfig,
     apoyo, setApoyo: cambiarApoyo,
     ef, setEf: cambiarEf,

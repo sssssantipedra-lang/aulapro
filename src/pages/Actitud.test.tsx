@@ -33,6 +33,7 @@ function Harness({ onMarks }: { onMarks?: (m: ClassMark[]) => void }) {
         attendance={{ c1: { [isoDate()]: { s10: 'absent' } } }}
         onAdd={m => update([...marks, m])}
         onDelete={id => update(marks.filter(m => m.id !== id))}
+        onMotivo={(id, motivo) => update(marks.map(m => (m.id === id ? { ...m, motivo } : m)))}
         onNav={() => {}}
       />
     </I18nProvider>
@@ -44,7 +45,7 @@ const fila = (name: string) => screen.getByRole('group', { name }).closest('.act
 describe('Anotar actitud', () => {
   it('lista la clase en orden de lista y marca a quien tiene falta', () => {
     render(<Harness />);
-    const nombres = [...document.querySelectorAll('.act-name > span:first-child')].map(e => e.textContent);
+    const nombres = [...document.querySelectorAll('.act-name-btn')].map(e => e.textContent);
     expect(nombres).toEqual(['Alumno 2', 'Alumno 10']);
     expect(within(fila('Alumno 10')).getByText('Falta')).toBeTruthy();
   });
@@ -62,6 +63,24 @@ describe('Anotar actitud', () => {
 
     await user.click(within(fila('Alumno 2')).getByRole('button', { name: 'Deshacer la última anotación de Alumno 2' }));
     expect(last).toHaveLength(1);
+  });
+
+  it('tras anotar se puede añadir el motivo, y el nombre abre su registro', async () => {
+    const user = userEvent.setup();
+    let last: ClassMark[] = [];
+    render(<Harness onMarks={m => { last = m; }} />);
+
+    await user.click(within(fila('Alumno 2')).getByRole('button', { name: 'Sin tarea' }));
+    const franja = screen.getByRole('region', { name: 'Motivo de la última anotación' });
+    await user.click(within(franja).getByRole('button', { name: /Añadir el motivo/ }));
+    await user.type(screen.getByLabelText(/Motivo: Sin tarea a Alumno 2/), '  No trae los deberes  ');
+    await user.click(screen.getByRole('button', { name: /Guardar/ }));
+    expect(last[0]).toMatchObject({ student_id: 's2', type: 'homework', motivo: 'No trae los deberes' });
+
+    await user.click(screen.getByRole('button', { name: 'Alumno 2', description: 'Ver el registro de anotaciones de Alumno 2' }));
+    const dialogo = screen.getByRole('dialog', { name: /Registro de anotaciones/ });
+    expect(within(dialogo).getByText('No trae los deberes')).toBeTruthy();
+    expect(within(dialogo).getByText('Sin tarea')).toBeTruthy();
   });
 
   it('desde el Cuaderno se abre en la clase pedida', () => {

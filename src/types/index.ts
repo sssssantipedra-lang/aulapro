@@ -873,6 +873,13 @@ export interface ClassMark {
   date: string;
   /** Asignatura, si la clase tiene varias. Ausente = la principal. */
   subject?: string;
+  /**
+   * Por qué se anotó, en palabras del docente (12-12-2026, registro por alumno: `lib/registroAnotaciones.ts`).
+   * Opcional y corto (`MOTIVO_MAX`). Se queda en el dispositivo: no va a la IA ni sale en los informes.
+   */
+  motivo?: string;
+  /** La hora en que se anotó (HH:MM), solo si se anotó ese mismo día. Las anotaciones de antes no la tienen. */
+  hora?: string;
 }
 
 export type Section =

@@ -561,6 +561,18 @@ clase en ese momento, en la última con la que se trabajó.
   anotación.
 - Se llega también desde el atajo «Anotar actitud» del Inicio y desde el
   botón «Anotar» junto al bloque en el Cuaderno (abre esa misma clase).
+- REGISTRO DE ANOTACIONES DE CADA ALUMNO: tras cada anotación sale abajo una
+  franja con «Añadir el motivo» para escribir por qué se anota (opcional,
+  una frase corta, p. ej. «No ha traído los ejercicios de la página 45»).
+  Tocar el nombre de un alumno abre su registro: todo lo anotado, día a día,
+  con la hora (las anotadas ese mismo día), si suma o resta, en qué parte
+  del bloque cuenta y el motivo. Se filtra por evaluación (o todo el curso) y
+  por si suma o resta; desde ahí se añade o se cambia el motivo, se quita una
+  anotación (con «Deshacer») y «Descargar en Excel» baja el registro en una
+  hoja. El mismo registro está en la ficha del alumno (Mis clases), plegado
+  bajo «Registro de anotaciones», e incluye lo anotado desde la Distribución
+  de aula y desde la pista de Educación Física. El motivo se queda en el
+  dispositivo: no va a la IA ni sale en los informes.
 
 === EVALUAR Y DOCUMENTOS ===
 
