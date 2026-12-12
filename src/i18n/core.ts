@@ -43,6 +43,7 @@ import { EN as TANDA_RECORDATORIOS_EN } from './tanda/recordatorios';
 import { EN as TANDA_JUEGOSTREN_EN } from './tanda/juegosTren';
 import { EN as TANDA_JUEGOSCACA_EN } from './tanda/juegosCaca';
 import { EN as TANDA_NOTIFICACIONES_EN } from './tanda/notificaciones';
+import { EN as TANDA_REGISTRO_ANOTACIONES_EN } from './tanda/registroAnotaciones';
 import { EN as TANDA_RECURSOSPORTADA_EN } from './tanda/recursosPortada';
 import { COMPARTIR_EN } from './compartir';
 import { WEB_EN } from './web';
@@ -2252,6 +2253,7 @@ const EN: Record<string, string> = {
   ...TANDA_JUEGOSTREN_EN,
   ...TANDA_JUEGOSCACA_EN,
   ...TANDA_NOTIFICACIONES_EN,
+  ...TANDA_REGISTRO_ANOTACIONES_EN,
   ...TANDA_RECURSOSPORTADA_EN,
   ...COMPARTIR_EN,
   ...WEB_EN,

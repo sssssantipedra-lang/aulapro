@@ -8,9 +8,11 @@
  * diario y actitud» del cuaderno (ver services/classMarks.ts). Se abre en la
  * clase que toca según el horario, o en la que pida el Cuaderno.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { RegistroAnotaciones } from '../components/actitud/RegistroAnotaciones';
+import { MOTIVO_MAX, limpiarMotivo } from '../lib/registroAnotaciones';
 import { AyudaVideo } from '../components/AyudaVideo';
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Flag, Flame, Undo2, Users, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Flag, Flame, NotebookPen, Pencil, Undo2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import type { AttendanceMap, Class, ClassMark, ClassMarkType, MarksBlockConfig, ScheduleBlock, Student } from '../types';
 import {
   nombreDelBloque, EF_MARK_TYPES, MARK_TYPES, blockConfig, esAsignaturaEF, markTypeInfo, marksFor, studentBlock, targetLabel,
@@ -37,6 +39,8 @@ interface Props {
   scheduleBlocks?: ScheduleBlock[];
   onAdd: (m: ClassMark, label: string) => void;
   onDelete: (id: string, label: string) => void;
+  /** Escribe o cambia el motivo de una anotación (registro por alumno, 12-12-2026). */
+  onMotivo?: (id: string, motivo: string | undefined, label: string) => void;
   onNav: (s: string) => void;
 }
 
@@ -49,7 +53,7 @@ const CORTO: Partial<Record<ClassMarkType, string>> = {
   'behavior-bad': 'Mal comport.',
 };
 
-export function Actitud({ classes, students, classMarks, marksConfigs, attendance, onAdd, onDelete, onNav }: Props) {
+export function Actitud({ classes, students, classMarks, marksConfigs, attendance, onAdd, onDelete, onMotivo, onNav }: Props) {
   const { t, locale } = useI18n();
   const pedido = useActitudPedido();
   // Desde el cuaderno llega pedida la clase que se estaba viendo; si no, la regla común
@@ -59,6 +63,19 @@ export function Actitud({ classes, students, classMarks, marksConfigs, attendanc
   const [sonido, setSonido] = useState(sonidoActivo);
   /** La última anotación: de ella salen el «+1» flotante y el rebote del contador (`k` lo repite en cada toque). */
   const [fx, setFx] = useState<{ sid: string; type: ClassMarkType; k: number } | null>(null);
+  /** La última anotación de esta visita, para escribirle el motivo sin buscarla (franja de abajo). */
+  const [ultimaHecha, setUltimaHecha] = useState<{ id: string; sid: string; label: string } | null>(null);
+  /** El motivo que se escribe en la franja; `null` = la franja enseña solo el botón. */
+  const [motivo, setMotivo] = useState<string | null>(null);
+  /** El alumno cuyo registro está abierto. */
+  const [registro, setRegistro] = useState<Student | null>(null);
+  // Escape cierra el registro (el editor del motivo, abierto dentro, se cierra antes y no deja pasar la tecla)
+  useEffect(() => {
+    if (!registro) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setRegistro(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [registro]);
 
   const cls = classes.find(c => c.id === classId) ?? classes[0];
   const clsId = cls?.id ?? '';
@@ -83,6 +100,14 @@ export function Actitud({ classes, students, classMarks, marksConfigs, attendanc
   const deLaEvaluacion = useMemo(() => mine.filter(m => cuentaEn(m.date, evaluacion, date)), [mine, evaluacion, date]);
   const faltas = attendance[clsId]?.[date] ?? {};
 
+  // La franja del motivo, mientras la última anotación exista (la flecha de deshacer la quita) y sea de esta clase
+  const franja = useMemo(() => {
+    if (!ultimaHecha) return null;
+    const mark = classMarks.find(m => m.id === ultimaHecha.id);
+    const alumno = roster.find(x => x.id === ultimaHecha.sid);
+    return mark && alumno ? { mark, alumno: alumno.name } : null;
+  }, [ultimaHecha, classMarks, roster]);
+
   function pickClass(id: string) {
     setClassId(id);
     setSubject('');
@@ -91,8 +116,9 @@ export function Actitud({ classes, students, classMarks, marksConfigs, attendanc
   function add(student: Student, type: ClassMarkType) {
     const info = markTypeInfo(type);
     if (!info || !cls) return;
+    const id = 'mk' + crypto.randomUUID();
     onAdd({
-      id: 'mk' + crypto.randomUUID(),
+      id,
       class_id: cls.id,
       student_id: student.id,
       type,
@@ -101,6 +127,8 @@ export function Actitud({ classes, students, classMarks, marksConfigs, attendanc
       subject: subjects.length > 1 ? subject : undefined,
     }, t(info.label));
     sonar(info.positive ? 'suma' : 'resta');
+    setUltimaHecha({ id, sid: student.id, label: t(info.label) });
+    setMotivo(null);
     setFx(prev => ({ sid: student.id, type, k: (prev?.k ?? 0) + 1 }));
   }
 
@@ -204,7 +232,10 @@ export function Actitud({ classes, students, classMarks, marksConfigs, attendanc
               <div key={s.id} className={`act-row${falta ? ' falta' : ''}`}>
                 <span className="act-num">{i + 1}</span>
                 <span className="act-name">
-                  <span>{s.name}</span>
+                  <button type="button" className="act-name-btn" onClick={() => setRegistro(s)}
+                    title={t('Ver el registro de anotaciones de {name}', { name: s.name })}>
+                    {s.name}
+                  </button>
                   {falta && <span className="act-falta">{t('Falta')}</span>}
                   {dias >= 2 && (
                     <span className="act-racha" title={t('Racha de {n} días de clase seguidos sumando', { n: dias })}>
@@ -257,9 +288,58 @@ export function Actitud({ classes, students, classMarks, marksConfigs, attendanc
         </div>
       )}
 
+      {franja && onMotivo && (
+        <div className="act-ultima" role="region" aria-label={t('Motivo de la última anotación')}>
+          {motivo === null ? (
+            <>
+              <span className="act-ultima-txt">
+                {t('{what} a {name}', { what: ultimaHecha!.label, name: franja.alumno })}
+                {franja.mark.motivo && <em> · {franja.mark.motivo}</em>}
+              </span>
+              <button type="button" className="btn-ghost act-ultima-btn" onClick={() => setMotivo(franja.mark.motivo ?? '')}>
+                <Pencil size={13} />{franja.mark.motivo ? t('Cambiar el motivo') : t('Añadir el motivo')}
+              </button>
+              <button type="button" className="ico-btn" onClick={() => setUltimaHecha(null)} title={t('Cerrar')} aria-label={t('Cerrar')}><X size={15} /></button>
+            </>
+          ) : (
+            <form className="act-ultima-form" onSubmit={e => {
+              e.preventDefault();
+              onMotivo(franja.mark.id, limpiarMotivo(motivo), ultimaHecha!.label);
+              setMotivo(null);
+              setUltimaHecha(null);
+            }}>
+              <label className="act-ultima-lbl" htmlFor="act-motivo">{t('Motivo: {what} a {name}', { what: ultimaHecha!.label, name: franja.alumno })}</label>
+              <input id="act-motivo" className="finput" autoFocus maxLength={MOTIVO_MAX} value={motivo}
+                placeholder={t('Por qué se anota (opcional)')}
+                onChange={e => setMotivo(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setMotivo(null); } }} />
+              <button type="submit" className="btn-accent"><Check size={14} />{t('Guardar')}</button>
+            </form>
+          )}
+        </div>
+      )}
+
       <p style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 12, lineHeight: 1.5 }}>
         {t('Se guarda solo. El número de cada botón es lo anotado ese día; la flecha deshace la última anotación.')}
+        {' '}{t('Toca el nombre de un alumno para ver todo lo anotado, con su motivo.')}
       </p>
+
+      <div className={`modal-overlay${registro ? ' open' : ''}`} onClick={e => { if (e.target === e.currentTarget) setRegistro(null); }}>
+        {registro && cls && (
+          <div className="modal wide" role="dialog" aria-modal="true" aria-labelledby="act-reg-titulo"
+            onKeyDown={e => { if (e.key === 'Escape') setRegistro(null); }}>
+            <div className="modal-hd">
+              <div>
+                <div className="modal-title" id="act-reg-titulo"><NotebookPen size={17} style={{ verticalAlign: -3, marginRight: 6 }} />{t('Registro de anotaciones')}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 3 }}>{registro.name} · {cls.name}</div>
+              </div>
+              <button className="ico-btn" onClick={() => setRegistro(null)} aria-label={t('Cerrar')} title={t('Cerrar')}><X size={18} /></button>
+            </div>
+            <RegistroAnotaciones student={registro} cls={cls} classMarks={classMarks}
+              onMotivo={(id, m, label) => onMotivo?.(id, m, label)} onDelete={onDelete} />
+          </div>
+        )}
+      </div>
     </section>
   );
 }

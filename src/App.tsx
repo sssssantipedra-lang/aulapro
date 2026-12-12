@@ -72,6 +72,7 @@ const ESPERA_RADAR = 1500;
 const AcsDeAlumno = lazy(() => import('./components/clases/AcsDeAlumno').then(m => ({ default: m.AcsDeAlumno })));
 const Buscador = lazy(() => import('./components/Buscador').then(m => ({ default: m.Buscador })));
 const ResumenDeAlumno = lazy(() => import('./components/clases/ResumenDeAlumno').then(m => ({ default: m.ResumenDeAlumno })));
+const RegistroAnotaciones = lazy(() => import('./components/actitud/RegistroAnotaciones').then(m => ({ default: m.RegistroAnotaciones })));
 const ClassesManager = lazy(() => import('./pages/ClassesManager').then(m => ({ default: m.ClassesManager })));
 const Agenda         = lazy(() => import('./pages/Agenda').then(m => ({ default: m.Agenda })));
 const Rubrics        = lazy(() => import('./pages/Rubrics').then(m => ({ default: m.Rubrics })));
@@ -753,6 +754,15 @@ function AppInner() {
                     </Suspense>
                   );
                 }}
+                registroDeAlumno={s => {
+                  const cls = st.classes.find(c => c.id === s.class_id);
+                  return cls && (
+                    <Suspense fallback={null}>
+                      <RegistroAnotaciones student={s} cls={cls} classMarks={st.classMarks}
+                        onMotivo={st.setMotivoDeAnotacion} onDelete={st.deleteClassMark} />
+                    </Suspense>
+                  );
+                }}
                 acsDeAlumno={s => (
                   <Suspense fallback={null}>
                     <AcsDeAlumno student={s} cls={st.classes.find(c => c.id === s.class_id)} apoyo={st.apoyo} onApoyo={st.setApoyo}
@@ -974,6 +984,7 @@ function AppInner() {
                 scheduleBlocks={st.scheduleBlocks}
                 onAdd={st.addClassMark}
                 onDelete={st.deleteClassMark}
+                onMotivo={st.setMotivoDeAnotacion}
                 onNav={s => setSection(s as Section)}
               />
             )}
