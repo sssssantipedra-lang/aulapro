@@ -28,6 +28,8 @@ export type TipoBorrado =
   | 'fechas'
   /** Tampoco es un borrado: los informes de seguimiento de toda una clase, creados de una vez (deshacer los quita). */
   | 'informesCreados'
+  /** Igual, con los informes de la asignatura de toda una clase (13-12-2026). */
+  | 'informesAsignatura'
   /** Otro cambio que se deshace: varias notas del cuaderno puestas de una vez (pegar un bloque, rellenar los vacíos). */
   | 'notas';
 
@@ -87,6 +89,7 @@ export const DICHO: Record<TipoBorrado, { uno?: string; sin: string; varios?: st
   pizarra: { uno: 'la pizarra «{nombre}»', sin: 'una pizarra', varios: '{n} pizarras' },
   fechas: { sin: 'la fecha de una sesión', varios: 'la fecha de {n} sesiones' },
   informesCreados: { sin: 'un informe de seguimiento', varios: '{n} informes de seguimiento' },
+  informesAsignatura: { sin: 'un informe de la asignatura', varios: '{n} informes de la asignatura' },
   notas: { sin: 'una nota del cuaderno', varios: '{n} notas del cuaderno' },
 };
 
@@ -100,7 +103,7 @@ export const VARIOS_ELEMENTOS = '{n} elementos';
 export const FRASE_CAMBIO = 'Has cambiado {que}.';
 /** Y lo que se crea de golpe (los informes de seguimiento de una clase): «Has creado…». */
 export const FRASE_CREADO = 'Has creado {que}.';
-const CREADOS: ReadonlySet<TipoBorrado> = new Set<TipoBorrado>(['informesCreados']);
+const CREADOS: ReadonlySet<TipoBorrado> = new Set<TipoBorrado>(['informesCreados', 'informesAsignatura']);
 const CAMBIOS: ReadonlySet<TipoBorrado> = new Set<TipoBorrado>(['fechas', 'notas', ...CREADOS]);
 /** Si lo apuntado es un cambio y no un borrado (para el dibujo del aviso). */
 export const esCambio = (borrados: readonly Borrado[]): boolean => borrados.length > 0 && borrados.every(b => CAMBIOS.has(b.tipo));

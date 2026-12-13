@@ -30,6 +30,17 @@ import { cuerpoDeInformeHtml, informeEnTexto, informesHtml, partesDeInforme, tex
 import { EditorSeguimiento, type BorradorDeSeguimiento } from '../components/informes/EditorSeguimiento';
 import { AvisoBorrador } from '../components/AvisoBorrador';
 import { borrarBorrador, leerBorrador, listarBorradores } from '../services/borradores';
+import type { EfData, SesionEF } from '../types/ef';
+import type { LearningSituation } from '../types';
+import { InformesDeAsignatura } from '../components/informes/InformesDeAsignatura';
+import { esDeAsignatura } from '../lib/informeAsignatura';
+
+/** Qué informes se hacen: el de seguimiento o competencial de siempre, o el de la asignatura (13-12-2026). Se recuerda en el dispositivo. */
+type TipoDeInforme = 'seguimiento' | 'asignatura';
+const CLAVE_TIPO = 'aulapro_informes_tipo';
+function tipoGuardado(): TipoDeInforme {
+  try { return localStorage.getItem(CLAVE_TIPO) === 'asignatura' ? 'asignatura' : 'seguimiento'; } catch { return 'seguimiento'; }
+}
 
 /** Las 8 competencias clave LOMLOE, en inglés, para los informes en ese idioma. */
 const LOMLOE_COMPETENCES_EN = [
@@ -68,6 +79,10 @@ interface Props {
   onUpdateReport: (r: CompetencyReport) => void;
   onDeleteReport: (id: string) => void;
   onNav: (s: string) => void;
+  /** Para el informe de la asignatura: lo trabajado en clase (sesiones y situaciones) y las pruebas físicas. */
+  sesiones?: SesionEF[];
+  learningSituations?: LearningSituation[];
+  ef?: Pick<EfData, 'pruebas' | 'marcas'>;
 }
 
 const SYSTEM_PROMPT_ES =
@@ -105,7 +120,7 @@ export function Reports(props: Props) {
     classes, students, evaluations, rubrics, dianas,
     gradeCategories, gradeItems, grades, attendance, reports, comunidad,
     classMarks = SIN_ANOTACIONES, marksConfigs = SIN_BLOQUES, alumnoInicial, onAlumnoAbierto,
-    onAddReport, onAddReports, onUpdateReport, onDeleteReport, onNav,
+    onAddReport, onAddReports, onUpdateReport, onDeleteReport, onNav, sesiones, learningSituations, ef,
   } = props;
 
   const { toast } = useToast();
@@ -118,6 +133,12 @@ export function Reports(props: Props) {
   const ev = useEvaluacionElegida();
   const { periodo: period, hoy, rangos } = ev;
   const [selected, setSelected] = useState<string | null>(inicial?.id ?? null);
+  // Desde la ficha del alumno se llega siempre al de seguimiento
+  const [tipoInforme, setTipoInforme] = useState<TipoDeInforme>(() => (inicial ? 'seguimiento' : tipoGuardado()));
+  const cambiarTipo = (x: TipoDeInforme) => {
+    setTipoInforme(x);
+    try { localStorage.setItem(CLAVE_TIPO, x); } catch { /* sin almacenamiento: no se recuerda */ }
+  };
   /** Al llegar desde la ficha se abre su informe de seguimiento sin más toques, hasta que el docente haga otra cosa. */
   const [alLlegar, setAlLlegar] = useState(!!inicial);
   useEffect(() => {
@@ -143,7 +164,7 @@ export function Reports(props: Props) {
       const b = leerBorrador<BorradorDeSeguimiento>(tipo); // las caducadas se borran al leerlas
       return b ? [{ tipo, desde: b.datos.desde }] : [];
     });
-    const huella = (alumno: string, periodo: string) => huellaDeInforme(reports.find(r => r.student_id === alumno && r.period === periodo));
+    const huella = (alumno: string, periodo: string) => huellaDeInforme(reports.find(r => !esDeAsignatura(r) && r.student_id === alumno && r.period === periodo));
     copiasSobrantes(copias, students.map(s => s.id), huella).forEach(borrarBorrador);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez, al entrar
   }, []);
@@ -166,7 +187,7 @@ export function Reports(props: Props) {
   );
 
   const reportOf = (studentId: string) =>
-    reports.find(r => r.student_id === studentId && r.period === period);
+    reports.find(r => !esDeAsignatura(r) && r.student_id === studentId && r.period === period);
 
   /** Las evaluaciones con rúbricas, dianas y escalas del alumno en las fechas de la evaluación. */
   const evaluacionesDe = (studentId: string) => evaluations.filter(e => e.student_id === studentId && ev.cuenta(e.date));
@@ -450,7 +471,7 @@ export function Reports(props: Props) {
 
   /** Los informes de la clase en esta evaluación, en orden de lista. */
   const delPeriodo = () => reports
-    .filter(r => r.class_id === clsId && r.period === period)
+    .filter(r => !esDeAsignatura(r) && r.class_id === clsId && r.period === period)
     .sort((a, b) => compararNombres(a.student_name, b.student_name));
   const nombreDeTodos = `informes-${slug(cls?.name ?? 'clase')}-${slug(period)}`;
   const nombreDeUno = (r: CompetencyReport) => `informe-${slug(r.student_name)}-${slug(r.period)}`;
@@ -494,11 +515,10 @@ export function Reports(props: Props) {
   }
 
   /** Copia en texto plano, por si quiere pegarlo en otro sitio. */
-  function exportAll() {
-    const list = delPeriodo();
+  function exportAll(list = delPeriodo(), nombre = nombreDeTodos) {
     if (list.length === 0) { toast(t('No hay informes de este periodo')); return; }
     const text = list.map(r => `${informeEnTexto(r, contexto)}\n\n${'-'.repeat(40)}\n`).join('\n');
-    void downloadFile(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${nombreDeTodos}.txt`, CARPETAS.informes);
+    void downloadFile(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${nombre}.txt`, CARPETAS.informes);
     toast(t('✅ Informes descargados'));
   }
 
@@ -556,12 +576,12 @@ export function Reports(props: Props) {
         <div>
           <h1 className="pg-title">{t('Informes')}<AyudaVideo id="informes" /></h1>
           <p className="pg-sub">
-            {generatedCount > 0
+            {tipoInforme === 'asignatura' ? t('Un párrafo para la familia por asignatura: lo que ha ido bien y lo que tiene que mejorar, sin competencias') : generatedCount > 0
               ? t('{n}/{total} generados · {period}', { n: generatedCount, total: roster.length, period: t(period) })
               : t(SUBTITULO)}
           </p>
         </div>
-        <div className="inf-acciones">
+        {tipoInforme === 'seguimiento' && <div className="inf-acciones">
           <button className="btn-accent" onClick={seguimientoDeTodos} disabled={roster.length === 0 || generatedCount === roster.length}
             title={t('Crea al instante el informe de seguimiento de quienes aún no tienen informe en esta evaluación, con reglas y sin IA')}>
             <ListChecks size={14} />{t('Informes de seguimiento de la clase')}
@@ -574,18 +594,29 @@ export function Reports(props: Props) {
                 : <><Sparkles size={14} />{t('Redactar con IA los que faltan')}</>}
             </button>
           )}
-        </div>
+        </div>}
+      </div>
+
+      <div className="tab-bar" role="tablist" aria-label={t('Tipo de informe')} style={{ width: 'fit-content', marginBottom: 14 }}>
+        <button role="tab" aria-selected={tipoInforme === 'seguimiento'} className={`tab-btn${tipoInforme === 'seguimiento' ? ' active' : ''}`} style={{ padding: '7px 18px' }}
+          onClick={() => { cambiarTipo('seguimiento'); elegir(null); }}>
+          {t('Seguimiento y competencial')}
+        </button>
+        <button role="tab" aria-selected={tipoInforme === 'asignatura'} className={`tab-btn${tipoInforme === 'asignatura' ? ' active' : ''}`} style={{ padding: '7px 18px' }}
+          onClick={() => { cambiarTipo('asignatura'); elegir(null); }}>
+          {t('De la asignatura')}
+        </button>
       </div>
 
       {!conIA && (
-        <AiKeyNotice message={t('El informe de seguimiento no necesita IA. Para que además la IA redacte el texto hace falta tu clave gratuita de Google.')} action={t('Configurar')} />
+        <AiKeyNotice message={t(tipoInforme === 'asignatura' ? 'Los informes por reglas no necesitan IA. Para que además la IA los redacte hace falta tu clave gratuita de Google.' : 'El informe de seguimiento no necesita IA. Para que además la IA redacte el texto hace falta tu clave gratuita de Google.')} action={t('Configurar')} />
       )}
 
       {/* Barra de controles: clase, evaluación y progreso */}
       <div className="toolbar">
         <ClassChips classes={classes} value={clsId} onChange={id => { setClassId(id); elegir(null); }} />
         <span className="toolbar-spacer" />
-        {roster.length > 0 && (
+        {tipoInforme === 'seguimiento' && roster.length > 0 && (
           generatedCount === roster.length
             ? <span className="seat-pill ok"><Check size={13} aria-hidden="true" />{t('Todos con informe')}</span>
             : <span className="seat-pill warn">{t('{n}/{total} con informe', { n: generatedCount, total: roster.length })}</span>
@@ -593,7 +624,20 @@ export function Reports(props: Props) {
         <SelectorEvaluacion ev={ev} queCuenta={t('El informe cuenta las notas, la asistencia, las anotaciones y las evaluaciones de estas fechas.')} />
       </div>
 
-      {generatedCount > 0 && (
+      {tipoInforme === 'asignatura' && cls && roster.length > 0 ? (
+        <InformesDeAsignatura
+          key={`${clsId}|${period}`}
+          cls={cls} roster={roster} period={period} clase={clase} reports={reports}
+          attendance={attendance} evaluations={evaluations} rubrics={rubrics} dianas={dianas}
+          sesiones={sesiones} sdas={learningSituations} ef={ef} conIA={conIA} working={working}
+          onAddReport={onAddReport} onAddReports={onAddReports} onUpdateReport={onUpdateReport} onDeleteReport={onDeleteReport}
+          onPreview={(list, titulo) => setPreview({ html: buildDoc(list, titulo), title: titulo })}
+          onPdf={(list, nombre, modo) => void savePdf(list, nombre, modo)}
+          onWord={(list, nombre) => void saveWord(list, nombre)}
+          onTexto={(list, nombre) => exportAll(list, nombre)}
+        />
+      ) : <>
+      {tipoInforme === 'seguimiento' && generatedCount > 0 && (
         <div className="inf-salida" role="group" aria-label={t('Los informes de la clase en esta evaluación')}>
           <span className="toolbar-label">{t('Los {n} de la clase:', { n: generatedCount })}</span>
           <button className="btn-ghost sm" onClick={previewAll}><Eye size={13} />{t('Vista previa')}</button>
@@ -603,7 +647,7 @@ export function Reports(props: Props) {
           <button className="btn-ghost sm" onClick={() => saveWord(delPeriodo(), nombreDeTodos)} disabled={working !== null}>
             {working === 'word' ? <><span className="spin" />{t('Generando…')}</> : <><FileText size={13} />{t('Todos en Word')}</>}
           </button>
-          <button className="btn-ghost sm" onClick={exportAll} title={t('Copia en texto plano, para pegar en otro sitio')}>
+          <button className="btn-ghost sm" onClick={() => exportAll()} title={t('Copia en texto plano, para pegar en otro sitio')}>
             <Download size={13} />{t('Texto')}
           </button>
         </div>
@@ -799,6 +843,8 @@ export function Reports(props: Props) {
           )}
         </div>
       )}
+
+      </>}
 
       <DocPreview open={!!preview} onClose={() => setPreview(null)} title={preview?.title ?? ''} html={preview?.html ?? ''} />
     </section>

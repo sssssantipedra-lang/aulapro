@@ -49,6 +49,10 @@ function bloque(p: PartesDeInforme, t: ContextoDeInforme['t'], ultimo: boolean):
     new Paragraph({ spacing: { after: 120 }, children: [] }),
   ];
   if (p.parrafo) out.push(...parrafos(p.parrafo));
+  for (const x of p.parrafos) {
+    if (x.titulo) out.push(titulo2(x.titulo));
+    out.push(...parrafos(x.texto));
+  }
   if (p.notas.length) {
     out.push(titulo2(t('Calificaciones')));
     for (const n of p.notas) {

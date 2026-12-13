@@ -564,6 +564,24 @@ export interface CompetencyReport {
   editado?: boolean;
   /** La hoja del informe de seguimiento para las familias, hecha con reglas y sin IA (`lib/informeSeguimiento.ts`). */
   seguimiento?: InformeSeguimiento;
+  /**
+   * `asignatura`: el informe de la asignatura (13-12-2026, `lib/informeAsignatura.ts`), un párrafo para la familia
+   * por asignatura, sin competencias ni nota. Ausente: el competencial o el de seguimiento de siempre. Un alumno
+   * puede tener los dos en la misma evaluación.
+   */
+  tipo?: 'asignatura';
+  /** Los párrafos del informe de la asignatura, uno por asignatura; `text` va vacío. */
+  asignaturas?: ParrafoDeAsignatura[];
+}
+
+/** El párrafo de una asignatura en el informe de la asignatura. */
+export interface ParrafoDeAsignatura {
+  asignatura: string;
+  texto: string;
+  /** De dónde salió: de las reglas, de la IA o lo escribió el docente. De ello depende el pie del documento. */
+  origen: 'reglas' | 'ia' | 'mano';
+  /** El docente cambió el texto que salió de las reglas o de la IA. */
+  editado?: boolean;
 }
 
 /** Una frase del informe de seguimiento, ya escrita para la familia. */

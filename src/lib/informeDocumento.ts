@@ -40,6 +40,8 @@ export interface PartesDeInforme {
   /** Grupo, periodo y fecha. */
   datos: [string, string][];
   parrafo: string;
+  /** Los párrafos del informe de la asignatura, cada uno con su asignatura de título (vacío si solo hay una, que va en el título). */
+  parrafos: { titulo: string; texto: string }[];
   notas: TablaDeNotas[];
   /** Días registrados, faltas sin justificar, justificadas y retrasos; vacío si no se entrega. */
   asistencia: [string, string][];
@@ -53,6 +55,7 @@ export interface PartesDeInforme {
 const PIE_IA = 'Informe redactado con asistencia de inteligencia artificial a partir de las evaluaciones, calificaciones y asistencia registradas, y revisado por el docente. Competencias clave según el currículo educativo español (LOMLOE).';
 const PIE_DOCENTE = 'Informe elaborado por el docente a partir de las calificaciones, la asistencia, las anotaciones de clase y las evaluaciones registradas en el periodo.';
 const PIE_MANO = 'Informe redactado por el docente.';
+const PIE_ASIGNATURA_IA = 'Informe redactado con asistencia de inteligencia artificial a partir de las calificaciones, la asistencia, las anotaciones de clase y las evaluaciones registradas en el periodo, y revisado por el docente.';
 
 /** La nota como se escribe en el idioma, con un decimal; una raya si no hay. */
 const nota = (n: number | null | undefined, locale: string): string =>
@@ -71,6 +74,21 @@ export function textoDePeriodo(r: Pick<CompetencyReport, 'period' | 'seguimiento
 
 export function partesDeInforme(r: CompetencyReport, c: ContextoDeInforme): PartesDeInforme {
   const { t, locale } = c;
+  if (r.tipo === 'asignatura') {
+    const ps = (r.asignaturas ?? []).filter(p => p.texto.trim());
+    const una = ps.length === 1;
+    const conIA = ps.some(p => p.origen === 'ia');
+    const conReglas = ps.some(p => p.origen === 'reglas');
+    return {
+      alumno: r.student_name,
+      titulo: una ? t('Informe de {asignatura}', { asignatura: ps[0].asignatura }) : t('Informe de las asignaturas'),
+      datos: [[t('Grupo'), c.grupo], [t('Periodo'), textoDePeriodo(r, t, locale)], [t('Fecha'), dia(r.date, locale)]],
+      parrafo: '',
+      parrafos: ps.map(p => ({ titulo: una ? '' : p.asignatura, texto: p.texto.trim() })),
+      notas: [], asistencia: [], competencias: [], positivos: [], mejorar: [], observacion: '',
+      pie: t(conIA ? PIE_ASIGNATURA_IA : conReglas ? PIE_DOCENTE : PIE_MANO),
+    };
+  }
   const s = r.seguimiento;
   const notas: TablaDeNotas[] = !s || !seVe(s, 'notas') ? [] : s.notas.map(n => ({
     asignatura: n.asignatura,
@@ -99,6 +117,7 @@ export function partesDeInforme(r: CompetencyReport, c: ContextoDeInforme): Part
     titulo: t(s ? 'Informe de seguimiento' : 'Informe de evaluación competencial'),
     datos: [[t('Grupo'), c.grupo], [t('Periodo'), textoDePeriodo(r, t, locale)], [t('Fecha'), dia(r.date, locale)]],
     parrafo: r.text.trim(),
+    parrafos: [],
     notas, asistencia, competencias,
     positivos: (s?.positivos ?? []).map(f => f.texto.trim()).filter(Boolean),
     mejorar: (s?.mejorar ?? []).map(f => f.texto.trim()).filter(Boolean),
@@ -181,6 +200,10 @@ html, body { margin: 0; padding: 0; background: #fff; }
 export function cuerpoDeInformeHtml(p: PartesDeInforme, t: T): string {
   const out: string[] = [];
   if (p.parrafo) out.push(`<div class="cuerpo">${esc(p.parrafo)}</div>`);
+  for (const x of p.parrafos) {
+    if (x.titulo) out.push(`<h2>${esc(x.titulo)}</h2>`);
+    out.push(`<div class="cuerpo">${esc(x.texto)}</div>`);
+  }
   if (p.notas.length) {
     out.push(`<h2>${esc(t('Calificaciones'))}</h2><div class="notas">${p.notas.map(n => `<table class="nt"><caption>${esc(n.asignatura)}</caption><tbody>${
       n.filas.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td class="p">${esc(b)}</td><td class="n">${esc(c)}</td></tr>`).join('')
@@ -241,6 +264,7 @@ export function informeEnTexto(r: CompetencyReport, c: ContextoDeInforme): strin
   const { t } = c;
   const out: string[] = [p.alumno, p.datos.map(([, v]) => v).join(' · '), ''];
   if (p.parrafo) out.push(p.parrafo, '');
+  for (const x of p.parrafos) out.push(...(x.titulo ? [x.titulo] : []), x.texto, '');
   for (const n of p.notas) {
     out.push(`${t('Calificaciones')} · ${n.asignatura}`);
     for (const [a, b, v] of n.filas) out.push(`- ${a}${b ? ` (${b})` : ''}: ${v}`);

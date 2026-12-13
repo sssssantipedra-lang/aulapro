@@ -775,6 +775,21 @@ Curso», el mismo del cuaderno y del acta; en «Final de curso» lleva la nota d
 cada evaluación y la final. Si los datos cambian después de guardar, avisa y
 «Actualizar los datos» lo pone al día sin perder lo escrito. Sale en PDF, Word
 y texto, de un alumno o de toda la clase.
+«DE LA ASIGNATURA» (pestaña de arriba): un párrafo corto para la familia por
+asignatura, sin competencias clave, sin códigos y sin nota: lo que ha ido bien
+y, solo si hace falta, lo que tiene que mejorar, con una propuesta concreta. Se
+elige una asignatura de la clase o «Todas» (un párrafo por cada una). Sale de
+las notas del cuaderno de esa asignatura (cada categoría y cada actividad), los
+criterios de sus rúbricas, dianas y escalas con su nivel, cuántas anotaciones
+de clase tiene de cada tipo (nunca el motivo), la asistencia y, en Educación
+Física, si ha mejorado su marca en las pruebas físicas. «Crear por reglas» lo
+hace al instante y sin IA; «Redactar con IA» lo redacta con más naturalidad a
+partir de los mismos hechos y de lo trabajado en clase (sesiones y situaciones
+de aprendizaje), que usa solo para concretar, sin enumerarlo. Qué está bien y
+qué hay que reforzar lo deciden las reglas; la IA solo lo escribe. Se revisa
+antes de guardar, «De dónde sale» enseña los datos de partida, y «Crear los de
+la clase» o «Redactar con IA los que faltan» lo hacen para todo el alumnado.
+Va aparte del informe de seguimiento: un alumno puede tener los dos.
 
 [records] ACTAS
 El acta oficial de calificaciones de una clase, con una columna por categoría y
