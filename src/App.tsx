@@ -1039,6 +1039,9 @@ function AppInner() {
                 onUpdateReport={st.updateReport}
                 onDeleteReport={st.deleteReport}
                 onNav={s => setSection(s as Section)}
+                sesiones={st.ef.sesiones}
+                learningSituations={st.learningSituations}
+                ef={st.ef}
               />
             )}
             {(section === 'learning-situations' || section === 'ef-sda') && (

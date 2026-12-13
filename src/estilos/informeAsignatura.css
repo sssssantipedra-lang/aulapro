@@ -1,0 +1,26 @@
+/* El informe de la asignatura en Informes (13-12-2026, components/informes/InformesDeAsignatura.tsx) */
+.inf-asig-barra { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; }
+.inf-asig-elegir { display:flex; align-items:center; gap:8px; }
+.inf-asig-elegir .finput { width:auto; min-width:180px; max-width:100%; padding:7px 10px; }
+.inf-asig-lista-hd { padding:13px 16px; border-bottom:.5px solid var(--border); font-size:11px; font-weight:700; color:var(--text-2); text-transform:uppercase; letter-spacing:.05em; }
+.inf-asig-alumno { display:flex; align-items:center; gap:10px; width:100%; padding:11px 16px; border:none; border-top:.5px solid var(--border);
+  background:var(--card); cursor:pointer; font-family:var(--font); text-align:left; color:var(--text); }
+.inf-asig-alumno:first-child { border-top:none; }
+.inf-asig-alumno.on { background:var(--accent-l); }
+.inf-asig-alumno.on .inf-asig-nombre { font-weight:700; }
+.inf-asig-marca { width:22px; height:22px; border-radius:6px; flex-shrink:0; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center;
+  background:var(--surface); color:var(--text-3); }
+.inf-asig-marca.ok { background:var(--ok-bg); color:var(--ok-fg); }
+.inf-asig-nombre { flex:1; min-width:0; font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.inf-asig-bloque { padding:4px 0 14px; border-bottom:.5px solid var(--border); margin-bottom:14px; }
+.inf-asig-bloque:last-of-type { border-bottom:none; }
+.inf-asig-titulo { margin:0 0 8px; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--text-2); }
+.inf-asig-espera { display:flex; align-items:center; gap:10px; padding:22px 0; justify-content:center; color:var(--text-2); font-size:13.5px; }
+.inf-asig-vacio p { font-size:13px; color:var(--text-2); line-height:1.6; margin:0 0 12px; }
+.inf-asig-vacio .inf-vacio-btns { justify-content:flex-start; }
+.inf-asig-editor textarea { resize:vertical; font-size:13.5px; line-height:1.7; }
+.inf-asig-editor-pie { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
+.inf-asig-datos { margin-top:10px; font-size:12.5px; color:var(--text-2); }
+.inf-asig-datos summary { cursor:pointer; font-weight:700; color:var(--text-2); }
+.inf-asig-datos ul { margin:8px 0 6px; padding-left:18px; line-height:1.6; }
+.inf-asig-datos p { margin:0; font-size:12px; color:var(--text-3); }

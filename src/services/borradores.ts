@@ -22,7 +22,9 @@ import { getActiveProfileId } from './storage';
 export type TipoBorrador =
   | 'ficha' | 'sda' | 'rubrica' | 'diana' | 'sesion-ef' | 'evaluacion-foto'
   /** El informe de seguimiento lleva una copia por alumno y evaluación (`borradorDeSeguimiento`): editar a otro no pisa la del primero. */
-  | `informe-seguimiento:${string}`;
+  | `informe-seguimiento:${string}`
+  /** El párrafo del informe de la asignatura, uno por alumno, evaluación y asignatura (13-12-2026). */
+  | `informe-asignatura:${string}`;
 
 export interface Borrador<T> {
   datos: T;

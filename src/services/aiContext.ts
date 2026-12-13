@@ -29,6 +29,7 @@ import { seatStudentId } from '../types';
 import { isMarksCategory } from './classMarks';
 import type { Lang } from '../i18n';
 import { mediaDeCategoria, hayPesosElegidos, porcentajesEnCategoria } from '../lib/ponderacion';
+import { textoDeInforme } from '../lib/informeAsignatura';
 
 /**
  * Un mensaje de la conversación tal y como se pinta en pantalla. Vive solo en
@@ -263,10 +264,11 @@ export function buildTeacherContext(
   const informes = d.reports.filter(r => classIds.has(r.class_id));
   if (informes.length) {
     L.push('');
-    L.push(`INFORMES COMPETENCIALES YA REDACTADOS (${informes.length}):`);
+    L.push(`INFORMES YA REDACTADOS (${informes.length}):`);
     for (const r of informes.slice(0, 20)) {
       // El informe es texto libre sobre el alumno: sin datos de contacto ni de salud
-      L.push(`· ${nombreDe(r.student_id, r.student_name)} · ${r.period} · ${textoLibreParaIA(r.text.slice(0, 220))}${r.text.length > 220 ? '…' : ''}`);
+      const texto = textoDeInforme(r);
+      L.push(`· ${nombreDe(r.student_id, r.student_name)} · ${r.period} · ${textoLibreParaIA(texto.slice(0, 220))}${texto.length > 220 ? '…' : ''}`);
     }
   }
 
