@@ -21,10 +21,10 @@ describe('el aviso al entrar en el acceso anticipado', () => {
     expect(screen.getByText('Después pasará a ser de pago.')).toBeTruthy();
     expect(screen.getByText('Tu trabajo es tuyo.')).toBeTruthy();
     expect(screen.getByText(/«Descargar mis datos»/)).toBeTruthy();
-    // Lo mismo que la portada (decisión del dueño, 9-11-2026): gratis hasta el 1 de enero de 2027, y después la oferta de lanzamiento
+    // Lo mismo que la portada (decisión del dueño, 16-12-2026): gratis hasta el 1 de septiembre de 2027, y después la oferta de lanzamiento
     const texto = document.body.textContent ?? '';
-    expect(texto).toContain('hasta el 1 de enero de 2027');
-    expect(texto).toMatch(/9,90\s€ el primer año si te suscribes hasta el 15 de abril de 2027/);
+    expect(texto).toContain('hasta el 1 de septiembre de 2027');
+    expect(texto).toMatch(/9,90\s€ el primer año si te suscribes hasta el 31 de octubre de 2027/);
     expect(texto).toMatch(/14,99\s€ al año/);
     // Ninguna duración suelta («2 meses»)
     expect(texto).not.toMatch(/\d+ (meses|días)/i);
@@ -43,6 +43,28 @@ describe('el aviso al entrar en el acceso anticipado', () => {
     fireEvent.click(boton);
     expect(onContinuar).toHaveBeenCalledTimes(1);
     expect(avisoBetaVisto()).toBe(true);
+  });
+});
+
+describe('la novedad del 16-12-2026', () => {
+  it('quien confirmó el aviso de antes lo vuelve a ver con la novedad y tiene que marcar que la ha leído', () => {
+    localStorage.setItem('aulapro_aviso_beta', '2026-11-05');
+    expect(avisoBetaVisto()).toBe(false);
+    const onContinuar = pintar();
+    expect(screen.getByText('Novedad: AulaPro será gratis hasta septiembre de 2027')).toBeTruthy();
+    expect(document.body.textContent).toContain('ya no termina el 1 de enero de 2027, sino el 1 de septiembre de 2027');
+    const boton = screen.getByRole('button', { name: 'Entrar en AulaPro' }) as HTMLButtonElement;
+    expect(boton.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: /He leído la novedad/ }));
+    fireEvent.click(boton);
+    expect(onContinuar).toHaveBeenCalledTimes(1);
+    expect(avisoBetaVisto()).toBe(true);
+  });
+
+  it('quien entra por primera vez no ve la novedad', () => {
+    pintar();
+    expect(screen.queryByText(/Novedad/)).toBeNull();
+    expect(screen.getByText('Estás en el acceso anticipado gratuito')).toBeTruthy();
   });
 });
 
