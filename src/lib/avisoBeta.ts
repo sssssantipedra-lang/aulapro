@@ -7,13 +7,20 @@
  * `VERSION_AVISO_BETA` y se vuelve a pedir. No viaja al servidor (AulaPro no guarda nada de quien usa la beta). Solo lo ve quien
  * tiene la licencia de acceso anticipado (`components/AvisoAccesoAnticipado.tsx`, `App.tsx`): fundadores y quien paga, no.
  */
-export const VERSION_AVISO_BETA = '2026-11-05';
+export const VERSION_AVISO_BETA = '2026-12-16';
+// Historia: '2026-11-05' (gratis hasta el 1-1-2027); '2026-12-16' (decisión del dueño: gratis hasta el 1-9-2027, y quien ya lo había
+// confirmado lo vuelve a leer con la novedad arriba y lo marca otra vez).
 
 const CLAVE = 'aulapro_aviso_beta';
 
 /** ¿Se confirmó en este dispositivo la versión vigente del aviso? */
 export function avisoBetaVisto(): boolean {
   try { return localStorage.getItem(CLAVE) === VERSION_AVISO_BETA; } catch { return false; }
+}
+
+/** ¿Se confirmó en este dispositivo una versión anterior? Entonces el aviso enseña arriba la novedad. */
+export function avisoBetaVistoAntes(): boolean {
+  try { const v = localStorage.getItem(CLAVE); return !!v && v !== VERSION_AVISO_BETA; } catch { return false; }
 }
 
 /** Se confirmó: no se vuelve a pedir en este dispositivo (salvo que cambie la versión). */

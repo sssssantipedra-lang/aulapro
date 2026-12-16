@@ -46,6 +46,28 @@ describe('el aviso al entrar en el acceso anticipado', () => {
   });
 });
 
+describe('la novedad del 16-12-2026', () => {
+  it('quien confirmó el aviso de antes lo vuelve a ver con la novedad y tiene que marcar que la ha leído', () => {
+    localStorage.setItem('aulapro_aviso_beta', '2026-11-05');
+    expect(avisoBetaVisto()).toBe(false);
+    const onContinuar = pintar();
+    expect(screen.getByText('Novedad: AulaPro será gratis hasta septiembre de 2027')).toBeTruthy();
+    expect(document.body.textContent).toContain('ya no termina el 1 de enero de 2027, sino el 1 de septiembre de 2027');
+    const boton = screen.getByRole('button', { name: 'Entrar en AulaPro' }) as HTMLButtonElement;
+    expect(boton.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: /He leído la novedad/ }));
+    fireEvent.click(boton);
+    expect(onContinuar).toHaveBeenCalledTimes(1);
+    expect(avisoBetaVisto()).toBe(true);
+  });
+
+  it('quien entra por primera vez no ve la novedad', () => {
+    pintar();
+    expect(screen.queryByText(/Novedad/)).toBeNull();
+    expect(screen.getByText('Estás en el acceso anticipado gratuito')).toBeTruthy();
+  });
+});
+
 describe('quién lo ve', () => {
   it('solo quien tiene la licencia de acceso anticipado y no lo ha confirmado', () => {
     expect(hayQueEnseñarAvisoBeta('beta', false)).toBe(true);
