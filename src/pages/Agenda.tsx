@@ -12,6 +12,7 @@ import {
   type ApunteDeAgenda, type CapaAgenda,
 } from '../lib/capasAgenda';
 import { useFijarClase } from '../hooks/useClaseActiva';
+import { motivoNoLectivo } from '../lib/repartoSesiones';
 import { PALETTE } from '../lib/demoData';
 import { isoDate, fromIsoDate } from '../lib/utils';
 import { grupoDeBloque } from '../lib/apoyo';
@@ -180,7 +181,9 @@ export function Agenda({
   const [selectedDate, setSelectedDate] = useState<string>(isoDate(diaPedido ?? today));
 
   // ---- weekly state ----
-  const [weekAnchor, setWeekAnchor] = useState<Date>(today);
+  const [weekAnchor, setWeekAnchor] = useState<Date>(diaPedido ?? today);
+  /** En una semana con días sin clase, enseñar también los bloques de esos días (para ver o cambiar el horario). */
+  const [verSinClase, setVerSinClase] = useState(false);
 
   // ---- block modal ----
   const [blockModalOpen, setBlockModalOpen] = useState(false);
@@ -208,6 +211,8 @@ export function Agenda({
     const e = new Set(classes.map(c => c.etapa).filter((x): x is EtapaCalendario => x === 'primaria' || x === 'eso'));
     return e.size ? [...e] : ['primaria', 'eso'];
   }, [classes]);
+  // La semana sigue el mismo calendario que el mes: en vacaciones, días no lectivos y fuera del curso no salen clases
+  const sinClase = useMemo(() => motivoNoLectivo(archivoCal, comunidad, provincia, etapasDocente), [archivoCal, comunidad, provincia, etapasDocente]);
   const etapaLabel = (e: EtapaCalendario) => (e === 'primaria' ? t('Primaria') : t('ESO'));
 
   // ---- capas de solo lectura y filtro por clase ----
@@ -267,6 +272,31 @@ export function Agenda({
 
   // ---- week dates ----
   const currentWeekDates = useMemo(() => weekDates(weekAnchor), [weekAnchor]);
+  /** Los bloques que esta semana no se dan, por el calendario escolar. */
+  const bloquesSinClase = useMemo(() => {
+    const dias = new Set(currentWeekDates.flatMap((d, i) => (sinClase(isoDate(d)) ? [i + 1] : [])));
+    return [...scheduleBlocks, ...apoyoBlocks].filter(b => dias.has(b.day)).length;
+  }, [currentWeekDates, sinClase, scheduleBlocks, apoyoBlocks]);
+  /** Un bloque creado, cambiado o movido a un día sin clase no puede desaparecer de la vista. */
+  function noPerderDeVista(dias: number[]) {
+    if (dias.some(n => currentWeekDates[n - 1] && sinClase(isoDate(currentWeekDates[n - 1])))) setVerSinClase(true);
+  }
+
+  // El mes y la semana van a la par: el día elegido en el mes lleva a su semana, y la semana, a su mes
+  function elegirDia(ds: string) {
+    setSelectedDate(ds);
+    setWeekAnchor(fromIsoDate(ds));
+    setVerSinClase(false);
+  }
+  function irASemana(d: Date) {
+    const dias = weekDates(d).map(isoDate);
+    const dia = fromIsoDate(dias.includes(hoyIso) ? hoyIso : dias[0]);
+    setWeekAnchor(dia);
+    setVerSinClase(false);
+    setSelectedDate(isoDate(dia));
+    setCalYear(dia.getFullYear());
+    setCalMonth(dia.getMonth());
+  }
 
   // ==== month navigation ====
   function prevMonth() {
@@ -280,10 +310,10 @@ export function Agenda({
 
   // ==== week navigation ====
   function prevWeek() {
-    setWeekAnchor(d => { const n = new Date(d); n.setDate(d.getDate() - 7); return n; });
+    const n = new Date(weekAnchor); n.setDate(n.getDate() - 7); irASemana(n);
   }
   function nextWeek() {
-    setWeekAnchor(d => { const n = new Date(d); n.setDate(d.getDate() + 7); return n; });
+    const n = new Date(weekAnchor); n.setDate(n.getDate() + 7); irASemana(n);
   }
 
   // ==== block form handlers ====
@@ -312,6 +342,7 @@ export function Agenda({
     } else {
       onAddBlock({ ...blockForm, id: uid() });
     }
+    noPerderDeVista([blockForm.day]);
     setBlockModalOpen(false);
   }
 
@@ -531,7 +562,7 @@ export function Agenda({
                   <div
                     key={i}
                     className={cls}
-                    onClick={() => setSelectedDate(ds)}
+                    onClick={() => elegirDia(ds)}
                     style={{ cursor: 'pointer' }}
                     title={[tituloEscolar, tituloCerca].filter(Boolean).join(' · ') || undefined}
                   >
@@ -561,7 +592,7 @@ export function Agenda({
                     key={x.ds} type="button" className="cal-cerca-dia" aria-pressed={x.ds === selectedDate}
                     onClick={() => {
                       const f = fromIsoDate(x.ds);
-                      setCalYear(f.getFullYear()); setCalMonth(f.getMonth()); setSelectedDate(x.ds);
+                      setCalYear(f.getFullYear()); setCalMonth(f.getMonth()); elegirDia(x.ds);
                     }}
                   >
                     <MarcaCerca dias={x.dias} latido={false} />
@@ -688,10 +719,19 @@ export function Agenda({
             <button className="ico-btn" onClick={nextWeek} aria-label={t('Siguiente')} title={t('Siguiente')}><ChevronRight size={18} /></button>
           </div>
 
+          {bloquesSinClase > 0 && (
+            <div className="wk-aviso">
+              <span>{t('Según el calendario escolar, esta semana hay días sin clase.')}</span>
+              <button type="button" className="btn-ghost" aria-pressed={verSinClase} onClick={() => setVerSinClase(v => !v)}>
+                {t(verSinClase ? 'Ocultar las clases de esos días' : 'Ver el horario de esos días')}
+              </button>
+            </div>
+          )}
           <HorarioSemana
+            sinClase={sinClase} verSinClase={verSinClase}
             dias={currentWeekDates} etiquetas={weekDayLabels} hoy={hoyIso} isoDe={isoDate}
             bloques={scheduleBlocks} apoyo={apoyoBlocks} eventosPorFecha={eventsByDate}
-            onEditar={openEditBlock} onMover={onUpdateBlock} onEditarEvento={openEditEvent}
+            onEditar={openEditBlock} onMover={b => { onUpdateBlock(b); noPerderDeVista([b.day]); }} onEditarEvento={openEditEvent}
             apuntesPorFecha={apuntesPorFecha} onAbrirApunte={abrirApunte} claseResaltada={claseFiltrada || undefined}
             detalleDeApunte={a => [t(CAPAS.find(c => c.id === a.capa)!.label), nombreDeClase(a.claseId), a.tipo === 'prueba' ? t(a.titulo) : a.titulo].filter(Boolean).join(' · ')}
             onAbrirApoyo={b => { requestGrupos(grupoDeBloque(b.id)); onNav('apoyo-alumnado'); }}
@@ -708,6 +748,7 @@ export function Agenda({
         onImport={(blocks, replace) => {
           if (replace) onReplaceBlocks(blocks); else blocks.forEach(onAddBlock);
           toast(t(blocks.length === 1 ? '✅ {n} sesión añadida al horario' : '✅ {n} sesiones añadidas al horario', { n: blocks.length }));
+          noPerderDeVista(blocks.map(b => b.day));
           setView('semanal');
         }}
         onNav={onNav}

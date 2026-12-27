@@ -3,6 +3,10 @@
  * como en el resto de la app. Cada mejora tiene su archivo para que varias se puedan hacer a la vez.
  */
 export const EN: Record<string, string> = {
+  "Fuera del curso": "Outside the school year",
+  "Según el calendario escolar, esta semana hay días sin clase.": "According to the school calendar, there are days without class this week.",
+  "Ver el horario de esos días": "Show the timetable for those days",
+  "Ocultar las clases de esos días": "Hide the classes on those days",
   "Poner fechas": "Set dates",
   "Poner fechas a «{grupo}»": "Set dates for «{grupo}»",
   "No se dio «{sesion}»": "«{sesion}» was not taught",
@@ -65,6 +69,10 @@ export const EN: Record<string, string> = {
 };
 
 export const CA: Record<string, string> = {
+  "Fuera del curso": "Fora del curs",
+  "Según el calendario escolar, esta semana hay días sin clase.": "Segons el calendari escolar, aquesta setmana hi ha dies sense classe.",
+  "Ver el horario de esos días": "Mostra l’horari d’aquests dies",
+  "Ocultar las clases de esos días": "Amaga les classes d’aquests dies",
   "Poner fechas": "Posa dates",
   "Poner fechas a «{grupo}»": "Posa dates a «{grupo}»",
   "No se dio «{sesion}»": "No es va fer «{sesion}»",

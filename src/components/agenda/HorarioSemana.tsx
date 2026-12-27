@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GripVertical } from 'lucide-react';
 import type { CalEvent, ScheduleBlock } from '../../types';
 import { colorDeCapa, type ApunteDeAgenda } from '../../lib/capasAgenda';
+import type { MotivoSalto } from '../../lib/repartoSesiones';
 import { useI18n } from '../../i18n';
 import { diasSiCerca, textoDeFalta } from '../../lib/notificaciones';
 import { CLASE_CERCA, MarcaCerca } from '../MarcaCerca';
@@ -41,18 +42,26 @@ interface Props {
   detalleDeApunte?: (a: ApunteDeAgenda) => string;
   /** Con el filtro por clase puesto, los bloques de las demás clases se atenúan. */
   claseResaltada?: string;
+  /** Por qué ese día no hay clase según el calendario escolar (el mismo del mes); `null` si la hay. */
+  sinClase?: (iso: string) => MotivoSalto | null;
+  /** Enseña también, atenuados, los bloques de los días sin clase: para ver o cambiar el horario en vacaciones. */
+  verSinClase?: boolean;
 }
+
+/** El color del día en la semana: el mismo que en el mes. */
+const claseDeMotivo = (m: MotivoSalto | null) => (!m ? '' : m.tipo === 'vacaciones' ? ' vacaciones' : m.tipo === 'no-lectivo' ? ' no-lectivo' : ' fuera-de-curso');
 
 interface Arrastre { id: string; nuevo: ScheduleBlock }
 
 export function HorarioSemana({
   dias, etiquetas, hoy, bloques, apoyo, eventosPorFecha, isoDe, onEditar, onMover, onAbrirApoyo, onEditarEvento,
-  apuntesPorFecha = {}, onAbrirApunte, detalleDeApunte, claseResaltada,
+  apuntesPorFecha = {}, onAbrirApunte, detalleDeApunte, claseResaltada, sinClase, verSinClase = false,
 }: Props) {
   const { t } = useI18n();
   const rango = rangoHorario([...bloques, ...apoyo]);
   const alto = (rango.hasta - rango.desde) * PX_POR_MIN;
   const horas = Array.from({ length: (rango.hasta - rango.desde) / 60 + 1 }, (_, i) => rango.desde + i * 60);
+  const motivos = dias.map(d => sinClase?.(isoDe(d)) ?? null);
   const apoyoIds = new Set(apoyo.map(b => b.id));
 
   const columnas = useRef<(HTMLDivElement | null)[]>([]);
@@ -158,9 +167,10 @@ export function HorarioSemana({
         // Los eventos a 5 días o menos parpadean al entrar y se quedan marcados; el día dice cuánto falta
         const cerca = (eventosPorFecha[ds] ?? []).length > 0 ? diasSiCerca(ds, hoy) : null;
         return (
-          <div key={di} ref={el => { cabeceras.current[di] = el; }} className={`wk-dia${ds === hoy ? ' hoy' : ''}`}>
+          <div key={di} ref={el => { cabeceras.current[di] = el; }} className={`wk-dia${ds === hoy ? ' hoy' : ''}${claseDeMotivo(motivos[di])}`}>
             <div className="wk-dia-n">{etiquetas[di]}</div>
             <div className="wk-dia-f">{d.getDate()}</div>
+            {motivos[di] && <div className="wk-escolar">{'nombre' in motivos[di] ? t(motivos[di].nombre) : t('Fuera del curso')}</div>}
             {cerca !== null && <MarcaCerca dias={cerca} latido={false} className="wk-cerca" />}
             {(eventosPorFecha[ds] ?? []).map(ev => (
               <button
@@ -193,12 +203,14 @@ export function HorarioSemana({
       {/* Un día por columna */}
       {dias.map((d, di) => {
         const dayNum = di + 1;
-        const colocados = colocarDia([...bloques, ...apoyo].filter(b => b.day === dayNum), rango.desde);
+        // En vacaciones, en un día no lectivo o fuera del curso no hay clases, como en el mes
+        const libre = motivos[di] !== null;
+        const colocados = libre && !verSinClase ? [] : colocarDia([...bloques, ...apoyo].filter(b => b.day === dayNum), rango.desde);
         const destino = arrastre?.nuevo.day === dayNum ? arrastre.nuevo : null;
         return (
           <div
             key={`col-${dayNum}`} ref={el => { columnas.current[di] = el; }}
-            className={`wk-col${isoDe(d) === hoy ? ' hoy' : ''}`}
+            className={`wk-col${isoDe(d) === hoy ? ' hoy' : ''}${claseDeMotivo(motivos[di])}`}
             style={{ height: alto, backgroundSize: `100% ${60 * PX_POR_MIN}px` }}
           >
             {colocados.map(({ bloque: b, arriba, alto: durPx, carril, carriles }) => {
@@ -208,7 +220,7 @@ export function HorarioSemana({
               return (
                 <div
                   key={b.id} role="button" tabIndex={0}
-                  className={`wk-bloque${esApoyo ? ' apoyo' : ''}${movido ? ' origen' : ''}${claseResaltada && b.class_id !== claseResaltada ? ' de-otra-clase' : ''}`}
+                  className={`wk-bloque${esApoyo ? ' apoyo' : ''}${movido ? ' origen' : ''}${libre ? ' sin-clase' : ''}${claseResaltada && b.class_id !== claseResaltada ? ' de-otra-clase' : ''}`}
                   style={{ ...e, background: b.color }}
                   data-inicio={b.time_start} data-dia={b.day}
                   aria-label={`${b.subject}, ${b.time_start}–${b.time_end}`}

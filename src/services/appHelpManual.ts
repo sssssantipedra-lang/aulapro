@@ -324,7 +324,12 @@ Para empezar de cero, «Borrar horario» (en el menú «Horario») quita todas l
 confirmación; los eventos del calendario no se tocan.
 CALENDARIO ESCOLAR: con un perfil de la Comunitat Valenciana, Cataluña,
 Madrid o Andalucía, la vista mensual sombrea los días no lectivos de la comunidad y pinta
-las vacaciones (Navidad, Semana Santa o Pascua) como una franja. Al pulsar un
+las vacaciones (Navidad, Semana Santa o Pascua) como una franja. La vista semanal
+sigue el mismo calendario: en vacaciones, en un día no lectivo o fuera del curso
+no salen las clases de ese día, y su cabecera dice por qué; «Ver el horario de
+esos días» las enseña atenuadas, para consultar o cambiar el horario. El día
+elegido en el mes abre su semana, y al pasar de semana el mes la sigue. Un
+festivo local apuntado como evento no quita las clases de ese día. Al pulsar un
 día se ve su nombre, y también el primer y el último día de clase de Primaria y
 de la ESO. Debajo del mes sale de qué norma sale. Los festivos locales dependen
 del municipio: se añaden como un evento. No se guarda entre los eventos del

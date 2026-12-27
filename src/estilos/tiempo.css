@@ -76,6 +76,13 @@
 .ag-apunte-hecho { display:inline-flex; align-items:center; gap:3px; margin-left:8px; color:var(--ok-fg, #15803d); font-weight:700; }
 .wk-event.wk-apunte { border-left-style:dotted; background:transparent; box-shadow:inset 0 0 0 0.5px color-mix(in srgb, var(--ev-c) 45%, var(--border)); }
 .wk-bloque.de-otra-clase { opacity:.3; }
+/* Los días sin clase del calendario escolar, con los colores del mes */
+.wk-dia.vacaciones, .wk-col.vacaciones { background-color:color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.wk-dia.no-lectivo, .wk-col.no-lectivo { background-color:color-mix(in srgb, var(--danger) 9%, var(--card)); }
+.wk-dia.fuera-de-curso, .wk-col.fuera-de-curso { background-color:var(--surface-2); }
+.wk-escolar { margin-top:2px; font-size:11px; line-height:1.25; font-weight:700; color:var(--text); overflow-wrap:anywhere; }
+.wk-bloque.sin-clase { opacity:.45; }
+.wk-aviso { position:sticky; left:0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin-bottom:10px; font-size:13px; color:var(--text-2); }
 .wk-event.wk-apunte.hecho { color:var(--text-3); text-decoration:line-through; }
 @media (max-width:640px) {
   .ag-filtro { width:100%; }
