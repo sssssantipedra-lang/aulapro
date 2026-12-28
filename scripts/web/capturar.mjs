@@ -604,14 +604,14 @@ await pestana('Recursos');
   // Resumen · Fichas · Juegos. «Fichas» es la pantalla de crear con «Mis fichas» debajo; «Juegos», la galería
   const FICHAS = [[/El viaje del agua/, 'go:ficha'], [/El drag/, 'go:lectura'], [/Tarjetas interactivas/, 'go:tarjetas-panel'], [/^Nueva ficha$/, 'go:recursos-crear']];
   await arriba();
-  await pantalla('recursos', 'Recursos', 'documentos', { extra: VISTAS_RECURSOS, rutas: [[/^Fichas/, 'go:recursos-crear'], [/^Juegos para la clase/, 'go:recursos-juegos']] });
+  await pantalla('recursos', 'Recursos', 'documentos', { extra: VISTAS_RECURSOS, rutas: [[/^Fichas/, 'go:recursos-crear'], [/^Juegos para la clase/, 'go:recursos-juegos'], ...FICHAS] });
   await vistaRecursos('Fichas');
   // Con la quinta tarjeta («Al instante»), las fichas guardadas quedan debajo de lo que se ve: lo que asoma de «Mis fichas»
   // lleva a la misma pantalla bajada hasta ellas, y desde ahí se abre cada una
   const titulo = page.locator('main .card-ttl', { hasText: /^Mis fichas$/ }).first();
   const b = await titulo.boundingBox();
   const asoma = b && b.y < H - 24 ? [[SB + 24, r(b.y - 14), W - 24, H, 'go:recursos-fichas', 'Mis fichas']] : [];
-  await pantalla('recursos-crear', 'Recursos: fichas', 'documentos', { extra: VISTAS_RECURSOS, rutas: FICHAS, mas: asoma });
+  await pantalla('recursos-crear', 'Recursos: fichas', 'documentos', { extra: VISTAS_RECURSOS, rutas: [[/^Ir a Mis fichas/, 'go:recursos-fichas'], ...FICHAS], mas: asoma });
   const baja = b ? Math.max(0, r(b.y - 90)) : 0;
   await pantalla('recursos-fichas', 'Recursos: mis fichas', 'documentos', { scroll: baja, extra: VISTAS_RECURSOS, rutas: FICHAS });
   await vistaRecursos('Juegos');
