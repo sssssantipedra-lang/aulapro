@@ -253,7 +253,7 @@ export interface SdaRequest {
   materiasOficiales?: Record<string, string | null>;
   /** Cómo es el grupo: ritmos, apoyos, lo que convenga tener en cuenta. */
   contextoClase: string;
-  /** El modelo que elige el docente para empezar (`modelosParaSda`); sin él, Gemini 4 Hydrogen. */
+  /** El modelo que elige el docente para empezar (`modelosParaSda`); sin él, Gemini Helium. */
   modelo?: string;
   metodologia: string;
   /** Resúmenes de los documentos que haya subido (normativa, programación…). */
@@ -1003,7 +1003,7 @@ export async function generateSda(
     maxOutputTokens: 32768,
     responseSchema: conObjetivosOficiales(req.ef ? SDA_SCHEMA_EF : SDA_SCHEMA, oficialesOE),
     thinkingLevel: 'medium',
-    // Gemini 4 Hydrogen y, si se acaba su cupo, 3.8 Flash y 3.5 Flash-Lite; o el que elija el docente primero (ver `SDA_MODELS`)
+    // Gemini Helium y, si se acaba su cupo o se corta, Hydrogen, 3.8 Flash y 3.5 Flash-Lite; o el que elija el docente primero (ver `SDA_MODELS`)
     models: modelosParaSda(req.modelo),
   });
   if (!raw) return null;

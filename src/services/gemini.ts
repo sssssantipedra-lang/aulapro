@@ -8,7 +8,7 @@
  */
 
 import { ocupar } from '../lib/ocupado';
-import { abrirClaveIA, claveCambiada } from '../lib/claveIA';
+import { abrirClaveIA, apuntarVerificacion, claveCambiada } from '../lib/claveIA';
 import { codigosDePeticion, currentPseudonymizer, privacyInstruction, type Pseudonymizer } from './privacy';
 
 /** Los correos electrónicos nunca le hacen falta a la IA: se quitan de todo lo que se envía. */
@@ -32,13 +32,13 @@ export const MAIN_MODEL = 'gemini-3.8-flash';
 const LITE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'] as const;
 
 /**
- * Las situaciones de aprendizaje (16-11-2026, decisión del dueño): Gemini 4 Hydrogen, el más capaz con la cuenta
- * gratuita (estable desde el 12-11-2026, en el plan gratuito y en `generateContent`; rechaza `thinkingLevel: 'minimal'`).
- * Si se queda sin cupo o no responde, Gemini 3.8 Flash y, en último lugar, Gemini 3.5 Flash-Lite. El resto de la app
- * (rúbricas, fichas, informes…) sigue con `modelsFor`.
+ * Las situaciones de aprendizaje: Gemini Helium (28-12-2026, decisión del dueño; antes, Gemini 4 Hydrogen, al que
+ * sucede). Comprobado ese día en la documentación de Google: estable, en el plan gratuito y en `generateContent`.
+ * Si se queda sin cupo, no responde o corta la respuesta a medias, Hydrogen, después Gemini 3.8 Flash y, en último
+ * lugar, Gemini 3.5 Flash-Lite. El resto de la app (rúbricas, fichas, informes…) sigue con `modelsFor`.
  */
-export const SDA_MODEL = 'gemini-4-hydrogen';
-export const SDA_MODELS = [SDA_MODEL, MAIN_MODEL, 'gemini-3.5-flash-lite'] as const;
+export const SDA_MODEL = 'gemini-helium';
+export const SDA_MODELS = [SDA_MODEL, 'gemini-4-hydrogen', MAIN_MODEL, 'gemini-3.5-flash-lite'] as const;
 
 /**
  * El orden para una SdA si el docente elige modelo (16-11-2026, petición del dueño): el elegido primero y, si se le
@@ -53,11 +53,8 @@ export function modelosParaSda(elegido?: string | null): string[] {
 /** «gemini-3.5-flash-lite» → «Gemini 3.5 Flash-Lite», para enseñarlo al docente. */
 export function nombreModelo(id: string): string {
   return id.replace(/^gemini-/, 'Gemini ').replace(/-flash-lite$/, ' Flash-Lite')
-    .replace(/-([a-z])/g, (_, c: string) => ` ${c.toUpperCase()}`);
+    .replace(/[ -]([a-z])/g, (_, c: string) => ` ${c.toUpperCase()}`);
 }
-
-/** Red de seguridad para que la IA nunca deje de funcionar. */
-const LEGACY_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'] as const;
 
 /**
  * Qué modelos probar, en orden. Las tareas grandes (razonamiento medio o alto,
@@ -68,8 +65,8 @@ const LEGACY_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'] as const;
 export function modelsFor(options: Pick<GeminiOptions, 'thinkingLevel' | 'maxOutputTokens'> = {}): string[] {
   const heavy = options.thinkingLevel === 'high' || options.thinkingLevel === 'medium' || (options.maxOutputTokens ?? 0) >= 8192;
   return heavy
-    ? [MAIN_MODEL, ...LITE_MODELS, ...LEGACY_MODELS]
-    : [...LITE_MODELS, MAIN_MODEL, ...LEGACY_MODELS];
+    ? [MAIN_MODEL, ...LITE_MODELS]
+    : [...LITE_MODELS, MAIN_MODEL];
 }
 
 /* ── Idioma de las respuestas ── */
@@ -168,7 +165,7 @@ export function mainModelPausedUntil(): number | null {
   return cupoAgotadoHasta(MAIN_MODEL);
 }
 
-/** Los modelos cuyo cupo de hoy se enseña al docente: los de la SdA (Hydrogen, 3.8 Flash y 3.5 Flash-Lite). */
+/** Los modelos cuyo cupo de hoy se enseña al docente: los de la SdA (`SDA_MODELS`). */
 export const MODELOS_CON_CUPO = SDA_MODELS;
 
 /** Dónde ve el docente su uso y sus límites exactos (enlace de la documentación de Google, comprobado el 16-11-2026). */
@@ -269,7 +266,17 @@ interface GeminiCallbacks {
 /** El estado que devuelve `callModel` cuando el modelo no ha respondido a tiempo (ver `ESPERA_RESPUESTA_MS`). */
 const SIN_RESPUESTA = -1;
 
+/**
+ * Algunos proyectos gratuitos piden comprobar con el móvil que hay una persona detrás: Google contesta 403 a todos los
+ * modelos, con la página donde se hace. Aquí se saca esa página, y solo si es la de AI Studio.
+ */
+export function paginaDeVerificacion(apiMessage: string): string | null {
+  const url = /https:\/\/aistudio\.google\.com\/verify\?project=[\w-]+/.exec(apiMessage)?.[0];
+  return url ?? (/must be verified|VERIFICATION_REQUIRED/i.test(apiMessage) ? 'https://aistudio.google.com/projects' : null);
+}
+
 function friendlyError(status: number, apiMessage: string): string {
+  if (status === 403 && paginaDeVerificacion(apiMessage)) return 'Google pide verificar tu cuenta una vez, con el móvil, antes de usar la IA gratuita. Sigue los pasos de la ventana que se ha abierto.';
   if (status === 401 || (status === 400 && /api key/i.test(apiMessage))) return 'La clave API no es válida. Revísala en Configuración.';
   if (status === 403) return 'La clave API no tiene permiso para usar Gemini. Genera una nueva en Google AI Studio.';
   if (status === 429) {
@@ -282,8 +289,8 @@ function friendlyError(status: number, apiMessage: string): string {
 }
 
 /**
- * Cuánto razona el modelo antes de responder. Solo lo entienden las familias
- * Gemini 3 y 4; en los modelos 2.x del respaldo no se manda (ver `callModel`).
+ * Cuánto razona el modelo antes de responder. Lo entienden todos desde Gemini 3;
+ * a un modelo 1.x o 2.x no se le manda (ver `callModel`).
  */
 export type ThinkingLevel = 'minimal' | 'low' | 'medium' | 'high';
 
@@ -293,13 +300,15 @@ export type ThinkingLevel = 'minimal' | 'low' | 'medium' | 'high';
  * cuanto hay que razonar un poco; `low` cuesta apenas nada más.
  */
 const DEFAULT_THINKING: ThinkingLevel = 'low';
+const DE_FABRICA_ALTO: ReadonlySet<string> = new Set([SDA_MODEL, 'gemini-4-hydrogen']);
 
 /**
- * `thinking_level` es de las familias Gemini 3 y 4; los 2.x usan otro mecanismo. Sin él, Gemini 4 Hydrogen razonaría
- * en `high`, su nivel por defecto: más lento y con más gasto de cupo que el `medium` que pide la SdA.
+ * `thinking_level` es de Gemini 3 en adelante (Helium no lleva número en el nombre); los 1.x y 2.x usan otro
+ * mecanismo. Sin él, Helium y Hydrogen razonarían en `high`, su nivel por defecto: más lento y con más gasto de cupo
+ * que el `medium` que pide la SdA.
  */
 export function supportsThinkingLevel(model: string): boolean {
-  return /^gemini-[34]/.test(model);
+  return /^gemini-(?![12]\.)/.test(model);
 }
 
 /** Ajustes opcionales de una llamada. Sin ellos, todo sigue como siempre. */
@@ -361,16 +370,18 @@ export const ESPERA_RESPUESTA_MS = 30_000;
  * «data: {…}» con un trozo. Se juntan los trozos de texto, sin los
  * razonamientos (`thought`), que no son la respuesta.
  */
-export function textoDeSse(raw: string): { text: string } | { status: number; message: string } {
+export function textoDeSse(raw: string): { text: string; fin?: string } | { status: number; message: string } {
   let text = '';
+  let fin: string | undefined;
   for (const linea of raw.split(/\r?\n/)) {
     if (!linea.startsWith('data:')) continue;
-    let evento: { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[]; error?: { code?: number; message?: string } };
+    let evento: { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[]; error?: { code?: number; message?: string } };
     try { evento = JSON.parse(linea.slice(5)); } catch { continue; }
     if (evento.error) return { status: evento.error.code ?? 500, message: evento.error.message ?? '' };
     for (const p of evento.candidates?.[0]?.content?.parts ?? []) if (!p.thought) text += p.text ?? '';
+    fin = evento.candidates?.[0]?.finishReason ?? fin;
   }
-  return { text };
+  return { text, ...(fin ? { fin } : {}) };
 }
 
 /** Lee el cuerpo entero; `vivo` se llama cada vez que llega algo. */
@@ -400,7 +411,7 @@ async function callModel(
    * seguiría viajando, que es justo lo que el reintento quiere evitar.
    */
   omitirRazonamiento = false,
-): Promise<{ text: string } | { status: number; message: string }> {
+): Promise<{ text: string; cortada?: boolean } | { status: number; message: string }> {
   const contents = [
     ...(options.history ?? []).map(turn => ({ role: turn.role, parts: [{ text: turn.text }] })),
     { role: 'user', parts: userParts },
@@ -415,8 +426,8 @@ async function callModel(
   // 3.5 Flash-Lite) y cada llamada acababa en el reintento sin razonamiento.
   // `minimal` solo lo aceptan los Flash-Lite; a los demás se les pide `low`.
   if (!omitirRazonamiento && supportsThinkingLevel(model)) {
-    // Hydrogen, en `medium` si no se pide otro (decisión del dueño, 16-11-2026): su nivel de fábrica es `high`
-    const nivel = options.thinkingLevel ?? (model === SDA_MODEL ? 'medium' : DEFAULT_THINKING);
+    // Helium y Hydrogen, en `medium` si no se pide otro (decisión del dueño, 16-11-2026): su nivel de fábrica es `high`
+    const nivel = options.thinkingLevel ?? (DE_FABRICA_ALTO.has(model) ? 'medium' : DEFAULT_THINKING);
     generationConfig.thinkingConfig = { thinkingLevel: nivel === 'minimal' && !/lite/.test(model) ? 'low' : nivel };
   }
   if (options.responseSchema) {
@@ -457,7 +468,10 @@ async function callModel(
     if ('status' in r) return r;
     const text = r.text.trim();
     if (!text) return { status: 0, message: 'La IA devolvió una respuesta vacía.' };
-    return { text: fixStrayEscapes(text) };
+    const limpio = fixStrayEscapes(text);
+    // Cortada a medias (sin sitio, o la conexión se fue): un JSON que no se cierra no le sirve a nadie
+    const cortada = !!options.responseSchema && r.fin !== 'STOP' && /^[[{]/.test(limpio) && parseGeminiJson(limpio) === null;
+    return cortada ? { text: limpio, cortada } : { text: limpio };
   } catch (e) {
     if (control.signal.aborted) return { status: SIN_RESPUESTA, message: '' };
     throw e;
@@ -550,6 +564,8 @@ export async function callGemini(
     });
 
     let lastError = '';
+    /** La primera respuesta cortada: si nadie la termina, es lo que hay. */
+    let aMedias: { text: string; model: string } | null = null;
     const order = options.models ?? modelsFor(options);
     // Los que se quedaron sin cupo se saltan; si todos lo están, se prueban igualmente
     const ready = order.filter(m => !isCoolingDown(m));
@@ -576,12 +592,21 @@ export async function callGemini(
           if ('text' in otra && !pareceSinTildes(otra.text)) result = otra;
         }
 
-        if ('text' in result) { callbacks.onModel?.(model); return privacy.unmask(result.text); }
+        if ('text' in result) {
+          // Cortada a medias: el siguiente de la lista la hace entera
+          if (result.cortada) { aMedias ??= { text: result.text, model }; continue; }
+          apuntarVerificacion(null);
+          callbacks.onModel?.(model);
+          return privacy.unmask(result.text);
+        }
 
         lastError = friendlyError(result.status, result.message);
         if (result.status === 429) markExhausted(model, result.message);
         // Callado: el siguiente de la lista, y un rato sin volver a este
         if (result.status === SIN_RESPUESTA) sinRespuesta.set(model, Date.now() + SIN_RESPUESTA_PAUSA_MS);
+        // Sin verificar, el proyecto no puede usar ningún modelo: no hay siguiente que valga
+        const verificar = result.status === 403 ? paginaDeVerificacion(result.message) : null;
+        if (verificar) { apuntarVerificacion(verificar); abrirClaveIA(); break; }
         // Solo un 400 o un 401 (clave no válida) detiene toda la cadena: eso
         // fallaría igual en cualquier modelo. Un 403 aquí no tiene por qué
         // significar que la clave esté mal en general, solo que le falta
@@ -594,6 +619,7 @@ export async function callGemini(
       }
     }
 
+    if (aMedias) { callbacks.onModel?.(aMedias.model); return privacy.unmask(aMedias.text); }
     callbacks.onError?.(lastError || 'No se pudo obtener respuesta de la IA.');
     return null;
   } finally {

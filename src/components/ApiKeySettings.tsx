@@ -29,7 +29,7 @@ export function ApiKeySettings() {
         <summary><Gauge size={15} aria-hidden="true" />{t('¿Cuánto da de sí el plan gratuito?')}</summary>
         <div className="ak-plan"><div>
           <span>
-            {t('Las situaciones de aprendizaje usan Gemini 4 Hydrogen y, si se acaba su cupo, Gemini 3.8 Flash. Las demás tareas grandes (fichas, informes, rúbricas y dianas) usan Gemini 3.8 Flash, que da para unas 20 al día, y todo lo demás, Gemini 3.5 Flash-Lite, con unas 500 al día. Si un modelo gasta su cupo, la aplicación sigue sola con el siguiente. El cupo se renueva cada día a las 9:00.')}
+            {t('Las situaciones de aprendizaje usan Gemini Helium y, si se acaba su cupo o se corta, siguen solas con Gemini 4 Hydrogen, Gemini 3.8 Flash y Gemini 3.5 Flash-Lite. Las demás tareas grandes (fichas, informes, rúbricas y dianas) usan Gemini 3.8 Flash, que da para unas 20 al día, y todo lo demás, Gemini 3.5 Flash-Lite, con unas 500 al día. Si un modelo gasta su cupo, la aplicación sigue sola con el siguiente. El cupo se renueva cada día a las 9:00.')}
           </span>
           {saved && <CupoModelos />}
         </div></div>

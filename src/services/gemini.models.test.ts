@@ -71,22 +71,57 @@ describe('reparto de modelos', () => {
 });
 
 describe('situaciones de aprendizaje (16-11-2026)', () => {
-  it('Gemini 4 Hydrogen primero; si se le acaba el cupo, 3.8 Flash; y 3.5 Flash-Lite en último lugar', async () => {
+  it('Gemini Helium primero; si se le acaba el cupo, Hydrogen, 3.8 Flash y, en último lugar, 3.5 Flash-Lite', async () => {
     const { SDA_MODELS } = await import('./gemini');
-    expect([...SDA_MODELS]).toEqual(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
-    responder = m => (m === 'gemini-4-hydrogen' ? { ok: false, status: 429, message: 'Quota exceeded per day' } : { ok: true });
+    expect([...SDA_MODELS]).toEqual(['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    responder = m => (m === 'gemini-helium' ? { ok: false, status: 429, message: 'Quota exceeded per day' } : { ok: true });
     expect(await callGemini('s', 'u', [], {}, { models: SDA_MODELS, thinkingLevel: 'medium' })).toBe('listo');
-    expect(pedidos).toEqual(['gemini-4-hydrogen', 'gemini-3.8-flash']);
-    // Al día siguiente de agotarlo, hasta que se renueva, ya no se le llama
+    expect(pedidos).toEqual(['gemini-helium', 'gemini-4-hydrogen']);
+    // Hasta que se renueva, ya no se le llama; y si caen los siguientes, el más ligero
     pedidos = [];
-    responder = m => (m === 'gemini-3.8-flash' ? { ok: false, status: 429, message: 'Quota exceeded per day' } : { ok: true });
+    responder = m => (m !== 'gemini-3.5-flash-lite' ? { ok: false, status: 429, message: 'Quota exceeded per day' } : { ok: true });
     expect(await callGemini('s', 'u', [], {}, { models: SDA_MODELS, thinkingLevel: 'medium' })).toBe('listo');
-    expect(pedidos).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    expect(pedidos).toEqual(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+  });
+
+  it('si Google falla (500, 503) o el modelo no existe para esa clave, también se pasa al siguiente', async () => {
+    const { SDA_MODELS } = await import('./gemini');
+    responder = m => (m === 'gemini-helium' ? { ok: false, status: 503, message: 'overloaded' } : m === 'gemini-4-hydrogen' ? { ok: false, status: 404 } : { ok: true });
+    expect(await callGemini('s', 'u', [], {}, { models: SDA_MODELS })).toBe('listo');
+    expect(pedidos).toEqual(['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash']);
+  });
+
+  it('una respuesta cortada a medias la hace entera el siguiente; si nadie puede, queda la que hay', async () => {
+    const trozo = (text: string, finishReason: string) => new Response(`data: ${JSON.stringify({ candidates: [{ finishReason, content: { parts: [{ text }] } }] })}\n\n`, { status: 200 });
+    const vistos: string[] = [];
+    const opciones = { models: ['gemini-helium', 'gemini-4-hydrogen'], responseSchema: { type: 'OBJECT' } };
+    vi.stubGlobal('fetch', async (url: string) => (url.includes('helium') ? trozo('{"titulo":"Los vol', 'MAX_TOKENS') : trozo('{"titulo":"Los volcanes"}', 'STOP')));
+    expect(await callGemini('s', 'u', [], { onModel: m => vistos.push(m) }, opciones)).toBe('{"titulo":"Los volcanes"}');
+    vi.stubGlobal('fetch', async () => trozo('{"titulo":"Los vol', 'MAX_TOKENS'));
+    expect(await callGemini('s', 'u', [], { onModel: m => vistos.push(m) }, opciones)).toBe('{"titulo":"Los vol');
+    expect(vistos).toEqual(['gemini-4-hydrogen', 'gemini-helium']);
+  });
+
+  it('si Google pide verificar la cuenta con el móvil, no prueba más modelos y guarda su página', async () => {
+    const { paginaPorVerificar, ventanaClaveAbierta, cerrarClaveIA } = await import('../lib/claveIA');
+    const errores: string[] = [];
+    responder = () => ({ ok: false, status: 403, message: 'Project 123 must be verified before it can use the Gemini API Free tier. Verify the project at https://aistudio.google.com/verify?project=123, or set up billing.' });
+    await callGemini('s', 'u', [], { onError: m => errores.push(m) }, { thinkingLevel: 'high' });
+    expect(pedidos).toHaveLength(1);
+    expect(errores[0]).toMatch(/verificar tu cuenta/);
+    expect(paginaPorVerificar()).toBe('https://aistudio.google.com/verify?project=123');
+    expect(ventanaClaveAbierta()).toBe(true);
+    cerrarClaveIA();
+    // Verificada, la primera respuesta lo da por hecho
+    responder = () => ({ ok: true });
+    await callGemini('s', 'u');
+    expect(paginaPorVerificar()).toBeNull();
   });
 
   it('a Gemini 4 se le manda el nivel de razonamiento (sin él, Hydrogen iría en «high»)', async () => {
     const { supportsThinkingLevel } = await import('./gemini');
     expect(supportsThinkingLevel('gemini-4-hydrogen')).toBe(true);
+    expect(supportsThinkingLevel('gemini-helium')).toBe(true);
     expect(supportsThinkingLevel('gemini-3.8-flash')).toBe(true);
     expect(supportsThinkingLevel('gemini-2.5-flash')).toBe(false);
   });
@@ -95,14 +130,15 @@ describe('situaciones de aprendizaje (16-11-2026)', () => {
 describe('elegir el modelo de la SdA y saber cuál contestó (16-11-2026)', () => {
   it('el elegido va primero y, si se le acaba el cupo, los demás en su orden; uno que no está en la lista no cuenta', async () => {
     const { modelosParaSda } = await import('./gemini');
-    expect(modelosParaSda()).toEqual(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
-    expect(modelosParaSda('gemini-3.8-flash')).toEqual(['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
-    expect(modelosParaSda('gemini-99-ultra')).toEqual(['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    expect(modelosParaSda()).toEqual(['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    expect(modelosParaSda('gemini-3.8-flash')).toEqual(['gemini-3.8-flash', 'gemini-helium', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
+    expect(modelosParaSda('gemini-99-ultra')).toEqual(['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
   });
 
   it('el nombre que ve el docente', async () => {
     const { nombreModelo } = await import('./gemini');
     expect(nombreModelo('gemini-4-hydrogen')).toBe('Gemini 4 Hydrogen');
+    expect(nombreModelo('gemini-helium')).toBe('Gemini Helium');
     expect(nombreModelo('gemini-3.8-flash')).toBe('Gemini 3.8 Flash');
     expect(nombreModelo('gemini-3.5-flash-lite')).toBe('Gemini 3.5 Flash-Lite');
   });

@@ -41,7 +41,7 @@ export default {
       } },
     // Lo que se ve de Google AI Studio es una grabación real (clips/aistudio.mp4), puesta encima en el montaje
     { texto: 'En Google AI Studio, lee y marca la casilla que te pide Google, y pulsa «Continuar». Después, abre «Get API key», crea una clave de API y cópiala con este icono.', clip: 'aistudio.mp4',
-      hacer: async p => { await clave(p); await mover(p, p.getByText('Crea y copia la clave')); } },
+      hacer: async p => { await clave(p); await mover(p, p.getByText('Copia tu clave y vuelve')); } },
     { texto: 'Vuelve a AulaPro y pulsa «Pegar mi clave». La aplicación comprueba que funciona.',
       hacer: async p => { await clicar(p, p.getByRole('button', { name: /Pegar mi clave/ })); } },
     { texto: 'Listo. Tu clave se queda en tu equipo y no se comparte.',

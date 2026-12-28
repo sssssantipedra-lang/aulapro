@@ -63,6 +63,9 @@ describe('AulaPro', () => {
       await user.selectOptions(screen.getByLabelText(/Comunidad autónoma/), 'madrid');
       await user.click(screen.getByRole('button', { name: 'Empezar a usar AulaPro' }));
 
+      // Un perfil nuevo empieza por la guía de la primera vez, que se puede saltar
+      expect(await screen.findByRole('heading', { name: '¿A quién das clase?' })).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'Saltar la guía' }));
       expect(await screen.findByRole('button', { name: 'Comunidad autónoma: Comunidad de Madrid' })).toBeTruthy();
       // Ya la ha elegido: nadie le vuelve a preguntar
       expect(screen.queryByRole('dialog', { name: 'Elige tu comunidad autónoma' })).toBeNull();
@@ -74,6 +77,7 @@ describe('AulaPro', () => {
       await user.click(await screen.findByText('Explorar con datos de ejemplo'));
 
       expect(await screen.findByRole('button', { name: 'Comunidad autónoma: Comunitat Valenciana' })).toBeTruthy();
+      expect(screen.queryByRole('heading', { name: '¿A quién das clase?' })).toBeNull();
       expect(screen.queryByRole('dialog', { name: 'Elige tu comunidad autónoma' })).toBeNull();
     });
 

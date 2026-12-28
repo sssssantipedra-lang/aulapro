@@ -144,7 +144,7 @@ Reglas de cálculo que comparten todas las pantallas:
    - Un nombre de pila que comparten varios alumnos («Ana») lleva su propio código.
    - **Quita los correos** de todo lo que envía.
 2. **Añade la instrucción de privacidad** (escribir los códigos tal cual y con lenguaje neutro) y la del idioma de salida (castellano, catalán o inglés).
-3. **Elige el modelo.** Las tareas pesadas (razonamiento alto o salidas largas) empiezan por `gemini-3.8-flash`; las ligeras, por los Flash-Lite. Si uno falla o se queda sin cupo, pasa al siguiente.
+3. **Elige el modelo.** Las tareas pesadas (razonamiento alto o salidas largas) empiezan por `gemini-3.8-flash`; las ligeras, por los Flash-Lite. Las situaciones de aprendizaje, por `gemini-helium` (`SDA_MODELS`). Si uno falla, se queda sin cupo, calla 30 segundos o corta un JSON a medias, pasa al siguiente.
 4. **Pide la respuesta por partes.** Si en 30 segundos no llega nada, prueba con otro modelo.
 5. **Repara la respuesta.** Arregla letras mal codificadas y, si una respuesta larga en castellano o catalán viene sin ninguna tilde, la pide otra vez.
 6. **Devuelve los nombres.** Al volver, cambia los códigos de **esa petición** por los nombres reales. Un código que la IA copie mal o se invente no pasa el dígito de control y no se convierte en ningún alumno.

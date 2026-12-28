@@ -105,7 +105,8 @@ await ctx.close();
 await browser.close();
 if (ENSAYO) { console.log(`${id}: ensayo ${fallos.length ? 'con fallos en ' + fallos.join(', ') : 'sin fallos'}`); process.exit(fallos.length ? 1 : 0); }
 
-const webm = fs.readdirSync(tmp).find(f => f.endsWith('.webm'));
+// Una pestaña que se abre a mitad (AI Studio) deja su propio .webm, casi vacío: el bueno es el mayor
+const webm = fs.readdirSync(tmp).filter(f => f.endsWith('.webm')).sort((a, b) => fs.statSync(path.join(tmp, b)).size - fs.statSync(path.join(tmp, a)).size)[0];
 // SIN_SUBS=1: sin subtítulos (para quien quiere ponerlos él); SALIDA=carpeta: dónde dejarlo (por defecto, la web)
 const OUT = process.env.SALIDA ? path.resolve(process.env.SALIDA) : path.join(RAIZ, 'web/sitio/assets/videos');
 fs.mkdirSync(OUT, { recursive: true });

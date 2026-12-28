@@ -77,12 +77,11 @@ describe('nivel de razonamiento', () => {
   });
 
   it('NO se manda a los modelos 2.x, que no lo entienden', async () => {
-    // Los 3.x no están disponibles para esta clave: se cae al respaldo 2.x.
     responder = model => model.startsWith('gemini-3')
       ? { ok: false, status: 404, message: 'model not found' }
       : { ok: true };
 
-    await callGemini('sistema', 'pregunta', [], {}, { thinkingLevel: 'high' });
+    await callGemini('sistema', 'pregunta', [], {}, { thinkingLevel: 'high', models: ['gemini-3.5-flash-lite', 'gemini-2.5-flash'] });
 
     const porModelo = Object.fromEntries(
       enviados.map(e => [e.model, 'thinkingConfig' in (e.body.generationConfig as object)]),
@@ -116,19 +115,19 @@ describe('nivel de razonamiento', () => {
   });
 });
 
-describe('Gemini 4 Hydrogen (16-11-2026)', () => {
+describe('Gemini Helium (28-12-2026)', () => {
   it('va en medium si no se pide otro nivel (el suyo de fábrica es high), y respeta el que se pida', async () => {
-    await callGemini('sistema', 'pregunta', [], {}, { models: ['gemini-4-hydrogen'] });
-    expect(enviados[0].model).toBe('gemini-4-hydrogen');
+    await callGemini('sistema', 'pregunta', [], {}, { models: ['gemini-helium'] });
+    expect(enviados[0].model).toBe('gemini-helium');
     expect(nivel(0)).toBe('medium');
-    await callGemini('sistema', 'pregunta', [], {}, { models: ['gemini-4-hydrogen'], thinkingLevel: 'high' });
+    await callGemini('sistema', 'pregunta', [], {}, { models: ['gemini-helium'], thinkingLevel: 'high' });
     expect(nivel(1)).toBe('high');
   });
 
   it('la SdA le manda medium', async () => {
     const { SDA_MODELS } = await import('./gemini');
     await callGemini('sistema', 'pregunta', [], {}, { models: SDA_MODELS, thinkingLevel: 'medium' });
-    expect(enviados[0].model).toBe('gemini-4-hydrogen');
+    expect(enviados[0].model).toBe('gemini-helium');
     expect(nivel(0)).toBe('medium');
   });
 });

@@ -21,7 +21,9 @@ export default {
         await mover(p, sel, { pasos: 14, espera: 300 });
         await sel.selectOption({ label: 'Comunitat Valenciana' });
         await esperar(p, 700);
-        await clicar(p, p.getByText('Empezar a usar AulaPro'), { pasos: 14, espera: 300, despues: 2000 });
+        await clicar(p, p.getByText('Empezar a usar AulaPro'), { pasos: 14, espera: 300, despues: 1200 });
+        // La guía de la primera vez (28-12-2026) hace esto mismo; el vídeo enseña cómo se hace después, por el menú
+        await clicar(p, p.getByRole('button', { name: 'Saltar la guía' }), rapido);
       } },
     { texto: 'En Mis clases, pulsa «Nueva clase», ponle nombre, elige etapa, curso y asignatura, y créala.',
       hacer: async p => {

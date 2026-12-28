@@ -103,14 +103,14 @@ describe('el modelo de la SdA (16-11-2026)', () => {
       return respuesta(['1']);
     });
     const sda = await generateSda({ ...BASE, etapa: 'primaria', curso: 5, comunidad: 'comunitat-valenciana', modelo: 'gemini-3.8-flash' }, 'es');
-    expect(callGemini.mock.calls[0][4].models).toEqual(['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
+    expect(callGemini.mock.calls[0][4].models).toEqual(['gemini-3.8-flash', 'gemini-helium', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
     expect(sda!.modeloIA).toBe('gemini-3.8-flash');
   });
 
-  it('sin elegir, Gemini 4 Hydrogen primero', async () => {
+  it('sin elegir, Gemini Helium primero', async () => {
     callGemini.mockResolvedValueOnce(respuesta(['1']));
     const sda = await generateSda({ ...BASE, etapa: 'primaria', curso: 5, comunidad: 'comunitat-valenciana' }, 'es');
-    expect(callGemini.mock.calls[0][4].models[0]).toBe('gemini-4-hydrogen');
+    expect(callGemini.mock.calls[0][4].models[0]).toBe('gemini-helium');
     expect(sda!.modeloIA).toBeUndefined();   // el simulacro no dijo quién contestó
   });
 });

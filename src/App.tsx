@@ -18,6 +18,8 @@ import { cerrarSesion, hayToken, leerCuenta, licenciaDeLaCuenta, licenciaMiradaH
 import { HelpChat } from './components/HelpChat';
 import { Sidebar } from './components/layout/Sidebar';
 import { Welcome } from './pages/Welcome';
+import { guardarPaso, pasoGuardado, pasosDe } from './lib/primeraVez';
+import { hasApiKey } from './services/gemini';
 import { CommunityPrompt } from './components/CommunityPrompt';
 import { comunidadDePerfil } from './lib/curriculum/comunidades';
 import { LicenseGate } from './pages/LicenseGate';
@@ -70,6 +72,7 @@ import { AvisoGuardado, type AccionesGuardado } from './components/AvisoGuardado
 /** Lo que espera el radar del número de la campana, fuera del Inicio y de Mis clases, a que el docente deje de tocar datos. */
 const ESPERA_RADAR = 1500;
 const AcsDeAlumno = lazy(() => import('./components/clases/AcsDeAlumno').then(m => ({ default: m.AcsDeAlumno })));
+const PrimeraVez = lazy(() => import('./pages/PrimeraVez').then(m => ({ default: m.PrimeraVez })));
 const Buscador = lazy(() => import('./components/Buscador').then(m => ({ default: m.Buscador })));
 const ResumenDeAlumno = lazy(() => import('./components/clases/ResumenDeAlumno').then(m => ({ default: m.ResumenDeAlumno })));
 const RegistroAnotaciones = lazy(() => import('./components/actitud/RegistroAnotaciones').then(m => ({ default: m.RegistroAnotaciones })));
@@ -195,6 +198,8 @@ function AppInner() {
   const menuMini = narrow ? !menuOpen : sidebarMini;
   const [showAddTask, setShowAddTask] = useState(false);
   const [taskText, setTaskText]       = useState('');
+  /** Solo para volver a pintar al acabar la guía de la primera vez (lo que manda es `pasoGuardado`). */
+  const [, setGuiaHecha]              = useState(0);
   const [taskPri, setTaskPri]         = useState<'high'|'medium'|'low'>('medium');
 
   // Al poner la clave de la IA en su ventana, la pantalla de debajo se vuelve a pintar y activa su botón de generar
@@ -574,10 +579,13 @@ function AppInner() {
       <Welcome
         onOpenProfile={st.openProfile}
         onCreateProfile={async (input, options) => {
-          await st.createAndOpenProfile(input, options);
+          const creado = await st.createAndOpenProfile(input, options);
+          // La primera vez, guiada; quien trae su trabajo de una versión anterior ya lo tiene montado
+          if (!options?.importLegacy) guardarPaso(creado.id, pasosDe({ apoyo: !!input.especialidades?.length, hayIA: hasApiKey() })[0]);
           // Un perfil recién creado empieza por el Inicio, aunque se llegara con la dirección de otra pantalla
           setSection('dashboard', { sustituir: true });
-          toast(t('✅ ¡Bienvenido/a, {name}!', { name: input.name.split(' ')[0] }));
+          if (options?.importLegacy) toast(t('✅ ¡Bienvenido/a, {name}!', { name: input.name.split(' ')[0] }));
+          else setGuiaHecha(n => n + 1);
         }}
         onExploreDemo={async input => {
           // El ejemplo de PT y AL lleva el nombre que le pone la bienvenida
@@ -589,6 +597,24 @@ function AppInner() {
           toast(t('✅ Datos de ejemplo cargados'));
         }}
       />
+    );
+  }
+
+  if (pasoGuardado(st.currentUser.id)) {
+    return (
+      <>
+        <AvisoSinGuardar motivo={st.errorGuardado} exportar={st.exportData} />
+        <Suspense fallback={null}>
+          <PrimeraVez
+            perfil={st.currentUser.id} nombre={st.currentUser.full_name} comunidad={st.currentUser.community}
+            tipo={st.currentUser.tipo} tutor={st.currentUser.tutor}
+            classes={st.classes} students={st.students} gradeCategories={st.gradeCategories} scheduleBlocks={st.scheduleBlocks}
+            onAddClass={st.addClass} onAddStudent={st.addStudent} onAddCategory={st.addGradeCategory}
+            onAddBlock={st.addBlock} onReplaceBlocks={st.replaceBlocks}
+            onTerminar={() => setGuiaHecha(n => n + 1)}
+          />
+        </Suspense>
+      </>
     );
   }
 

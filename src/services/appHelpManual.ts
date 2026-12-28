@@ -87,6 +87,17 @@ Las notas van sobre 10 y el aprobado está en 5. La aplicación está en españo
 inglés y catalán (se cambia en la pantalla de bienvenida y en Configuración →
 Idioma). En catalán, también la IA redacta en catalán (fichas, informes, SdA…).
 
+=== LA PRIMERA VEZ ===
+Al crear el perfil (el nombre ya sale escrito, el de la cuenta) se abre una guía
+de una pregunta por pantalla: 1) a quién das clase (etapa, cursos, grupos y
+asignaturas; crea las clases); 2) la lista del alumnado, pegada o desde un
+archivo de Excel, CSV o texto; 3) la clave de la IA; 4) el horario, leído de una
+foto (solo con la IA activada); 5) el resumen. El cuaderno de cada asignatura
+queda empezado con sus categorías de nota, que se cambian en el Cuaderno. Cada
+paso tiene «Ahora no» y arriba está «Saltar la guía»; lo que falte sale en el
+Inicio, en «Primeros pasos». En PT y AL la guía es solo la de la IA. Si se cierra
+a medias, sigue por donde iba.
+
 === CÓMO SE NAVEGA ===
 Al crear el perfil se elige el TIPO DE DOCENTE: «Docente de aula» (tutoría o
 materias), «Educación Física» (con la casilla de tutoría si también es tutor) o
@@ -1874,17 +1885,23 @@ vuelve con «← Configuración»:
   responsabilidades que conlleva»; «Leer la información», al lado, abre un panel
   con lo que se envía a Google y lo que no) y pulsar «Abrir AI Studio»; sin
   marcarla no se sigue. Quien ya la tiene pulsa «Ya tengo la clave». PASO 2: en
-  la página de Google, entrar con la cuenta, pulsar «Create API key» y el icono
-  de copiar; de vuelta en AulaPro, «Pegar mi clave» (o Ctrl+V), que la guarda y
-  comprueba que funciona. «¿Cuánto da de sí el plan gratuito?», plegado, explica
-  el plan gratuito: las situaciones de aprendizaje usan Gemini 4 Hydrogen y, si
-  se acaba su cupo del día, Gemini 3.8 Flash y después Gemini 3.5 Flash-Lite (al
-  crearla, «Modelo de IA» deja empezar por otro de los tres; la SdA dice arriba
+  la página de Google, entrar con la cuenta, aceptar sus condiciones y pulsar el
+  icono de copiar de la clave que ya sale hecha (si no hay ninguna, «Create API
+  key»). Al volver a AulaPro la clave se pega sola en Chrome y Edge, si el
+  navegador pregunta y se le permite; si no, «Pegar mi clave» (o Ctrl+V). Se
+  guarda y se comprueba que funciona. Si sale «Falta un último paso con el
+  móvil», Google pide verificar una vez que hay una persona: «Verificar en la
+  página de Google», escanear el código con el móvil y volver. La clave no se
+  puede conseguir sin entrar en la página de Google: Google no lo permite. «¿Cuánto da de sí el plan gratuito?», plegado, explica
+  el plan gratuito: las situaciones de aprendizaje usan Gemini Helium y, si
+  se acaba su cupo del día, no responde o se corta, Gemini 4 Hydrogen, Gemini 3.8
+  Flash y Gemini 3.5 Flash-Lite, en ese orden y sin hacer nada (al crearla,
+  «Modelo de IA» deja empezar por otro de los cuatro; la SdA dice arriba
   «Creada con…» el modelo que la redactó); las
   demás tareas grandes (fichas, informes, rúbricas, dianas) usan Gemini 3.8
   Flash, unas 20 al día; el resto, Gemini 3.5 Flash-Lite, unas 500 al día. Si se
   gastan las 20, sigue sola con Flash-Lite hasta las 9:00. Debajo, «Cupo de hoy
-  de cada modelo» dice de Gemini 4 Hydrogen, 3.8 Flash y 3.5 Flash-Lite si están
+  de cada modelo» dice de Gemini Helium, 4 Hydrogen, 3.8 Flash y 3.5 Flash-Lite si están
   disponibles o «Agotado hasta las 9:00» (lo mismo marca el selector «Modelo de
   IA» de la SdA, que dice con cuál empezará la app). Cuánto queda exactamente no
   lo puede saber la app: Google no lo dice, solo avisa cuando se acaba, y lo

@@ -17,6 +17,8 @@ import { TipoDocentePicker, type TipoDocente } from '../components/TipoDocente';
 import { especialidadTexto } from '../lib/apoyo';
 import type { Especialidad } from '../types/apoyo';
 import { isWebApp } from '../lib/platform';
+import { comunidadPorHora, nombreDeCuenta } from '../lib/primeraVez';
+import { cuentaActual } from '../platform/cuentaWeb';
 
 /**
  * Selector de idioma flotante, visible en las tres pantallas de este
@@ -110,11 +112,12 @@ export function Welcome({ onOpenProfile, onCreateProfile, onExploreDemo }: Props
     onOpenProfile(id);
   }
 
-  const [name, setName]       = useState('');
+  // Con la cuenta con la que se ha entrado, el nombre ya está escrito (28-12-2026)
+  const [name, setName]       = useState(() => nombreDeCuenta(isWebApp() ? cuentaActual()?.nombre : ''));
   const [school, setSchool]   = useState('');
   const [subject, setSubject] = useState('');
   const [course, setCourse]   = useState(currentCourse());
-  const [community, setCommunity] = useState<ComunidadId | ''>('');
+  const [community, setCommunity] = useState<ComunidadId | ''>(comunidadPorHora);
   const [provincia, setProvincia] = useState<ProvinciaId | ''>('');
   const [tipo, setTipo] = useState<TipoDocente>('aula');
   const [especialidades, setEspecialidades] = useState<Especialidad[]>([]);
@@ -210,7 +213,7 @@ export function Welcome({ onOpenProfile, onCreateProfile, onExploreDemo }: Props
         <form onSubmit={submit}>
           <div className="fgroup">
             <label className="flabel" htmlFor="welcome-f1">{t('Tu nombre *')}</label>
-            <input id="welcome-f1" className="finput" value={name} autoFocus placeholder={t('Profesor')}
+            <input id="welcome-f1" className="finput" value={name} autoFocus={!name} placeholder={t('Profesor')}
               onChange={e => { setName(e.target.value); if (error) setError(''); }} />
           </div>
           <TipoDocentePicker

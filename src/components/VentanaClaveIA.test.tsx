@@ -129,6 +129,45 @@ describe('la clave de la IA en una ventana sobre la pantalla en curso', () => {
     expect(getApiKey()).toBe(CLAVE);
   });
 
+  it('al volver de la página de Google, la clave copiada se pega sola; lo que no es una clave no se toca', async () => {
+    const user = userEvent.setup();
+    googleContesta(200);
+    pintar();
+    await user.click(screen.getByRole('button', { name: 'Configurar la IA' }));
+    await user.click(within(ventana()).getByRole('checkbox'));
+    const leer = vi.spyOn(navigator.clipboard, 'readText').mockResolvedValue('MiContrasenaMuyLarga_2026');
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    fireEvent.focus(window);
+    expect(leer).not.toHaveBeenCalled();          // aún no ha ido a Google: no se mira lo copiado
+    fireEvent.click(within(ventana()).getByRole('link', { name: /Abrir AI Studio/ }));
+    fireEvent.focus(window);
+    await waitFor(() => expect(leer).toHaveBeenCalledTimes(1));
+    expect(hasApiKey()).toBe(false);
+    leer.mockResolvedValue(CLAVE);
+    fireEvent.focus(window);
+    await waitFor(() => expect(ventanaClaveAbierta()).toBe(false));
+    expect(getApiKey()).toBe(CLAVE);
+  });
+
+  it('si Google pide verificar con el móvil, lleva a su página y vuelve a probar al regresar', async () => {
+    const user = userEvent.setup();
+    let verificada = false;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes(':generateContent') && !verificada
+      ? new Response(JSON.stringify({ error: { message: 'Project 1 must be verified. Verify the project at https://aistudio.google.com/verify?project=1, or…' } }), { status: 403 })
+      : new Response('{}', { status: 200 }))));
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    pintar();
+    await user.click(screen.getByRole('button', { name: 'Configurar la IA' }));
+    await escribirClave(user);
+    const enlace = await within(ventana()).findByRole('link', { name: /Verificar en la página de Google/ });
+    expect(enlace.getAttribute('href')).toBe('https://aistudio.google.com/verify?project=1');
+    expect(ventana().textContent).not.toContain('La IA está lista');
+    verificada = true;
+    fireEvent.click(enlace);
+    fireEvent.focus(window);
+    await waitFor(() => expect(ventanaClaveAbierta()).toBe(false));
+  });
+
   it('si Google no acepta la clave, la ventana se queda abierta y lo dice', async () => {
     localStorage.setItem('aulapro_uso_ia', JSON.stringify({ v: VERSION_USO_IA, fecha: '2026-11-20T10:00:00.000Z' }));
     const user = userEvent.setup();

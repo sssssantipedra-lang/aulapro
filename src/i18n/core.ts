@@ -15,6 +15,7 @@ import { EN as TANDA_TRIMESTRES_EN } from './tanda/trimestres';
 import { EN as TANDA_CURSO_EN } from './tanda/curso';
 import { EN as TANDA_TIEMPO_EN } from './tanda/tiempo';
 import { EN as TANDA_SIMPLIFICAR_EN } from './tanda/simplificar';
+import { EN as TANDA_PRIMERA_VEZ_EN } from './tanda/primeraVez';
 import { EN as TANDA_DARLACLASE_EN } from './tanda/darLaClase';
 import { EN as TANDA_INFORMEREGLAS_EN } from './tanda/informeReglas';
 import { EN as TANDA_RUBRICASMODELO_EN } from './tanda/rubricasModelo';
@@ -1597,7 +1598,6 @@ const EN: Record<string, string> = {
   'Lo que tienes copiado no parece una clave de Google. Vuelve a copiarla en AI Studio o pégala abajo.': 'What you copied does not look like a Google key. Copy it again in AI Studio or paste it below.',
   'Entra con tu cuenta de Google (la del Gmail sirve). Es gratis y no pide tarjeta.': 'Sign in with your Google account (your Gmail works). It is free and needs no card.',
   'Abrir AI Studio': 'Open AI Studio',
-  'Crea y copia la clave': 'Create and copy the key',
   'Pulsa el botón azul «Create API key» (o «Crear clave de API»). Si te pregunta por un proyecto, acepta el que propone. Después pulsa el icono de copiar junto a la clave.': 'Click the blue “Create API key” button. If it asks about a project, accept the suggested one. Then click the copy icon next to the key.',
   'Vuelve aquí y pégala': 'Come back and paste it',
   'Un clic y listo: la aplicación la guarda y comprueba que funciona.': 'One click: the app saves it and checks that it works.',
@@ -1608,7 +1608,7 @@ const EN: Record<string, string> = {
   'Prefiero escribirla a mano': 'I prefer to type it',
   'Clave de Google': 'Google key',
   '¿Cuánto da de sí el plan gratuito?': 'How far does the free plan go?',
-  "Las situaciones de aprendizaje usan Gemini 4 Hydrogen y, si se acaba su cupo, Gemini 3.8 Flash. Las demás tareas grandes (fichas, informes, rúbricas y dianas) usan Gemini 3.8 Flash, que da para unas 20 al día, y todo lo demás, Gemini 3.5 Flash-Lite, con unas 500 al día. Si un modelo gasta su cupo, la aplicación sigue sola con el siguiente. El cupo se renueva cada día a las 9:00.": "Learning situations use Gemini 4 Hydrogen and, if its quota runs out, Gemini 3.8 Flash. The other big tasks (worksheets, reports, rubrics and profiles) use Gemini 3.8 Flash, which allows about 20 a day, and everything else uses Gemini 3.5 Flash-Lite, with about 500 a day. If a model uses up its quota, the app carries on with the next one. The quota renews every day at 9:00 (Spain).",
+  "Las situaciones de aprendizaje usan Gemini Helium y, si se acaba su cupo o se corta, siguen solas con Gemini 4 Hydrogen, Gemini 3.8 Flash y Gemini 3.5 Flash-Lite. Las demás tareas grandes (fichas, informes, rúbricas y dianas) usan Gemini 3.8 Flash, que da para unas 20 al día, y todo lo demás, Gemini 3.5 Flash-Lite, con unas 500 al día. Si un modelo gasta su cupo, la aplicación sigue sola con el siguiente. El cupo se renueva cada día a las 9:00.": "Learning situations use Gemini Helium and, if its quota runs out or it is cut off, carry on by themselves with Gemini 4 Hydrogen, Gemini 3.8 Flash and Gemini 3.5 Flash-Lite. The other big tasks (worksheets, reports, rubrics and profiles) use Gemini 3.8 Flash, which allows about 20 a day, and everything else uses Gemini 3.5 Flash-Lite, with about 500 a day. If a model uses up its quota, the app carries on with the next one. The quota renews every day at 9:00 (Spain).",
   "Cupo de hoy de cada modelo": "Today's quota for each model",
   "Agotado hasta las {h}": "Used up until {h}",
   "Disponible": "Available",
@@ -2227,6 +2227,7 @@ const EN: Record<string, string> = {
   ...TANDA_CURSO_EN,
   ...TANDA_TIEMPO_EN,
   ...TANDA_SIMPLIFICAR_EN,
+  ...TANDA_PRIMERA_VEZ_EN,
   ...TANDA_DARLACLASE_EN,
   ...TANDA_INFORMEREGLAS_EN,
   ...TANDA_RUBRICASMODELO_EN,

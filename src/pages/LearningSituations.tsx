@@ -316,9 +316,10 @@ export function LearningSituations({
   const [generating, setGenerating] = useState(false);
   // El modelo de la IA para empezar (16-11-2026, petición del dueño); se recuerda en el dispositivo
   const [modeloSda, setModeloSda] = useState<string>(() => {
-    try { const m = localStorage.getItem('aulapro_modelo_sda'); return m && (SDA_MODELS as readonly string[]).includes(m) ? m : SDA_MODELS[0]; } catch { return SDA_MODELS[0]; }
+    // Clave nueva el 28-12-2026: quien tenía Hydrogen, el recomendado de antes, pasa a Helium
+    try { const m = localStorage.getItem('aulapro_modelo_sda_2'); return m && (SDA_MODELS as readonly string[]).includes(m) ? m : SDA_MODELS[0]; } catch { return SDA_MODELS[0]; }
   });
-  const elegirModeloSda = (m: string) => { setModeloSda(m); try { localStorage.setItem('aulapro_modelo_sda', m); } catch { /* sin almacenamiento */ } };
+  const elegirModeloSda = (m: string) => { setModeloSda(m); try { localStorage.setItem('aulapro_modelo_sda_2', m); } catch { /* sin almacenamiento */ } };
   const [content, setContent] = useState<SdaContent | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   /** La situación que se está copiando a otras clases, si se está. */

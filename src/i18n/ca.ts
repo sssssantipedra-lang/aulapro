@@ -20,6 +20,7 @@ import { CA as TANDA_TRIMESTRES_CA } from './tanda/trimestres';
 import { CA as TANDA_CURSO_CA } from './tanda/curso';
 import { CA as TANDA_TIEMPO_CA } from './tanda/tiempo';
 import { CA as TANDA_SIMPLIFICAR_CA } from './tanda/simplificar';
+import { CA as TANDA_PRIMERA_VEZ_CA } from './tanda/primeraVez';
 import { CA as TANDA_DARLACLASE_CA } from './tanda/darLaClase';
 import { CA as TANDA_INFORMEREGLAS_CA } from './tanda/informeReglas';
 import { CA as TANDA_RUBRICASMODELO_CA } from './tanda/rubricasModelo';
@@ -104,7 +105,7 @@ export const CA: Record<string, string> = {
   "Mostrar clave": "Mostrar la clau",
   "Guardar": "Desar",
   "¿Cuánto da de sí el plan gratuito?": "Fins on arriba el pla gratuït?",
-  "Las situaciones de aprendizaje usan Gemini 4 Hydrogen y, si se acaba su cupo, Gemini 3.8 Flash. Las demás tareas grandes (fichas, informes, rúbricas y dianas) usan Gemini 3.8 Flash, que da para unas 20 al día, y todo lo demás, Gemini 3.5 Flash-Lite, con unas 500 al día. Si un modelo gasta su cupo, la aplicación sigue sola con el siguiente. El cupo se renueva cada día a las 9:00.": "Les situacions d'aprenentatge fan servir Gemini 4 Hydrogen i, si se n'esgota la quota, Gemini 3.8 Flash. Les altres tasques grans (fitxes, informes, rúbriques i dianes) fan servir Gemini 3.8 Flash, que dona per a unes 20 al dia, i tota la resta, Gemini 3.5 Flash-Lite, amb unes 500 al dia. Si un model gasta la seva quota, l'aplicació continua sola amb el següent. La quota es renova cada dia a les 9:00.",
+  "Las situaciones de aprendizaje usan Gemini Helium y, si se acaba su cupo o se corta, siguen solas con Gemini 4 Hydrogen, Gemini 3.8 Flash y Gemini 3.5 Flash-Lite. Las demás tareas grandes (fichas, informes, rúbricas y dianas) usan Gemini 3.8 Flash, que da para unas 20 al día, y todo lo demás, Gemini 3.5 Flash-Lite, con unas 500 al día. Si un modelo gasta su cupo, la aplicación sigue sola con el siguiente. El cupo se renueva cada día a las 9:00.": "Les situacions d'aprenentatge fan servir Gemini Helium i, si se n'esgota la quota o es talla, continuen soles amb Gemini 4 Hydrogen, Gemini 3.8 Flash i Gemini 3.5 Flash-Lite. Les altres tasques grans (fitxes, informes, rúbriques i dianes) fan servir Gemini 3.8 Flash, que dona per a unes 20 al dia, i tota la resta, Gemini 3.5 Flash-Lite, amb unes 500 al dia. Si un model gasta la seva quota, l'aplicació continua sola amb el següent. La quota es renova cada dia a les 9:00.",
   "Cupo de hoy de cada modelo": "Quota d'avui de cada model",
   "Agotado hasta las {h}": "Esgotada fins a les {h}",
   "Disponible": "Disponible",
@@ -1534,7 +1535,6 @@ export const CA: Record<string, string> = {
   "Sin conexión a internet. La clave se ha guardado; se probará al usarla.": "Sense connexió a internet. La clau s'ha desat; es provarà en fer-la servir.",
   "Lo que tienes copiado no parece una clave de Google. Vuelve a copiarla en AI Studio o pégala abajo.": "El que tens copiat no sembla una clau de Google. Torna-la a copiar a AI Studio o enganxa-la a sota.",
   "Entra con tu cuenta de Google (la del Gmail sirve). Es gratis y no pide tarjeta.": "Entra amb el teu compte de Google (el del Gmail serveix). És gratis i no demana targeta.",
-  "Crea y copia la clave": "Crea i copia la clau",
   "Pulsa el botón azul «Create API key» (o «Crear clave de API»). Si te pregunta por un proyecto, acepta el que propone. Después pulsa el icono de copiar junto a la clave.": "Prem el botó blau «Create API key» (o «Crear clave de API»). Si et pregunta per un projecte, accepta el que et proposa. Després prem la icona de copiar al costat de la clau.",
   "Vuelve aquí y pégala": "Torna aquí i enganxa-la",
   "Un clic y listo: la aplicación la guarda y comprueba que funciona.": "Un clic i llestos: l'aplicació la desa i comprova que funciona.",
@@ -2058,6 +2058,7 @@ export const CA: Record<string, string> = {
   ...TANDA_CURSO_CA,
   ...TANDA_TIEMPO_CA,
   ...TANDA_SIMPLIFICAR_CA,
+  ...TANDA_PRIMERA_VEZ_CA,
   ...TANDA_DARLACLASE_CA,
   ...TANDA_INFORMEREGLAS_CA,
   ...TANDA_RUBRICASMODELO_CA,
