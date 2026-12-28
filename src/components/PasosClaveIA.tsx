@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, ExternalLink, ClipboardPaste, CheckCircle2, AlertTriangle, Smartphone, ArrowLeft, Copy } from 'lucide-react';
+import { Check, Eye, EyeOff, ExternalLink, ClipboardPaste, CheckCircle2, AlertTriangle, Smartphone, ArrowLeft, Copy } from 'lucide-react';
 import { getApiKey, paginaDeVerificacion, setApiKey } from '../services/gemini';
 import { esClaveDeGoogle, looksLikeKey } from '../lib/apiKey';
 import { apuntarVerificacion, paginaPorVerificar } from '../lib/claveIA';
@@ -11,7 +11,12 @@ import { useHayClaveIA } from '../hooks/useClaveIA';
 
 const AI_STUDIO_URL = 'https://aistudio.google.com/apikey';
 
-type Check = { state: 'idle' | 'checking' | 'ok' | 'bad'; msg?: string };
+/** En un móvil, ir a la página de Google puede recargar esta: al volver tiene que seguir en «Pegar mi clave». */
+const IDA = 'aulapro_ia_ida';
+const fueAGoogle = () => { try { return sessionStorage.getItem(IDA) === '1'; } catch { return false; } };
+const apuntarIda = (v: boolean) => { try { if (v) sessionStorage.setItem(IDA, '1'); else sessionStorage.removeItem(IDA); } catch { /* sin almacenamiento */ } };
+
+type Estado = { state: 'idle' | 'checking' | 'ok' | 'bad'; msg?: string };
 
 /**
  * Comprueba la clave pidiendo la lista de modelos, que no gasta cupo, y después pide una palabra al modelo ligero (una
@@ -29,7 +34,7 @@ async function pideVerificar(key: string): Promise<string | null> {
   } catch { return null; }
 }
 
-async function testKey(key: string): Promise<Check> {
+async function testKey(key: string): Promise<Estado> {
   try {
     // La clave va en la cabecera, que sirve para todos los formatos de clave de Google
     const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': key } });
@@ -45,10 +50,42 @@ async function testKey(key: string): Promise<Check> {
 }
 
 /**
+ * Lo que hay que tocar en la página de Google, dibujado y antes de abrirla (28-12-2026, petición del dueño:
+ * «explicándolo previo a que se abra el AI Studio»). Son esquemas de lo que se ve de verdad en AI Studio
+ * (`scripts/videos/clips/aistudio.mp4`): si Google cambia su página, cambian aquí.
+ */
+function DibujosClave() {
+  const { t } = useI18n();
+  return (
+    <ol className="ak-dib">
+      <li>
+        <span className="ak-dib-img" aria-hidden="true">
+          <span className="ak-dib-linea"><span className="ak-dib-marca"><Check size={11} strokeWidth={4} /></span><i /></span>
+          <span className="ak-dib-negro">{t('Continuar')}</span>
+        </span>
+        <span><strong>{t('Entra con tu cuenta de Google')}</strong>{t('Marca la primera casilla y pulsa «Continuar». Solo la primera vez.')}</span>
+      </li>
+      <li>
+        <span className="ak-dib-img" aria-hidden="true">
+          <span className="ak-dib-fila"><small>Default Gemini API Key</small><span className="ak-dib-aro"><Copy size={15} /></span></span>
+        </span>
+        <span><strong>{t('Copia la clave')}</strong>{t('Pulsa este icono. Si no hay ninguna, antes «Crear clave de API».')}</span>
+      </li>
+      <li>
+        <span className="ak-dib-img" aria-hidden="true">
+          <span className="ak-dib-azul"><ClipboardPaste size={12} />{t('Pegar mi clave')}</span>
+        </span>
+        <span><strong>{t('Vuelve a AulaPro')}</strong>{t('La clave se pega sola o con un toque.')}</span>
+      </li>
+    </ol>
+  );
+}
+
+/**
  * La clave de Google para la IA, un paso cada vez y sin dar por sabido qué es una clave (28-12-2026, petición del dueño:
  * «es un poco enrevesada si no entiendes qué estás haciendo»):
- *   1. Qué es, la casilla de aceptar el uso de la IA y «Abrir AI Studio», que pasa solo al paso 2.
- *   2. Qué copiar en la página de Google. Al volver, la clave se pega sola si el navegador deja leer lo copiado; si no,
+ *   1. Los tres toques dibujados, la casilla de aceptar el uso de la IA y el botón que abre AI Studio y pasa al paso 2.
+ *   2. «¿Ya la has copiado?». Al volver, la clave se pega sola si el navegador deja leer lo copiado; si no,
  *      «Pegar mi clave» o Ctrl+V. Al guardarla se prueba sola.
  * Si Google pide verificar la cuenta con el móvil, un recuadro lleva a su página y vuelve a probar al regresar.
  * Son los mismos pasos en Configuración (`ApiKeySettings`) y en la ventana que se abre sobre cualquier pantalla
@@ -62,11 +99,12 @@ export function PasosClaveIA({ onLista, sinNumero }: { onLista?: () => void; /**
   const { t } = useI18n();
   const [key, setKey] = useState(getApiKey());
   const [visible, setVisible] = useState(false);
-  const [check, setCheck] = useState<Check>({ state: 'idle' });
+  const [check, setCheck] = useState<Estado>({ state: 'idle' });
   const [showManual, setShowManual] = useState(false);
   const [aceptado, setAceptado] = useState(usoIaAceptado);
   const [marcada, setMarcada] = useState(false);
-  const [segundo, setSegundo] = useState(false);
+  const [segundo, ponSegundo] = useState(fueAGoogle);
+  const setSegundo = (v: boolean) => { apuntarIda(v); ponSegundo(v); };
   const [panel, setPanel] = useState(false);
 
   const puede = aceptado || marcada;
@@ -94,7 +132,7 @@ export function PasosClaveIA({ onLista, sinNumero }: { onLista?: () => void; /**
     setCheck(r);
     const falta = r.state === 'ok' && paginaPorVerificar();
     toast(t(r.state === 'ok' && !falta ? '✅ Clave guardada: la IA ya funciona' : '✅ Clave guardada en este equipo'));
-    if (r.state === 'ok' && !falta) { setShowManual(false); onLista?.(); }
+    if (r.state === 'ok' && !falta) { setSegundo(false); setShowManual(false); onLista?.(); }
   }
 
   function noParece() {
@@ -146,7 +184,7 @@ export function PasosClaveIA({ onLista, sinNumero }: { onLista?: () => void; /**
     return () => { window.removeEventListener('focus', volver); document.removeEventListener('visibilitychange', volver); };
   }, [enSegundo, comprobando]);
 
-  const abrir = <>{t('Abrir AI Studio')} <ExternalLink size={14} /></>;
+  const abrir = <>{t('Abrir AI Studio de Google')} <ExternalLink size={14} /></>;
 
   return (
     <>
@@ -173,9 +211,9 @@ export function PasosClaveIA({ onLista, sinNumero }: { onLista?: () => void; /**
       {!lista && !verificar && !enSegundo && (
         <div className="ak-paso">
           {!sinNumero && <span className="ak-paso-n">{t('Paso {n} de 2', { n: 1 })}</span>}
-          <strong className="ak-paso-ttl">{t('Consigue tu clave gratuita')}</strong>
-          <p>{t('La IA es de Google. Para usarla, Google te da una clave: un código personal, como una contraseña. Es gratis, no pide tarjeta y solo se hace una vez.')}</p>
-          <p>{t('Los nombres de tu alumnado no se envían: AulaPro los cambia por códigos. La IA propone y tú decides.')}</p>
+          <strong className="ak-paso-ttl">{t('Así se activa, gratis')}</strong>
+          <p>{t('Google te da una clave personal. No pide tarjeta y solo se hace una vez.')}</p>
+          <DibujosClave />
           {!aceptado && <CasillaUsoIA marcada={marcada} onCambio={setMarcada} />}
           <div className="ak-paso-acts">
             {puede
@@ -183,20 +221,19 @@ export function PasosClaveIA({ onLista, sinNumero }: { onLista?: () => void; /**
               : <button type="button" className="btn-accent ak-btn" disabled title={t('Marca la casilla para seguir.')}>{abrir}</button>}
             <button type="button" className="ak-link" disabled={!puede} onClick={alSegundo}>{t('Ya tengo la clave')}</button>
           </div>
+          <details className="ak-dudas">
+            <summary>{t('¿Qué es una clave?')}</summary>
+            <p>{t('La IA es de Google. Para usarla, Google te da una clave: un código personal, como una contraseña. Es gratis, no pide tarjeta y solo se hace una vez.')}</p>
+            <p>{t('Los nombres de tu alumnado no se envían: AulaPro los cambia por códigos. La IA propone y tú decides.')}</p>
+          </details>
         </div>
       )}
 
       {enSegundo && (
         <div className="ak-paso">
           {!sinNumero && <span className="ak-paso-n">{t('Paso {n} de 2', { n: 2 })}</span>}
-          <strong className="ak-paso-ttl">{t('Copia tu clave y vuelve')}</strong>
-          <p>{t('En la página de Google que se ha abierto:')}</p>
-          <ol className="ak-paso-lista">
-            <li>{t('Entra con tu cuenta de Google y acepta sus condiciones.')}</li>
-            <li>{t('Verás una clave ya hecha: pulsa su icono de copiar.')} <Copy size={14} aria-hidden="true" /> {t('Si no hay ninguna, pulsa «Create API key» (o «Crear clave de API») y acepta el proyecto que propone.')}</li>
-            <li>{t('Vuelve aquí. AulaPro la pega sola; si el navegador pregunta si puede ver lo que has copiado, permítelo.')}</li>
-          </ol>
-          <p>{t('¿No se ha pegado sola? Pulsa aquí:')}</p>
+          <strong className="ak-paso-ttl">{t('¿Ya la has copiado?')}</strong>
+          <p>{t('Pulsa el botón y ya está. Si el navegador pregunta, elige «Pegar» o «Permitir».')}</p>
           <div className="ak-paso-acts">
             <button type="button" className="btn-accent ak-btn" onClick={pasteKey} disabled={comprobando}>
               {comprobando ? <span className="spin" /> : <ClipboardPaste size={14} />}{t('Pegar mi clave')}
@@ -204,7 +241,8 @@ export function PasosClaveIA({ onLista, sinNumero }: { onLista?: () => void; /**
             <a href={AI_STUDIO_URL} target="_blank" rel="noreferrer" className="ak-link" onClick={() => { fuera.current = 'clave'; }}>{t('Volver a abrir AI Studio')}</a>
           </div>
           <details className="ak-dudas">
-            <summary>{t('¿No te deja crear la clave?')}</summary>
+            <summary>{t('Ver otra vez qué hay que copiar')}</summary>
+            <DibujosClave />
             <p>{t('Si entras con la cuenta de tu centro y no te deja crear la clave, usa una cuenta personal de Google: no tiene que ser la misma con la que entras en AulaPro.')}</p>
           </details>
         </div>

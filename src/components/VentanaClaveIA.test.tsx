@@ -23,7 +23,7 @@ import { loAbierto } from '../lib/loAbierto';
 // la toma por una clave de verdad y no publica la web (24-11-2026)
 const CLAVE = ['AIza', 'SyD-clave-de-prueba', '-0123456789abcdefg'].join('');
 
-beforeEach(() => { localStorage.clear(); setApiKey(''); });
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); setApiKey(''); });
 afterEach(() => { cleanup(); cerrarClaveIA(); setApiKey(''); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 /** Una pantalla con un formulario a medias dentro de una ventana, como «Nueva rúbrica» en su pestaña de la IA. */

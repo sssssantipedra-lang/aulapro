@@ -1883,7 +1883,8 @@ vuelve con «← Configuración»:
   pasos. Una clave es un código personal, como una contraseña, que da Google.
   PASO 1: marcar la casilla («Acepto el uso de la IA en AulaPro y las
   responsabilidades que conlleva»; «Leer la información», al lado, abre un panel
-  con lo que se envía a Google y lo que no) y pulsar «Abrir AI Studio»; sin
+  con lo que se envía a Google y lo que no) y pulsar «Abrir AI Studio de Google»
+  (encima, tres dibujos enseñan qué habrá que tocar allí); sin
   marcarla no se sigue. Quien ya la tiene pulsa «Ya tengo la clave». PASO 2: en
   la página de Google, entrar con la cuenta, aceptar sus condiciones y pulsar el
   icono de copiar de la clave que ya sale hecha (si no hay ninguna, «Create API

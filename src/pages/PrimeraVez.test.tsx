@@ -11,7 +11,7 @@ import { PrimeraVez } from './PrimeraVez';
 import { setApiKey } from '../services/gemini';
 import { comunidadPorHora, guardarPaso, nombreDeCuenta, pasoGuardado } from '../lib/primeraVez';
 
-beforeEach(() => { localStorage.clear(); setApiKey(''); });
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); setApiKey(''); });
 afterEach(() => { cleanup(); setApiKey(''); vi.unstubAllGlobals(); });
 
 const visto: { clases: Class[]; alumnado: Student[]; categorias: GradeCategory[] } = { clases: [], alumnado: [], categorias: [] };

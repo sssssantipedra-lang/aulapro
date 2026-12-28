@@ -1597,7 +1597,6 @@ const EN: Record<string, string> = {
   '✅ Clave guardada: la IA ya funciona': '✅ Key saved: the AI is working',
   'Lo que tienes copiado no parece una clave de Google. Vuelve a copiarla en AI Studio o pégala abajo.': 'What you copied does not look like a Google key. Copy it again in AI Studio or paste it below.',
   'Entra con tu cuenta de Google (la del Gmail sirve). Es gratis y no pide tarjeta.': 'Sign in with your Google account (your Gmail works). It is free and needs no card.',
-  'Abrir AI Studio': 'Open AI Studio',
   'Pulsa el botón azul «Create API key» (o «Crear clave de API»). Si te pregunta por un proyecto, acepta el que propone. Después pulsa el icono de copiar junto a la clave.': 'Click the blue “Create API key” button. If it asks about a project, accept the suggested one. Then click the copy icon next to the key.',
   'Vuelve aquí y pégala': 'Come back and paste it',
   'Un clic y listo: la aplicación la guarda y comprueba que funciona.': 'One click: the app saves it and checks that it works.',

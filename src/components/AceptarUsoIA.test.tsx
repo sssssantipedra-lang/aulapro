@@ -9,7 +9,7 @@ import { PuntosUsoIA } from './AceptarUsoIA';
 import { hasApiKey, setApiKey } from '../services/gemini';
 import { usoIaAceptado, fechaUsoIa, VERSION_USO_IA } from '../lib/usoIA';
 
-afterEach(() => { cleanup(); setApiKey(''); localStorage.clear(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); setApiKey(''); localStorage.clear(); sessionStorage.clear(); vi.restoreAllMocks(); });
 
 const pintar = () => render(<I18nProvider><ToastProvider><ApiKeySettings /></ToastProvider></I18nProvider>);
 const dialogo = () => screen.getAllByRole('dialog', { hidden: true }).find(d => d.closest('.modal-overlay.open'))!;
