@@ -3,6 +3,7 @@ import { Smartphone, Check, Trash2, ChevronDown, ChevronRight, ArrowRight } from
 import type { SelfAssessmentSession } from '../types';
 import { useToast } from '../components/ui/Toast';
 import { formatDay, formatTime } from '../services/audit';
+import { ACTIVIDADES_CON_MOVILES } from '../lib/actividadesMoviles';
 import { useI18n } from '../i18n';
 
 interface Props {
@@ -64,9 +65,11 @@ export function SelfAssessments({ sessions, onInclude, onDelete, onNav }: Props)
           <p style={{ fontSize: 13.5, color: 'var(--text-2)', lineHeight: 1.65, marginBottom: 20 }}>
             {t('Cuando abras una sala con una rúbrica o una diana, lo que contesten tus alumnos se guardará aquí automáticamente. Después decides si lo pasas al historial de evaluaciones o lo descartas.')}
           </p>
-          <button className="btn-accent" onClick={() => onNav('classroom-live')}>
-            {t('Ir a Actividades con móviles')} <ArrowRight size={14} />
-          </button>
+          {ACTIVIDADES_CON_MOVILES && (
+            <button className="btn-accent" onClick={() => onNav('classroom-live')}>
+              {t('Ir a Actividades con móviles')} <ArrowRight size={14} />
+            </button>
+          )}
         </div>
       </section>
     );

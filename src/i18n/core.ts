@@ -14,6 +14,7 @@ import { EN as TANDA_NAVEGACION_EN } from './tanda/navegacion';
 import { EN as TANDA_TRIMESTRES_EN } from './tanda/trimestres';
 import { EN as TANDA_CURSO_EN } from './tanda/curso';
 import { EN as TANDA_TIEMPO_EN } from './tanda/tiempo';
+import { EN as TANDA_SIMPLIFICAR_EN } from './tanda/simplificar';
 import { EN as TANDA_DARLACLASE_EN } from './tanda/darLaClase';
 import { EN as TANDA_INFORMEREGLAS_EN } from './tanda/informeReglas';
 import { EN as TANDA_RUBRICASMODELO_EN } from './tanda/rubricasModelo';
@@ -2225,6 +2226,7 @@ const EN: Record<string, string> = {
   ...TANDA_TRIMESTRES_EN,
   ...TANDA_CURSO_EN,
   ...TANDA_TIEMPO_EN,
+  ...TANDA_SIMPLIFICAR_EN,
   ...TANDA_DARLACLASE_EN,
   ...TANDA_INFORMEREGLAS_EN,
   ...TANDA_RUBRICASMODELO_EN,

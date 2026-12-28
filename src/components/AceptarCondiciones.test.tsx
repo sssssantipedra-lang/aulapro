@@ -4,6 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '../i18n';
 import { AceptarCondiciones } from './AceptarCondiciones';
+import { avisoBetaVisto } from '../lib/avisoBeta';
 import { aceptacionRegistrada, aceptacionSinRegistrar, condicionesAceptadas, VERSION_CONDICIONES } from '../lib/condiciones';
 
 vi.mock('../platform/googleDrive', async orig => ({ ...(await orig<typeof import('../platform/googleDrive')>()), entrarConGoogle: vi.fn(), hayVueltaEntrada: () => false, terminarVueltaEntrada: vi.fn() }));
@@ -20,8 +21,26 @@ describe('aceptar las condiciones (3-11-2026)', () => {
     expect((casilla as HTMLInputElement).checked).toBe(false);
     const google = await screen.findByRole('button', { name: /Continuar con Google/ });
     expect((google as HTMLButtonElement).disabled).toBe(true);
+    // La misma casilla dice hasta cuándo es gratis; lo que cuesta después está a la vista (28-12-2026)
+    expect(casilla.closest('label')!.textContent).toMatch(/gratuito hasta el 1 de septiembre de 2027 y que después es de pago/);
+    const texto = document.body.textContent ?? '';
+    expect(texto).toMatch(/9,90\s€ el primer año si te suscribes hasta el 31 de octubre de 2027/);
+    expect(texto).toMatch(/14,99\s€ al año/);
+    expect(avisoBetaVisto()).toBe(false);
     await userEvent.click(casilla);
     expect((google as HTMLButtonElement).disabled).toBe(false);
+    // Al entrar queda todo aceptado: no sale después la pantalla del acceso anticipado
+    await userEvent.click(google);
+    expect(condicionesAceptadas()).toBe(true);
+    expect(avisoBetaVisto()).toBe(true);
+  });
+
+  it('con las condiciones aceptadas pero sin haber leído la fecha vigente, la casilla no sale marcada', async () => {
+    localStorage.setItem('aulapro_condiciones', JSON.stringify({ v: VERSION_CONDICIONES, fecha: 'x', registrada: true }));
+    localStorage.setItem('aulapro_aviso_beta', '2026-11-05');
+    const { EntrarWeb } = await import('../pages/EntrarWeb');
+    render(<I18nProvider><EntrarWeb onEntrar={() => {}} /></I18nProvider>);
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
   });
 
   it('quien ya había entrado la marca una vez, y se guarda para mandarla al servidor', async () => {

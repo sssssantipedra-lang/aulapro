@@ -6,21 +6,23 @@
  * por tareas del día a día:
  *
  *   - Tu día a día: Inicio, Mis clases, Agenda, Cuaderno, Asistencia.
- *   - Tres «apartados» que reúnen pantallas hermanas, con pestañas arriba:
- *       Evaluar     → Portada, Rúbricas, Dianas, Por foto, Diana competencial,
- *                     Autoevaluaciones, Historial
+ *   - Cuatro «apartados» que reúnen pantallas hermanas, con pestañas arriba:
+ *       Evaluar     → Portada, Rúbricas, Dianas, Escalas de registro, Diana
+ *                     competencial, Historial
  *       Documentos  → Portada, Informes, Actas, Situaciones de aprendizaje,
  *                     Sesiones, Recursos
  *       En clase    → Portada, Anotar actitud, Distribución de aula,
- *                     Pizarra y herramientas, Actividades con móviles
+ *                     Pizarra y herramientas
+ *       Centro y equipo → Reuniones, Formaciones, Trabajo compartido
  *     y, solo para Educación Física, su propio apartado con cuatro temas
- *   - Centro y equipo: Reuniones, Formaciones y Trabajo compartido.
- *   - Abajo, sin color y separadas del resto: Configuración y Registro de
- *     cambios.
+ *   - Abajo, sin color y separada del resto: Configuración, con el Registro de
+ *     cambios dentro.
  *
- * Desde el 11-10-2026 no hay grupos plegables ni «Más»: escondían
- * Reuniones, Formaciones y Trabajo compartido, y costaba encontrarlos. Cada
- * entrada lleva su color (Sidebar.tsx) para reconocerla de un vistazo.
+ * Desde el 28-12-2026 el menú de aula tiene 9 entradas en vez de 13 (petición
+ * del dueño: «la app tiene muchos apartados»): lo del centro va junto, el
+ * registro está en Configuración y no sale lo que en la web no funciona
+ * (`actividadesMoviles.ts`). Desde el 11-10-2026 no hay grupos plegables ni
+ * «Más». Cada entrada lleva su color (Sidebar.tsx) para reconocerla de un vistazo.
  *
  * El profesorado especialista de PT y AL tiene su propio menú (decisión del
  * dueño, 5-10-2026: quien es de PT o de AL normalmente no es tutor). Lleva su
@@ -37,6 +39,7 @@
  * Las pantallas no cambian ni de identificador: todo lo que ya navegaba a
  * «rubrics» o «records» sigue funcionando; el apartado solo agrupa.
  */
+import { ACTIVIDADES_CON_MOVILES } from './actividadesMoviles';
 import { CORRECCION_CON_IA } from './correccionIA';
 import type { Section } from '../types';
 import type { TipoDocente } from './tipoDocente';
@@ -48,7 +51,7 @@ export type NavIcon =
   | 'meetings' | 'trainings' | 'share' | 'audit' | 'profile';
 
 export interface NavHub {
-  id: 'evaluate' | 'documents' | 'inclass' | 'ef';
+  id: 'evaluate' | 'documents' | 'inclass' | 'centro' | 'ef';
   label: string;
   /** Para qué sirve, en una frase: se ve bajo las pestañas y en el tooltip del menú. */
   hint: string;
@@ -77,7 +80,7 @@ export const HUBS: readonly NavHub[] = [
     id: 'evaluate', label: 'Evaluar', icon: 'evaluate',
     hint: CORRECCION_CON_IA
       ? 'Evalúa con rúbricas, con dianas, con escalas de registro o corrigiendo un examen o un trabajo por foto, recoge autoevaluaciones y consulta todo lo evaluado.'
-      : 'Evalúa con rúbricas, con dianas o con escalas de registro, recoge autoevaluaciones y consulta todo lo evaluado.',
+      : 'Evalúa con rúbricas, con dianas o con escalas de registro y consulta todo lo evaluado.',
     // Al entrar, dos tarjetas grandes (rúbricas o dianas) y cómo va cada clase
     // (decisión del dueño, 11-10-2026). Rúbricas y Dianas eran una sola
     // pantalla con sus propias pestañas, repetidas con las de arriba.
@@ -89,7 +92,7 @@ export const HUBS: readonly NavHub[] = [
       { id: 'registros',  label: 'Escalas de registro' },
       ...(CORRECCION_CON_IA ? [{ id: 'evalfoto' as const, label: 'Por foto' }] : []),
       { id: 'diana',      label: 'Diana competencial' },
-      { id: 'selfassess', label: 'Autoevaluaciones' },
+      ...(ACTIVIDADES_CON_MOVILES ? [{ id: 'selfassess' as const, label: 'Autoevaluaciones' }] : []),
       { id: 'history',    label: 'Historial' },
     ],
   },
@@ -109,7 +112,7 @@ export const HUBS: readonly NavHub[] = [
   },
   {
     id: 'inclass', label: 'En clase', icon: 'inclass',
-    hint: 'Lo que usas con el alumnado delante: anotar la actitud, cómo se sientan, la pizarra y herramientas para proyectar, y las actividades desde sus móviles.',
+    hint: 'Lo que usas con el alumnado delante: anotar la actitud, cómo se sientan y la pizarra y herramientas para proyectar.',
     // Al entrar, una portada con la clase que toca y una tarjeta por
     // herramienta (decisión del dueño, 11-10-2026). «Aula Live» y «Sala de
     // alumnos» se llaman ahora por lo que hacen; la web aún usa esos nombres.
@@ -119,7 +122,16 @@ export const HUBS: readonly NavHub[] = [
       { id: 'actitud',        label: 'Anotar actitud' },
       { id: 'seating',        label: 'Distribución de aula' },
       { id: 'sec-classroom',  label: 'Pizarra y herramientas' },
-      { id: 'classroom-live', label: 'Actividades con móviles' },
+      ...(ACTIVIDADES_CON_MOVILES ? [{ id: 'classroom-live' as const, label: 'Actividades con móviles' }] : []),
+    ],
+  },
+  {
+    id: 'centro', label: 'Centro y equipo', icon: 'meetings',
+    hint: 'Las actas de tus reuniones, las memorias de tus formaciones y lo que compartes con otros docentes.',
+    tabs: [
+      { id: 'meetings',  label: 'Reuniones' },
+      { id: 'trainings', label: 'Formaciones' },
+      { id: 'share',     label: 'Trabajo compartido' },
     ],
   },
   {
@@ -165,22 +177,13 @@ export const NAV_GROUPS: NavGroups = [
   },
   {
     sect: 'Trabajo docente',
-    items: [hub('evaluate'), hub('documents'), hub('inclass')],
-  },
-  {
-    sect: 'Centro y equipo',
-    items: [
-      link('meetings',  'Reuniones',           'meetings'),
-      link('trainings', 'Formaciones',         'trainings'),
-      link('share',     'Trabajo compartido',  'share'),
-    ],
+    items: [hub('evaluate'), hub('documents'), hub('inclass'), hub('centro')],
   },
   {
     sect: 'Cuenta',
     pie: true,
     items: [
       link('profile',   'Configuración',       'profile'),
-      link('audit',     'Registro de cambios', 'audit'),
     ],
   },
 ];
@@ -219,7 +222,6 @@ export const NAV_APOYO: NavGroups = [
     pie: true,
     items: [
       link('profile',   'Configuración',       'profile'),
-      link('audit',     'Registro de cambios', 'audit'),
     ],
   },
 ];
@@ -264,6 +266,9 @@ const DENTRO_DE: Partial<Record<Section, Section>> = {
   // Recursos (2-12-2026, petición del dueño): una portada con dos tarjetas, «Fichas» y «Juegos», y cada una su pantalla
   'recursos-fichas': 'resources',
   'recursos-juegos': 'resources',
+  audit: 'profile',
+  // Las que recogían las apps de escritorio: se abren desde el Historial, si hay alguna
+  ...(ACTIVIDADES_CON_MOVILES ? {} : { selfassess: 'history' as const }),
 };
 
 /**
@@ -275,6 +280,7 @@ export const PARTES: Partial<Record<Section, readonly { id: Section; label: stri
     { id: 'recursos-fichas', label: 'Fichas' },
     { id: 'recursos-juegos', label: 'Juegos para la clase' },
   ],
+  profile: [{ id: 'audit', label: 'Registro de cambios' }],
 };
 
 /** La pantalla del menú de la que cuelga una que no está en él (la página de un alumno de apoyo, de «Mi alumnado»). */

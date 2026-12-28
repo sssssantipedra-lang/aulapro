@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AyudaVideo } from '../components/AyudaVideo';
-import { Pencil, Palette, Database, Download, Upload, Languages, UserCircle, Lock, ShieldCheck, ShieldOff, Monitor, Sun, Moon, Sparkles, ArrowLeft, ChevronRight, KeyRound, CloudUpload } from 'lucide-react';
+import { Pencil, Palette, Database, Download, Upload, Languages, UserCircle, Lock, ShieldCheck, ShieldOff, Monitor, Sun, Moon, Sparkles, ArrowLeft, ChevronRight, KeyRound, CloudUpload, ScrollText } from 'lucide-react';
 import { getApiKey } from '../services/gemini';
 import { takeSettingsPanel, type SettingsPanel } from '../lib/settingsNav';
 import { Avatar } from '../components/ui/Avatar';
@@ -49,9 +49,11 @@ interface Props {
   /** «Empezar curso nuevo» (`components/CursoNuevo.tsx`): los datos de ahora y quien aplica el cambio. */
   datosDelCurso?: DatosDelCurso;
   onStartSchoolYear?: (plan: PlanDeCurso, cursoNuevo: string) => Promise<void>;
+  /** El registro de cambios es una pantalla aparte a la que se llega desde aquí. */
+  onVerRegistro?: () => void;
 }
 
-export function Profile({ user, profile, profileId, course, onUpdateUser, onUpdateSecurity, onExportData, onImportData, onClearSchoolYear, datosDelCurso, onStartSchoolYear }: Props) {
+export function Profile({ user, profile, profileId, course, onUpdateUser, onUpdateSecurity, onExportData, onImportData, onClearSchoolYear, datosDelCurso, onStartSchoolYear, onVerRegistro }: Props) {
   const { toast } = useToast();
   const { lang, setLang, t } = useI18n();
   const [nombre, setNombre] = useState(user?.full_name.split(' ')[0] ?? '');
@@ -250,6 +252,16 @@ export function Profile({ user, profile, profileId, course, onUpdateUser, onUpda
               <ChevronRight size={18} className="st-chev" />
             </button>
           ))}
+          {onVerRegistro && (
+            <button type="button" className="st-tile" onClick={onVerRegistro}>
+              <span className="st-ico"><ScrollText size={22} /></span>
+              <span className="st-body">
+                <span className="st-ttl">{t('Registro de cambios')}</span>
+                <span className="st-desc">{t('Qué se ha cambiado y cuándo.')}</span>
+              </span>
+              <ChevronRight size={18} className="st-chev" />
+            </button>
+          )}
         </div>
       )}
 

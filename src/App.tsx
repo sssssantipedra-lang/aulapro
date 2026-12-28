@@ -868,7 +868,7 @@ function AppInner() {
               />
             )}
             {section === 'audit' && (
-              <AuditLog auditLog={st.auditLog} onClear={st.clearAuditLog} />
+              <AuditLog onVolver={() => setSection('profile')} auditLog={st.auditLog} onClear={st.clearAuditLog} />
             )}
             {section === 'records' && (
               <Records
@@ -888,6 +888,8 @@ function AppInner() {
             )}
             {section === 'history' && (
               <History
+                autoevaluaciones={st.selfAssessments.length}
+                onVerAutoevaluaciones={() => setSection('selfassess')}
                 evaluations={st.evaluations}
                 classes={st.classes}
                 students={st.students}
@@ -1165,6 +1167,7 @@ function AppInner() {
             {section === 'ef-material' && <EfMaterial ef={st.ef} onChangeEf={st.setEf} />}
             {section === 'profile' && (
               <Profile
+                onVerRegistro={() => setSection('audit')}
                 user={st.currentUser}
                 profile={st.profile}
                 profileId={st.profileId}

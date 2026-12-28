@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 import { LangSwitch } from './Welcome';
 import { ACCESO_ANTICIPADO, cargarGoogle, cuentaActual, MICROSOFT_LISTO, type Cuenta } from '../platform/cuentaWeb';
 import { CasillaCondiciones } from '../components/AceptarCondiciones';
-import { aceptarCondiciones, condicionesAceptadas } from '../lib/condiciones';
+import { aceptarTodo, todoAceptado } from '../lib/aceptacion';
 import { entrarConGoogle, hayVueltaEntrada, terminarVueltaEntrada } from '../platform/googleDrive';
 import { entrarConMicrosoft, hayVueltaEntradaMicrosoft, terminarVueltaEntradaMicrosoft } from '../platform/microsoft';
 import { carpetaWeb } from '../platform/carpetaWeb';
@@ -49,11 +49,11 @@ export function EntrarWeb({ onEntrar }: { onEntrar: (c: Cuenta) => void }) {
   const [listo, setListo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   // La casilla de las condiciones (3-11-2026): sin marcar no se entra. Si ya se aceptó en este dispositivo, sale marcada
-  const [acepto, setAcepto] = useState(condicionesAceptadas);
+  const [acepto, setAcepto] = useState(todoAceptado);
 
   async function entrar(fn: () => Promise<{ cuenta: Cuenta; drive: boolean }>) {
     // Se guarda antes de ir a Google o Microsoft: en Safari se vuelve de su página y esto se monta de nuevo
-    aceptarCondiciones();
+    aceptarTodo();
     setOcupado(true); setError('');
     try {
       const { cuenta, drive } = await fn();
@@ -87,11 +87,12 @@ export function EntrarWeb({ onEntrar }: { onEntrar: (c: Cuenta) => void }) {
         <img className="entrar-logo" src="./favicon.svg" alt="AulaPro" width={148} height={148} />
         <h1 className="entrar-titulo">{t('Tu cuaderno docente')}</h1>
         <p className="entrar-sub">{t('Entra con tu cuenta y tendrás AulaPro en todos tus dispositivos.')}</p>
-        {ACCESO_ANTICIPADO && <p className="entrar-sub" style={{ marginTop: 6, fontWeight: 600 }}>{t('Acceso anticipado gratuito, sin tarjeta, hasta el 1 de septiembre de 2027. Tu trabajo se queda en tu dispositivo.')}</p>}
+        {ACCESO_ANTICIPADO && <p className="entrar-sub" style={{ marginTop: 6, fontWeight: 600 }}>{t('Gratis y sin tarjeta hasta el 1 de septiembre de 2027.')}</p>}
 
         {error && <div className="lic-err entrar-err" role="alert">{error}</div>}
 
         <CasillaCondiciones marcada={acepto} onCambio={setAcepto} />
+        {ACCESO_ANTICIPADO && <p className="entrar-despues">{t('Después, 9,90 € el primer año si te suscribes hasta el 31 de octubre de 2027, y 14,99 € al año. Nada se cobra solo, y siempre podrás descargar tu trabajo.')}</p>}
 
         <div className="entrar-tarjetas">
           <button type="button" className={`entrar-tarjeta${listo ? '' : ' cargando'}`} disabled={!listo || ocupado || !acepto} onClick={() => entrar(entrarConGoogle)}>
@@ -254,7 +255,10 @@ export function ConectarDriveWeb({ onListo }: { onListo: () => void }) {
           </div>
         )}
 
-        <DondeGuardar ms={ms} carpeta={carpetaWeb.soportada()} />
+        <details className="entrar-mas">
+          <summary>{t('¿Qué diferencia hay?')}</summary>
+          <DondeGuardar ms={ms} carpeta={carpetaWeb.soportada()} />
+        </details>
 
         {confirmandoLocal ? (
           <div className="entrar-confirma" role="alertdialog" aria-labelledby="entrar-confirma-ttl">
@@ -270,13 +274,8 @@ export function ConectarDriveWeb({ onListo }: { onListo: () => void }) {
             <button type="button" className="entrar-ahora-no" disabled={ocupado} onClick={onListo}>{t('Entiendo el riesgo: seguir sin guardar en la nube')}</button>
           </div>
         ) : (
-          <>
-            <button type="button" className="entrar-ahora-no" disabled={ocupado} onClick={() => setConfirmandoLocal(true)}>{t('Ahora no: guardar solo en este dispositivo')}</button>
-            <p className="entrar-aviso-local">
-              <ShieldAlert size={16} aria-hidden="true" />
-              <span>{t('Si guardas solo en este dispositivo, tu trabajo se puede perder: si se borran los datos del navegador, si cambias de dispositivo o si se estropea. AulaPro te lo recordará y te dejará descargar copias.')}</span>
-            </p>
-          </>
+          // El riesgo se explica al pulsarlo, antes de dejar seguir
+          <button type="button" className="entrar-ahora-no" disabled={ocupado} onClick={() => setConfirmandoLocal(true)}>{t('Ahora no: guardar solo en este dispositivo')}</button>
         )}
 
         <p className="entrar-nota">

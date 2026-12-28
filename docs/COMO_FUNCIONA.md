@@ -109,13 +109,13 @@ La idea central es que **el trabajo del docente vive en su dispositivo**. AulaPr
 El menú va por tareas (`src/lib/navigation.ts`):
 
 - **Tu día a día**: Inicio («Tu jornada»), Mis clases, Agenda, Cuaderno, Asistencia.
-- **Evaluar**: portada, Rúbricas, Dianas, Escalas de registro, Por foto, Diana competencial, Autoevaluaciones, Historial.
+- **Evaluar**: portada, Rúbricas, Dianas, Escalas de registro, Por foto, Diana competencial, Historial (desde él se abren las autoevaluaciones de las antiguas apps, si hay alguna).
 - **Documentos**: portada, Informes, Actas, Situaciones de aprendizaje, Sesiones, Recursos (fichas, comprensión lectora, escape room, tarjetas).
-- **En clase**: portada con la clase que toca, Anotar actitud, Distribución de aula, Pizarra y herramientas, Actividades con móviles (esta no funciona en la versión web).
+- **En clase**: portada con la clase que toca, Anotar actitud, Distribución de aula, Pizarra y herramientas («Actividades con móviles» no sale: no funciona en la versión web, `src/lib/actividadesMoviles.ts`).
 - **Educación Física**, solo en su perfil: En la pista, Equipos, Cronómetro de circuitos, Exentos y lesiones, Pruebas físicas, Actividades, Sesiones, Situaciones de aprendizaje, Pizarra de circuitos, Material e instalaciones.
 - **PT y AL**, con su propio menú: Mi alumnado, con la página de cada alumno (ficha, informe del orientador, programas y objetivos, registro de sesiones, coordinaciones, documentos del trimestre y adaptación de la programación).
-- **Centro y equipo**: Reuniones, Formaciones, Trabajo compartido.
-- **Abajo**: Configuración y Registro de cambios.
+- **Centro y equipo**, un apartado con pestañas: Reuniones, Formaciones, Trabajo compartido.
+- **Abajo**: Configuración, con el Registro de cambios dentro.
 
 Reglas de cálculo que comparten todas las pantallas:
 

@@ -1,7 +1,7 @@
 /**
  * La aceptación del docente antes de poner su clave de la IA (4-11-2026, petición del dueño): una casilla sin marcar
  * con lo que AulaPro envía a Google y lo que no, y con la que el docente se hace responsable de su uso. Sin marcarla
- * no se puede guardar la clave (`components/ApiKeySettings.tsx`). Solo se guarda en el dispositivo: qué versión y cuándo.
+ * no se puede guardar la clave (`components/PasosClaveIA.tsx`, en el primer paso). Solo se guarda en el dispositivo: qué versión y cuándo.
  * Si cambia lo que se envía a la IA, se sube `VERSION_USO_IA` y se vuelve a pedir.
  */
 export const VERSION_USO_IA = '2026-11-05';

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { Modal } from './ui/Modal';
 
@@ -44,37 +43,23 @@ export function PanelUsoIA({ open, onClose }: { open: boolean; onClose: () => vo
 }
 
 /**
- * El recuadro que sale la primera vez que se va a conseguir o a poner la clave: una casilla («Acepto el uso y las
- * responsabilidades…») y un enlace que abre el panel con toda la información. Sin marcarla no se sigue.
+ * La casilla de aceptar el uso de la IA, dentro del primer paso de la clave (`PasosClaveIA`), con el enlace que abre el
+ * panel con toda la información. Hasta el 28-12-2026 era una ventana encima de la de la clave (petición del dueño:
+ * «muchas pantallas de aceptar cosas»). Sin marcarla no se sigue. Su texto lo cita la política de privacidad.
  */
-export function AceptarUsoIA({ open, onClose, onAceptar }: { open: boolean; onClose: () => void; onAceptar: () => void }) {
+export function CasillaUsoIA({ marcada, onCambio }: { marcada: boolean; onCambio: (v: boolean) => void }) {
   const { t } = useI18n();
-  const [marcada, setMarcada] = useState(false);
   const [info, setInfo] = useState(false);
   return (
     <>
-      <Modal open={open && !info} onClose={onClose} title={<span className="ak-tit"><ShieldCheck size={18} color="var(--accent-d)" aria-hidden="true" />{t('Antes de usar la IA')}</span>}>
-        <p className="ak-intro" style={{ marginBottom: 12 }}>
-          {t('La IA en AulaPro funciona con tu propia clave de Google. Antes de conseguirla, confirma que has entendido qué se envía y qué no.')}
-        </p>
-        <label className="ak-casilla">
-          <input type="checkbox" checked={marcada} onChange={e => setMarcada(e.target.checked)} />
-          <span>
-            {t('Acepto el uso de la IA en AulaPro y las responsabilidades que conlleva.')}{' '}
-            <button type="button" className="ak-link" style={{ margin: 0 }} onClick={e => { e.preventDefault(); setInfo(true); }}>
-              {t('Leer la información')}
-            </button>
-          </span>
+      <div className="ak-casilla">
+        <label>
+          <input type="checkbox" checked={marcada} onChange={e => onCambio(e.target.checked)} />
+          <span>{t('Acepto el uso de la IA en AulaPro y las responsabilidades que conlleva.')}</span>
         </label>
-        <p className="ak-mas" style={{ marginTop: 10 }}>
-          <a href="../privacidad.html" target="_blank" rel="noopener noreferrer"><strong>{t('Política de privacidad')}</strong></a>
-        </p>
-        <div className="ap-acciones">
-          <button type="button" className="btn-accent" disabled={!marcada} onClick={() => { onAceptar(); setMarcada(false); }}>{t('Continuar')}</button>
-          <button type="button" className="btn-ghost" onClick={onClose}>{t('Ahora no')}</button>
-        </div>
-      </Modal>
-      <PanelUsoIA open={open && info} onClose={() => setInfo(false)} />
+        <button type="button" className="ak-link" onClick={() => setInfo(true)}>{t('Leer la información')}</button>
+      </div>
+      <PanelUsoIA open={info} onClose={() => setInfo(false)} />
     </>
   );
 }

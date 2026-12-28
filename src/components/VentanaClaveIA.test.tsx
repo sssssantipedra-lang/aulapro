@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { useState } from 'react';
-import { render, screen, cleanup, within, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '../i18n';
 import { ToastProvider } from './ui/Toast';
@@ -49,14 +49,22 @@ const ventana = () => document.querySelector<HTMLElement>('.vci')!;
 const generar = () => screen.getByRole('button', { name: 'Generar' }) as HTMLButtonElement;
 const googleContesta = (status: number) => vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status })));
 
+/** El primer paso: marcar la casilla y decir que la clave ya se tiene. */
+async function aceptarYSeguir(user: ReturnType<typeof userEvent.setup>) {
+  const casilla = within(ventana()).queryByRole('checkbox');
+  if (casilla) await user.click(casilla);
+  await user.click(within(ventana()).getByRole('button', { name: 'Ya tengo la clave' }));
+}
+
 async function escribirClave(user: ReturnType<typeof userEvent.setup>) {
+  await aceptarYSeguir(user);
   await user.click(within(ventana()).getByRole('button', { name: 'Prefiero escribirla a mano' }));
   await user.type(within(ventana()).getByLabelText('Clave de Google'), CLAVE);
   await user.click(within(ventana()).getByRole('button', { name: 'Guardar' }));
 }
 
 describe('la clave de la IA en una ventana sobre la pantalla en curso', () => {
-  it('«Configurar la IA» abre los tres pasos encima, con la línea para quien usa la cuenta del centro', async () => {
+  it('«Configurar la IA» abre los pasos encima, con la línea para quien usa la cuenta del centro', async () => {
     const user = userEvent.setup();
     pintar();
     await user.type(screen.getByLabelText('Contexto'), 'Exposición sobre los volcanes');
@@ -67,7 +75,8 @@ describe('la clave de la IA en una ventana sobre la pantalla en curso', () => {
     const v = ventana();
     expect(v.getAttribute('role')).toBe('dialog');
     expect(v.getAttribute('aria-modal')).toBe('true');
-    expect(within(v).getByRole('link', { name: /Abrir AI Studio/ })).toBeTruthy();
+    expect(within(v).getByRole('button', { name: /Abrir AI Studio/ })).toBeTruthy();
+    await aceptarYSeguir(user);
     expect(within(v).getByRole('button', { name: /Pegar mi clave/ })).toBeTruthy();
     expect(v.textContent).toMatch(/cuenta de tu centro y no te deja crear la clave, usa una cuenta personal de Google/);
     // Va al final del documento: es lo de más arriba, y el botón de atrás la cierra a ella antes que a la de debajo
@@ -80,17 +89,12 @@ describe('la clave de la IA en una ventana sobre la pantalla en curso', () => {
     googleContesta(200);
     pintar();
     await user.click(screen.getByRole('button', { name: 'Configurar la IA' }));
-    await escribirClave(user);
-
-    const aceptar = within(ventana()).getAllByRole('dialog', { hidden: true }).find(d => d.closest('.modal-overlay.open'))!;
-    expect(aceptar.textContent).toMatch(/Antes de usar la IA/);
-    expect((within(aceptar).getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(true);
+    // Un solo recuadro: la casilla va dentro del primer paso, y sin ella no hay dónde poner la clave
+    expect(within(ventana()).queryByLabelText('Clave de Google')).toBeNull();
+    expect((within(ventana()).getByRole('button', { name: 'Ya tengo la clave' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.paste(document.body, { clipboardData: { getData: () => CLAVE } });
     expect(hasApiKey()).toBe(false);
     expect(usoIaAceptado()).toBe(false);
-
-    await user.click(within(aceptar).getByRole('button', { name: 'Ahora no' }));
-    expect(hasApiKey()).toBe(false);
-    expect(ventanaClaveAbierta()).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -102,10 +106,6 @@ describe('la clave de la IA en una ventana sobre la pantalla en curso', () => {
     await user.type(screen.getByLabelText('Contexto'), 'Exposición sobre los volcanes');
     await user.click(screen.getByRole('button', { name: 'Configurar la IA' }));
     await escribirClave(user);
-    const aceptar = within(ventana()).getAllByRole('dialog', { hidden: true }).find(d => d.closest('.modal-overlay.open'))!;
-    await user.click(within(aceptar).getByRole('checkbox'));
-    await user.click(within(aceptar).getByRole('button', { name: 'Continuar' }));
-
     await waitFor(() => expect(ventanaClaveAbierta()).toBe(false));
     expect(document.querySelector('.vci')).toBeNull();
     expect(usoIaAceptado()).toBe(true);
@@ -114,6 +114,19 @@ describe('la clave de la IA en una ventana sobre la pantalla en curso', () => {
     expect(generar().disabled).toBe(false);
     expect(screen.queryByRole('button', { name: 'Configurar la IA' })).toBeNull();
     expect(cerrarDeDebajo).not.toHaveBeenCalled();
+  });
+
+  it('en el segundo paso, Ctrl+V en cualquier punto pega la clave', async () => {
+    const user = userEvent.setup();
+    googleContesta(200);
+    pintar();
+    await user.click(screen.getByRole('button', { name: 'Configurar la IA' }));
+    await aceptarYSeguir(user);
+    fireEvent.paste(document.body, { clipboardData: { getData: () => 'otra cosa' } });
+    expect(hasApiKey()).toBe(false);
+    fireEvent.paste(document.body, { clipboardData: { getData: () => CLAVE } });
+    await waitFor(() => expect(ventanaClaveAbierta()).toBe(false));
+    expect(getApiKey()).toBe(CLAVE);
   });
 
   it('si Google no acepta la clave, la ventana se queda abierta y lo dice', async () => {
@@ -125,7 +138,11 @@ describe('la clave de la IA en una ventana sobre la pantalla en curso', () => {
     await escribirClave(user);
     await waitFor(() => expect(within(ventana()).getByRole('alert').textContent).toMatch(/Google no acepta esta clave/));
     expect(ventanaClaveAbierta()).toBe(true);
-    expect(within(ventana()).getByRole('link', { name: /Abrir AI Studio/ })).toBeTruthy();
+    expect(within(ventana()).getByRole('link', { name: /abrir AI Studio/ })).toBeTruthy();
+    // Al corregirla a mano sigue en el segundo paso: la rechazada no cuenta como lista
+    await user.type(within(ventana()).getByLabelText('Clave de Google'), 'z');
+    expect(ventana().textContent).toContain('Paso 2 de 2');
+    expect(ventana().textContent).not.toContain('La IA está lista');
   });
 
   it('Escape cierra solo la ventana de la clave, no la de debajo; y «Ahora no» también la cierra', async () => {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollText, Download, Search, Trash2, ShieldCheck } from 'lucide-react';
+import { ScrollText, Download, Search, Trash2, ShieldCheck, ArrowLeft } from 'lucide-react';
 import {
   ACTION_LABEL, ACTION_COLOR, ENTITY_LABEL, ENTITY_GROUPS,
   dayKeyOf, friendlyDay, formatTime, MAX_ENTRIES,
@@ -15,9 +15,11 @@ import { CARPETAS } from '../lib/carpetas';
 interface Props {
   auditLog: AuditEntry[];
   onClear: () => void;
+  /** Volver a Configuración, de donde cuelga esta pantalla. */
+  onVolver?: () => void;
 }
 
-export function AuditLog({ auditLog, onClear }: Props) {
+export function AuditLog({ auditLog, onClear, onVolver }: Props) {
   const { toast } = useToast();
   const { t, lang } = useI18n();
   const [group, setGroup] = useState<string>('all');
@@ -86,6 +88,7 @@ export function AuditLog({ auditLog, onClear }: Props) {
     <section className="sec active">
       <div className="pg-hd">
         <div>
+          {onVolver && <button type="button" className="btn-ghost sm" style={{ marginBottom: 10 }} onClick={onVolver}><ArrowLeft size={14} />{t('Configuración')}</button>}
           <h1 className="pg-title">{t('Registro de cambios')}</h1>
           <p className="pg-sub">
             {auditLog.length > 0

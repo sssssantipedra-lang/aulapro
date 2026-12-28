@@ -68,13 +68,13 @@ const r = n => Math.round(n);
 const MENU_AULA = {
   'Inicio': 'inicio', 'Mis Clases': 'clases', 'Agenda': 'agenda', 'Cuaderno de Notas': 'cuaderno',
   'Asistencia': 'asistencia', 'Evaluar': 'evaluar', 'Documentos': 'documentos', 'En clase': 'enclase',
-  'Reuniones': 'reuniones', 'Formaciones': 'formaciones', 'Trabajo compartido': 'compartido',
-  'Configuración': 'config', 'Registro de cambios': 'registro',
+  'Centro y equipo': 'reuniones', 'Configuración': 'config',
 };
 const PESTANAS_AULA = {
-  evaluar: { 'Resumen': 'evaluar', 'Rúbricas': 'rubricas', 'Dianas': 'dianas', 'Por foto': 'evalfoto', 'Diana competencial': 'diana', 'Autoevaluaciones': 'autoeval', 'Historial': 'historial' },
+  evaluar: { 'Resumen': 'evaluar', 'Rúbricas': 'rubricas', 'Dianas': 'dianas', 'Por foto': 'evalfoto', 'Diana competencial': 'diana', 'Historial': 'historial' },
   documentos: { 'Resumen': 'documentos', 'Informes': 'informes', 'Actas': 'actas', 'Situaciones de aprendizaje': 'situaciones', 'Sesiones': 'sesiones', 'Recursos': 'recursos' },
-  enclase: { 'Resumen': 'enclase', 'Anotar actitud': 'actitud', 'Distribución de aula': 'distribucion', 'Pizarra y herramientas': 'pizarra', 'Actividades con móviles': 'moviles' },
+  enclase: { 'Resumen': 'enclase', 'Anotar actitud': 'actitud', 'Distribución de aula': 'distribucion', 'Pizarra y herramientas': 'pizarra' },
+  centro: { 'Reuniones': 'reuniones', 'Formaciones': 'formaciones', 'Trabajo compartido': 'compartido' },
 };
 /** Botones del contenido que llevan a otra pantalla de la demo. */
 const SALTOS_AULA = [
@@ -83,7 +83,7 @@ const SALTOS_AULA = [
   [/^Evaluar por rúbricas/, 'rubricas'], [/^Evaluar por dianas/, 'dianas'], [/^Evaluar por foto/, 'evalfoto'],
   [/^Agenda mensual/, 'agendames'], [/^Horario semanal/, 'agendasemana'],
   [/^Informes/, 'informes'], [/^Actas/, 'actas'], [/^Situaciones de aprendizaje/, 'situaciones'], [/^Sesiones/, 'sesiones'], [/^Recursos/, 'recursos'],
-  [/^Distribución de aula/, 'distribucion'], [/^Pizarra y herramientas/, 'pizarra'], [/^Actividades con móviles/, 'moviles'],
+  [/^Distribución de aula/, 'distribucion'], [/^Pizarra y herramientas/, 'pizarra'], [/^Registro de cambios/, 'registro'],
 ];
 
 /* El perfil de Educación Física: el menú de aula, con «Educación Física» después de Inicio */
@@ -97,15 +97,17 @@ const EF_COMPARTIDAS = [
   ['Documentos', 'ef-documentos'], ['En clase', 'ef-enclase'], ['Reuniones', 'ef-reuniones'], ['Formaciones', 'ef-formaciones'],
   ['Trabajo compartido', 'ef-compartido'], ['Configuración', 'ef-config'], ['Registro de cambios', 'ef-registro'],
 ];
-const MENU_EF = { 'Inicio': 'ef-inicio', 'Educación Física': 'ef-portada', ...Object.fromEntries(EF_COMPARTIDAS) };
+const MENU_EF = { 'Inicio': 'ef-inicio', 'Educación Física': 'ef-portada', 'Centro y equipo': 'ef-reuniones', ...Object.fromEntries(EF_COMPARTIDAS) };
 const PESTANAS_EF = {
   ef: { 'Resumen': 'ef-portada', ...Object.fromEntries(EF_HERRAMIENTAS.map(([n, id]) => [n, id])) },
   documentos: { 'Resumen': 'ef-documentos', 'Situaciones de aprendizaje': 'ef-situaciones' },
   evaluar: { 'Resumen': 'ef-evaluar' }, enclase: { 'Resumen': 'ef-enclase' },
+  centro: { 'Reuniones': 'ef-reuniones', 'Formaciones': 'ef-formaciones', 'Trabajo compartido': 'ef-compartido' },
 };
 const SALTOS_EF = [
   [/^Pasar lista/, 'ef-asistencia'], [/^Añadir nota/, 'ef-cuaderno'], [/^Evaluar$/, 'ef-evaluar'], [/^Observar en la pista/, 'ef-pista'],
   [/^Ver la semana/, 'ef-agenda'], [/^Ver alumnado/, 'ef-clases'], [/^Exentos y lesiones/, 'ef-exentos'], [/^Pruebas físicas/, 'ef-pruebas'],
+  [/^Registro de cambios/, 'ef-registro'],
 ].map(([re, id]) => [re, id]);
 
 /* El perfil de PT y AL: su menú, sin hubs */
@@ -115,7 +117,7 @@ const PT_PANTALLAS = [
   ['Configuración', 'pt-config'], ['Registro de cambios', 'pt-cambios'],
 ];
 const MENU_PT = Object.fromEntries(PT_PANTALLAS);
-const SALTOS_PT = [[/^Registrar/, 'go:pt-registro'], [/^Ver la semana/, 'go:pt-agenda'], [/^Mi alumnado/, 'go:pt-alumnado'], [/^Programa$/, 'go:pt-alumnado']]
+const SALTOS_PT = [[/^Registrar/, 'go:pt-registro'], [/^Ver la semana/, 'go:pt-agenda'], [/^Mi alumnado/, 'go:pt-alumnado'], [/^Programa$/, 'go:pt-alumnado'], [/^Registro de cambios/, 'go:pt-cambios']]
   .map(([re, a]) => [re, a.replace('go:', '')]);
 const RUTAS_PT = { 'pt-alumnado': [[/^Alumno \d/, 'go:pt-al-resumen']] };
 const EXTRA_ALUMNADO = { 'Alumnado': 'go:pt-alumnado', 'Grupos': 'go:pt-grupos' };
@@ -298,6 +300,12 @@ async function abrirPerfil(tipo) {
 }
 
 const menu = async nombre => { await page.locator('.sidebar .nav-item', { hasText: new RegExp(`^${nombre}$`) }).click(); await page.waitForTimeout(1300); };
+/** Las pantallas que no son una entrada del menú: las del centro son pestañas y el registro se abre desde Configuración. */
+const abrir = async nombre => {
+  if (['Reuniones', 'Formaciones', 'Trabajo compartido'].includes(nombre) && !(await page.locator('.sidebar .nav-item', { hasText: new RegExp(`^${nombre}$`) }).count())) { await menu('Centro y equipo'); await pestana(nombre); }
+  else if (nombre === 'Registro de cambios') { await menu('Configuración'); await page.locator('.st-tile', { hasText: nombre }).click(); await page.waitForTimeout(1300); }
+  else await menu(nombre);
+};
 const pestana = async nombre => { await page.locator('.hub-tab', { hasText: new RegExp(`^${nombre}$`) }).click(); await page.waitForTimeout(1300); };
 /** Recursos (desde el 2-12-2026): su parte, con las pestañas Portada · Fichas · Juegos de la pantalla. */
 const vistaRecursos = async nombre => { await page.locator('main .rec-vistas').getByRole('tab', { name: nombre, exact: true }).click(); await page.waitForTimeout(1100); };
@@ -562,8 +570,6 @@ MARCAS.dianaCompetencial = await page.evaluate(() => {
   const x = b.getBoundingClientRect();
   return [+(x.left / innerWidth * 100).toFixed(1), +(x.top / innerHeight * 100).toFixed(1), +(x.width / innerWidth * 100).toFixed(1), +(x.height / innerHeight * 100).toFixed(1)];
 });
-await pestana('Autoevaluaciones');
-await pantalla('autoeval', 'Autoevaluaciones', 'evaluar');
 await pestana('Historial');
 await pantalla('historial', 'Historial', 'evaluar');
 
@@ -794,30 +800,22 @@ await pestana('Pizarra y herramientas');
 }
 
 /* Centro y equipo, y lo de abajo */
-await menu('Reuniones');
-await pantalla('reuniones', 'Reuniones', null, { rutas: [[/^Reunión de ciclo/, 'go:reunion']] });
+await abrir('Reuniones');
+await pantalla('reuniones', 'Reuniones', 'centro', { rutas: [[/^Reunión de ciclo/, 'go:reunion']] });
 await abrirVentana(page.getByText('Reunión de ciclo').first());
-await pantalla('reunion', 'Acta de reunión', null, { extra: { 'Cerrar': 'fn:closeModal' }, datos: { back: 'reuniones' } });
+await pantalla('reunion', 'Acta de reunión', 'centro', { extra: { 'Cerrar': 'fn:closeModal' }, datos: { back: 'reuniones' } });
 await cerrarModal();
-await menu('Formaciones');
-await pantalla('formaciones', 'Formaciones', null, { rutas: [[/^Curso: evaluaci/, 'go:formacion']] });
+await abrir('Formaciones');
+await pantalla('formaciones', 'Formaciones', 'centro', { rutas: [[/^Curso: evaluaci/, 'go:formacion']] });
 await abrirVentana(page.getByText('Curso: evaluación competencial').first());
-await pantalla('formacion', 'Resumen de formación', null, { extra: { 'Cerrar': 'fn:closeModal' }, datos: { back: 'formaciones' } });
+await pantalla('formacion', 'Resumen de formación', 'centro', { extra: { 'Cerrar': 'fn:closeModal' }, datos: { back: 'formaciones' } });
 await cerrarModal();
-await menu('Trabajo compartido');
-await pantalla('compartido', 'Trabajo compartido');
+await abrir('Trabajo compartido');
+await pantalla('compartido', 'Trabajo compartido', 'centro');
 await menu('Configuración');
 await pantalla('config', 'Configuración');
-await menu('Registro de cambios');
-await pantalla('registro', 'Registro de cambios');
-
-/* Actividades con móviles, la última: se hace pasar por la versión web (la única que se publica desde el 29-10-2026), que
-   enseña «Próximamente en la versión web». Hasta el 5-11-2026 se hacía pasar por la app instalada y enseñaba la sala, que en la
-   web no existe: la demo prometía algo que no hay (auditoría de textos del 5-11-2026, `CLAUDE.md`). */
-await page.evaluate(() => { window.electronAPI = { ...(window.electronAPI ?? {}), platform: 'web' }; });
-await menu('En clase');
-await pestana('Actividades con móviles');
-await pantalla('moviles', 'Actividades con móviles', 'enclase', { extra: { 'Abrir sala': 't:room' } });
+await abrir('Registro de cambios');
+await pantalla('registro', 'Registro de cambios', null, { extra: { 'Configuración': 'go:config' } });
 
 }
 
@@ -866,8 +864,8 @@ await page.getByText('Juegos cooperativos: la isla del tesoro').first().click();
 await page.waitForTimeout(1500);
 await pantalla('ef-sda-doc', 'Situación de aprendizaje de Educación Física', 'ef', { extra: { 'Mis situaciones de aprendizaje': 'go:ef-sda' } });
 for (const [nombre, id] of EF_COMPARTIDAS) {
-  await menu(nombre);
-  await pantalla(id, nombre, ({ 'Evaluar': 'evaluar', 'Documentos': 'documentos', 'En clase': 'enclase' })[nombre]);
+  await abrir(nombre);
+  await pantalla(id, nombre, ({ 'Evaluar': 'evaluar', 'Documentos': 'documentos', 'En clase': 'enclase', 'Reuniones': 'centro', 'Formaciones': 'centro', 'Trabajo compartido': 'centro' })[nombre], id === 'ef-registro' ? { extra: { 'Configuración': 'go:ef-config' } } : {});
 }
 await menu('Documentos');
 await pestana('Situaciones de aprendizaje');
@@ -886,8 +884,8 @@ for (const [nombre, id] of PT_PANTALLAS) {
     const v = (tipo, x, w, h) => ({ id: tipo, tipo, rect: { x: r(x), y: 130, width: w, height: h } });
     await page.evaluate(vs => localStorage.setItem('aulapro_pizarra_actual', JSON.stringify(vs)), [v('timer', 1664 * 0.17, 290, 350), v('wheel', 1664 * 0.47, 290, 340)]);
   }
-  await menu(nombre);
-  await pantalla(id, nombre, null, { rutas: RUTAS_PT[id], extra: EXTRA_PT[id] });
+  await abrir(nombre);
+  await pantalla(id, nombre, null, { rutas: RUTAS_PT[id], extra: id === 'pt-cambios' ? { 'Configuración': 'go:pt-config' } : EXTRA_PT[id] });
 }
 
 // Mi alumnado: sus grupos, la página de un alumno con todas sus pestañas y los documentos que creó la IA

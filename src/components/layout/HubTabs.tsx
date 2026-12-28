@@ -1,10 +1,10 @@
 /**
- * Pestañas de un apartado del menú (Evaluar, Documentos, En clase): se ven
+ * Pestañas de un apartado del menú (Evaluar, Documentos, En clase, Centro y equipo): se ven
  * encima de la pantalla y permiten saltar entre sus pantallas hermanas sin
  * volver al menú. Al entrar en el apartado parpadea dos veces del color de la
  * app (ver App.tsx e index.css). Ver lib/navigation.ts.
  */
-import { ClipboardCheck, FileText, Presentation, Volleyball } from 'lucide-react';
+import { ClipboardCheck, FileText, Presentation, Users2, Volleyball } from 'lucide-react';
 import type { Section } from '../../types';
 import { hubEnMenu, pestanaDe, type NavHub } from '../../lib/navigation';
 import type { TipoDocente } from '../../lib/tipoDocente';
@@ -14,6 +14,7 @@ const HUB_ICON: Record<NavHub['id'], React.ReactNode> = {
   evaluate: <ClipboardCheck size={16} />,
   documents: <FileText size={16} />,
   inclass: <Presentation size={16} />,
+  centro: <Users2 size={16} />,
   ef: <Volleyball size={16} />,
 };
 

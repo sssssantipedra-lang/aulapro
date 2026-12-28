@@ -4,8 +4,9 @@ import { useI18n } from '../i18n';
 /**
  * Versión web: dónde se puede guardar el trabajo y qué se arriesga con cada sitio (petición del dueño,
  * 30-10-2026: que quede muy claro, y que guardar en el Drive o el OneDrive sea lo extremadamente
- * recomendado antes que solo en el navegador). Se enseña siempre a la vista, en el paso de entrada y en
- * Configuración › Datos y copias, no detrás de un «?».
+ * recomendado antes que solo en el navegador). A la vista en Configuración › Datos y copias; en el
+ * paso de entrada, plegado bajo «¿Qué diferencia hay?» desde el 28-12-2026 (petición del dueño de simplificar): allí ya se
+ * recomienda la nube con un botón grande, y «Ahora no» explica el riesgo antes de seguir.
  *
  * `ms`: la cuenta es de Microsoft (OneDrive en vez de Google Drive). `carpeta`: el navegador deja elegir una
  * carpeta del ordenador (solo Chrome y Edge de ordenador; no los móviles, Safari ni Firefox).

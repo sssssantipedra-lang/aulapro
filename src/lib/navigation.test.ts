@@ -1,4 +1,5 @@
 import { CORRECCION_CON_IA } from './correccionIA';
+import { ACTIVIDADES_CON_MOVILES } from './actividadesMoviles';
 import { describe, it, expect } from 'vitest';
 import { HUBS, hubTarget, reachableSections, hubOf, hubEnMenu, isCurrent, NAV_GROUPS, NAV_APOYO, NAV_EF, navGroupsFor } from './navigation';
 import type { Section } from '../types';
@@ -14,14 +15,14 @@ describe('menú', () => {
   it('no se pierde ninguna pantalla y ninguna sale dos veces', () => {
     const r = reachableSections();
     expect(new Set(r).size).toBe(r.length);
-    expect([...r].sort()).toEqual(ALL.filter(s => CORRECCION_CON_IA || s !== 'evalfoto').sort());
+    expect([...r].sort()).toEqual(ALL.filter(s => (CORRECCION_CON_IA || s !== 'evalfoto') && (ACTIVIDADES_CON_MOVILES || (s !== 'classroom-live' && s !== 'selfassess')) && s !== 'audit').sort());
     // Las de PT y AL, en su menú
     expect(reachableSections('apoyo')).toEqual(expect.arrayContaining(APOYO));
   });
 
-  it('todo está a la vista: 11 entradas con color y lo de la cuenta abajo', () => {
-    expect(NAV_GROUPS.filter(g => !g.pie).flatMap(g => g.items)).toHaveLength(11);
-    expect(NAV_GROUPS.filter(g => g.pie).flatMap(g => g.items).map(e => e.id)).toEqual(['profile', 'audit']);
+  it('todo está a la vista: 9 entradas con color y Configuración abajo', () => {
+    expect(NAV_GROUPS.filter(g => !g.pie).flatMap(g => g.items)).toHaveLength(9);
+    expect(NAV_GROUPS.filter(g => g.pie).flatMap(g => g.items).map(e => e.id)).toEqual(['profile']);
   });
 
   it('el profesorado de PT y AL tiene su propio menú: el apoyo, lo común y la pizarra', () => {
@@ -33,7 +34,7 @@ describe('menú', () => {
     expect(NAV_APOYO[0].items.map(e => e.id)).toEqual(['dashboard', 'apoyo-registro', 'apoyo-alumnado', 'agenda']);
     expect(NAV_APOYO[1].items.map(e => e.id)).toEqual(['apoyo-agenda-visual', 'resources', 'sec-classroom']);
     expect(r).not.toContain('apoyo-alumno');
-    expect(r).toEqual(expect.arrayContaining(['agenda', 'apoyo-agenda-visual', 'resources', 'sec-classroom', 'meetings', 'trainings', 'audit', 'profile']));
+    expect(r).toEqual(expect.arrayContaining(['agenda', 'apoyo-agenda-visual', 'resources', 'sec-classroom', 'meetings', 'trainings', 'profile']));
     // Nada de lo de tutoría
     for (const s of ['classes', 'notebook', 'attendance', 'rubrics', 'reports', 'records', 'seating', 'share'] as Section[]) {
       expect(r).not.toContain(s);
@@ -87,6 +88,28 @@ describe('menú', () => {
     const alumnado = items.find(e => e.id === 'apoyo-alumnado')!;
     expect(isCurrent(alumnado, 'apoyo-alumno')).toBe(true);
     expect(items.filter(e => isCurrent(e, 'apoyo-alumno'))).toHaveLength(1);
+  });
+});
+
+describe('menos apartados (28-12-2026)', () => {
+  it('lo del centro va junto y se abre en la última usada', () => {
+    const centro = HUBS.find(h => h.id === 'centro')!;
+    expect(centro.tabs.map(x => x.id)).toEqual(['meetings', 'trainings', 'share']);
+    expect(hubTarget(centro)).toBe('meetings');
+    expect(hubEnMenu('share', 'aula')?.id).toBe('centro');
+    expect(hubEnMenu('meetings', 'apoyo')).toBeUndefined();
+  });
+
+  it('lo que sale del menú se sigue abriendo: el registro, desde Configuración, y las autoevaluaciones, desde el Historial', async () => {
+    const { enMenu, madreDe, nombreDePantalla } = await import('./navigation');
+    for (const tipo of ['aula', 'ef', 'apoyo'] as const) {
+      expect(enMenu('audit', tipo)).toBe(true);
+      expect(nombreDePantalla('audit', tipo)).toBe('Registro de cambios');
+    }
+    expect(madreDe('audit')).toBe('profile');
+    expect(enMenu('selfassess', 'aula')).toBe(true);
+    expect(enMenu('selfassess', 'apoyo')).toBe(false);
+    expect(enMenu('classroom-live', 'aula')).toBe(ACTIVIDADES_CON_MOVILES);
   });
 });
 

@@ -45,6 +45,6 @@ describe('Configuración', () => {
   it('un aviso de la IA abre directamente la clave', () => {
     requestSettingsPanel('ia');
     setup();
-    expect(screen.getByRole('button', { name: /Pegar mi clave/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Abrir AI Studio/ })).toBeTruthy();
   });
 });

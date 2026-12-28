@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AyudaVideo } from '../components/AyudaVideo';
 import { ArrowRight, Flag, LayoutGrid, Presentation, Smartphone, UserCheck } from 'lucide-react';
 import type { Class, ClassMark, ScheduleBlock, SeatingPlan, Section } from '../types';
+import { ACTIVIDADES_CON_MOVILES } from '../lib/actividadesMoviles';
 import { bloqueQueToca, enMarcha } from '../lib/claseQueToca';
 import { esLectivo, type EtapaCalendario } from '../lib/calendarioEscolar';
 import { useCalendarioEscolar } from '../hooks/useCalendarioEscolar';
@@ -130,7 +131,7 @@ export function EnClaseInicio({ classes, scheduleBlocks, classMarks, seatingPlan
       )}
 
       <div className="ev-cards cuatro">
-        {tarjetas.map(c => (
+        {tarjetas.filter(c => ACTIVIDADES_CON_MOVILES || c.id !== 'classroom-live').map(c => (
           <button key={c.id} type="button" className="ev-card" style={{ '--ev-c': c.color } as React.CSSProperties} onClick={() => onNav(c.id)}>
             <span className="ev-card-ico">{c.icono}</span>
             <span className="ev-card-ttl">{t(c.titulo)}</span>

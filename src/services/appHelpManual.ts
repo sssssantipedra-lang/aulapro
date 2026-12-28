@@ -60,8 +60,8 @@ Clásica, Filosofía y Argumentación…) y una sola Lengua Extranjera para la
 primera y la segunda. El resto de comunidades siguen el estatal.
 
 Las funciones de IA usan una clave gratuita de Google Gemini. Se pone sin salir
-de la pantalla: cualquier aviso «Configurar la IA» abre una ventana con los tres
-pasos (abrir Google AI Studio, crear y copiar la clave, pegarla); al quedar
+de la pantalla: cualquier aviso «Configurar la IA» abre una ventana con dos
+pasos (abrir Google AI Studio; crear, copiar y pegar la clave); al quedar
 comprobada se cierra sola y lo que se estaba escribiendo sigue igual, con el
 botón de generar activo. También se pone en Configuración › Clave de la IA. La
 primera vez hay que marcar la casilla de aceptación del uso de la IA. Si se
@@ -94,22 +94,23 @@ materias), «Educación Física» (con la casilla de tutoría si también es tut
 Inicio. Lo que sigue es el del docente de aula; el de EF y el de PT y AL están
 más abajo. El tipo se cambia en Configuración → Perfil.
 Barra lateral a la izquierda, organizada por tareas. Cada entrada lleva su
-icono en un cuadradito de color. Todo está a la vista, en tres grupos:
+icono en un cuadradito de color. Todo está a la vista, en dos grupos:
 - «Tu día a día»: Inicio, Mis Clases, Agenda, Cuaderno de Notas y Asistencia.
-- «Trabajo docente»: tres APARTADOS que reúnen pantallas hermanas. Al entrar
+- «Trabajo docente»: cuatro APARTADOS que reúnen pantallas hermanas. Al entrar
   en uno aparecen PESTAÑAS arriba para pasar de una a otra:
-    · Evaluar → Resumen, Rúbricas, Dianas, Diana competencial,
-      Autoevaluaciones e Historial. Al entrar desde el menú abre siempre el
+    · Evaluar → Resumen, Rúbricas, Dianas, Escalas de registro, Diana
+      competencial e Historial. Al entrar desde el menú abre siempre el
       Resumen.
     · Documentos → Resumen, Informes, Actas, Situaciones de aprendizaje y
       Recursos. Al entrar desde el menú abre siempre el Resumen.
-    · En clase → Resumen, Anotar actitud, Distribución de aula, Pizarra y
-      herramientas (Aula Live) y Actividades con móviles (la Sala de
-      alumnos). Al entrar desde el menú abre siempre el Resumen. Al entrar en uno, la barra
+    · En clase → Resumen, Anotar actitud, Distribución de aula y Pizarra y
+      herramientas (Aula Live). Al entrar desde el menú abre siempre el Resumen.
+    · Centro y equipo → Reuniones, Formaciones y Trabajo compartido. Se abre en
+      la última que se usó. Al entrar en un apartado, la barra
   de pestañas parpadea dos veces del color de la app para que se vea dónde
   elegir (no lo hace si el sistema tiene activado «reducir movimiento»).
-- «Centro y equipo»: Reuniones, Formaciones y Trabajo compartido.
-Abajo del todo, sin color: Configuración, Registro de cambios y Cerrar sesión.
+Abajo del todo, sin color: Configuración y Cerrar sesión. El REGISTRO DE CAMBIOS
+está dentro de Configuración.
 A Configuración también se llega pulsando el nombre del docente, arriba del
 todo.
 BUSCADOR GENERAL: bajo el nombre del docente está «Buscar» (en el móvil, la
@@ -540,7 +541,7 @@ La portada del apartado En clase. Arriba, si el horario lo dice, la clase que
 toca ahora (o la siguiente de hoy) con sus botones: «Pasar lista», «Anotar
 actitud» y, si esa clase tiene una sesión preparada para hoy, «Dar la clase»
 (ver Pizarra y herramientas). Debajo, cuatro tarjetas grandes: Anotar actitud, Distribución de
-aula, Pizarra y herramientas (Aula Live) y Actividades con móviles.
+aula y Pizarra y herramientas (Aula Live).
 
 [actitud] ANOTAR ACTITUD
 La forma rápida de anotar el trabajo diario y la actitud: toda la clase en
@@ -816,7 +817,8 @@ desglose, la nota y la calificación, y otras con las competencias clave y las
 específicas si el acta las enseña), con los mismos números que el documento.
 
 [selfassess] AUTOEVALUACIONES
-Lo que han respondido los alumnos desde el móvil en Actividades con móviles (en la versión web, próximamente). El
+Lo que han respondido los alumnos desde el móvil en Actividades con móviles, en las antiguas apps. En la versión web no
+salen en el menú: quien ya tuviera alguna la abre con «Autoevaluaciones», en Evaluar › Historial. El
 docente decide si cada sesión pasa al Historial o se descarta: lo que dice un
 alumno de sí mismo no es una calificación suya, así que nunca entra en el
 cuaderno.
@@ -1111,7 +1113,7 @@ y en inglés sigue en el idioma de la app. La tilde y la diéresis se ponen
 solas. Las letras también se pueden escribir con el teclado del ordenador. Al
 acabar cada palabra se ve entera, con sus sílabas, la pista y su regla.
 
-=== REUNIONES Y FORMACIONES (grupo «Más») ===
+=== REUNIONES Y FORMACIONES (apartado «Centro y equipo») ===
 
 [meetings] REUNIONES y [trainings] FORMACIONES
 Funcionan igual. Se apuntan anotaciones en bruto durante un claustro, una
@@ -1272,8 +1274,7 @@ botón del altavoz (se recuerda en el dispositivo). Funciona sin IA y nada sale
 del dispositivo.
 
 [classroom-live] ACTIVIDADES CON MÓVILES (SALA DE ALUMNOS)
-Antes se llamaba «Sala de alumnos». En la versión web todavía no funciona: la pantalla dice
-«Próximamente en la versión web» y explica cómo será. Lo que sigue es cómo funcionaba en las antiguas
+Antes se llamaba «Sala de alumnos». En la versión web no está: no sale en el menú. Lo que sigue es cómo funcionaba en las antiguas
 apps de Windows y Android, que ya no reciben versiones nuevas.
 Levanta un servidor en el propio ordenador para que los alumnos entren desde el
 móvil escaneando un QR o escribiendo un código, sin instalar nada y sin
@@ -1622,7 +1623,7 @@ borra nada. Su MENÚ es otro:
 - «Herramientas»: Agenda visual, Recursos (con «Adaptada a», una ficha para un
   alumno de apoyo) y Pizarra y herramientas (Aula Live; la ruleta y los grupos salen de su alumnado de
   apoyo).
-- «Más»: Reuniones, Formaciones, Registro de cambios y Configuración.
+- «Centro y equipo»: Reuniones y Formaciones. Abajo, Configuración (con el Registro de cambios dentro).
 No tiene Mis Clases, Cuaderno, Asistencia, Evaluar ni Trabajo compartido.
 Todo lo de cada alumno (su programa, sus sesiones, las coordinaciones y sus
 documentos: programación, informes y PAP) está en SU PÁGINA, que se abre
@@ -1853,12 +1854,13 @@ sus agendas; se borran los registros de las sesiones, las coordinaciones, los
 cierres de trimestre y los documentos.
 
 [audit] REGISTRO DE CAMBIOS
+Se abre desde Configuración › Registro de cambios.
 Quién cambió qué y cuándo: notas, alumnos, asistencia, evaluaciones… Con filtros
 y buscador, y se descarga en Excel (.xlsx), con lo que se ve filtrado (arriba dice qué filtro tenía). Útil cuando dos docentes comparten trabajo o
 para justificar un cambio de nota.
 
 [profile] CONFIGURACIÓN
-Se abre desde el grupo «Más» del menú o pulsando tu nombre arriba a la
+Se abre desde abajo del menú o pulsando tu nombre arriba a la
 izquierda. Es una cuadrícula de TARJETAS; cada una se abre al pulsarla y se
 vuelve con «← Configuración»:
 - PERFIL: nombre, apellidos, centro, especialidad, curso escolar, comunidad
@@ -1866,14 +1868,16 @@ vuelve con «← Configuración»:
   casilla «También soy tutor o tutora») o «PT y AL» (con las casillas
   «Pedagogía Terapéutica (PT)» y «Audición y Lenguaje (AL)»). Al cambiarlo
   cambian el menú y el Inicio; no se borra nada.
-- CLAVE DE LA IA: la CLAVE API GRATUITA DE GOOGLE que activa toda la IA, en tres
-  pasos: «Abrir AI Studio», crear y copiar la clave («Create API key»), y
-  «Pegar mi clave», que la guarda y comprueba que funciona. La primera vez que
-  se pulsa «Abrir AI Studio» o «Pegar mi clave» sale un recuadro con una
-  casilla («Acepto el uso de la IA en AulaPro y las responsabilidades que
-  conlleva») y el enlace «Leer la información», que abre un panel con lo que se
-  envía a Google y lo que no; sin marcarla no se sigue. También explica el
-  plan gratuito: las situaciones de aprendizaje usan Gemini 4 Hydrogen y, si
+- CLAVE DE LA IA: la CLAVE API GRATUITA DE GOOGLE que activa toda la IA, en dos
+  pasos. Una clave es un código personal, como una contraseña, que da Google.
+  PASO 1: marcar la casilla («Acepto el uso de la IA en AulaPro y las
+  responsabilidades que conlleva»; «Leer la información», al lado, abre un panel
+  con lo que se envía a Google y lo que no) y pulsar «Abrir AI Studio»; sin
+  marcarla no se sigue. Quien ya la tiene pulsa «Ya tengo la clave». PASO 2: en
+  la página de Google, entrar con la cuenta, pulsar «Create API key» y el icono
+  de copiar; de vuelta en AulaPro, «Pegar mi clave» (o Ctrl+V), que la guarda y
+  comprueba que funciona. «¿Cuánto da de sí el plan gratuito?», plegado, explica
+  el plan gratuito: las situaciones de aprendizaje usan Gemini 4 Hydrogen y, si
   se acaba su cupo del día, Gemini 3.8 Flash y después Gemini 3.5 Flash-Lite (al
   crearla, «Modelo de IA» deja empezar por otro de los tres; la SdA dice arriba
   «Creada con…» el modelo que la redactó); las
@@ -1907,8 +1911,8 @@ vuelve con «← Configuración»:
   año). «Licencia activa» = suscripción comprada: con el correo de la cuenta de Google o de Microsoft
   se activa sola en todos sus dispositivos; una clave escrita a mano (otro correo o un pack) vale en
   2 navegadores, y se ve el final de la clave y el botón «Desactivar en este equipo».
-Los avisos de «Configurar la IA» de otras pantallas llevan directos a la
-tarjeta «Clave de la IA».
+- REGISTRO DE CAMBIOS: quién cambió qué y cuándo.
+Los avisos de «Configurar la IA» de otras pantallas abren esos dos pasos ahí mismo.
 
 === PREGUNTAS FRECUENTES ===
 - «¿Hay AulaPro para tableta / móvil / Android / iPhone?»: sí. AulaPro es una web y funciona en el

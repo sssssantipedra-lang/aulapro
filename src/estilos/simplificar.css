@@ -1,0 +1,31 @@
+/* Menos pasos y menos texto a la vez (28-12-2026): la entrada, la clave de la IA y la bienvenida */
+.entrar-acepto { margin-bottom:10px; }
+.entrar-despues { margin:0 0 18px; max-width:380px; font-size:12px; line-height:1.5; color:var(--text-3); text-align:left; }
+.entrar-mas, .wl-mas, .ak-dudas { width:100%; text-align:left; }
+.entrar-mas { max-width:440px; margin-top:14px; }
+.entrar-mas > summary, .wl-mas > summary, .ak-dudas > summary { cursor:pointer; font-size:13px; font-weight:700; color:var(--accent-d); padding:6px 0; }
+.entrar-mas > summary { text-align:center; list-style-position:inside; }
+.wl-mas { margin:0 0 16px; }
+.wl-mas[open] > summary { margin-bottom:10px; }
+
+.ak-paso { display:flex; flex-direction:column; gap:10px; padding:16px; margin-bottom:12px; border-radius:12px; background:var(--surface); border:1px solid var(--border); font-size:13.5px; line-height:1.55; color:var(--text-2); }
+.ak-paso p { margin:0; }
+.ak-paso-n { font-size:12px; font-weight:800; color:var(--accent-d); }
+.ak-paso-ttl { font-size:17px; font-weight:800; line-height:1.25; color:var(--text); margin-top:-6px; }
+.ak-paso-lista { margin:0; padding-left:22px; list-style:decimal; display:grid; gap:8px; color:var(--text); }
+.ak-paso-lista svg { display:inline; vertical-align:-2px; }
+.ak-paso-acts { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+.ak-paso-acts .ak-btn { min-height:44px; margin:0; align-self:auto; }
+.ak-paso-acts .ak-link, .ak-enlaces .ak-link { margin:0; }
+.ak-link { text-decoration:none; }
+.ak-link:disabled { opacity:.5; cursor:not-allowed; }
+.ak-enlaces { display:flex; flex-wrap:wrap; gap:8px 20px; margin-bottom:12px; }
+.ak-enlaces .ak-link { display:inline-flex; align-items:center; gap:5px; }
+.ak-paso .ak-casilla, .ak-manual .ak-casilla { flex-direction:column; gap:4px; margin:0; cursor:default; }
+.ak-manual .ak-casilla { width:100%; }
+.ak-casilla label { display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+.ak-casilla .ak-link { margin:0 0 0 26px; text-align:left; align-self:flex-start; }
+.ak-dudas p { margin:2px 0 0; font-size:12.5px; }
+.ak-plan-mas > summary svg { display:inline; vertical-align:-3px; margin-right:6px; }
+.entrar-sub { margin-bottom:14px; }
+.entrar-acepto { margin-top:6px; }

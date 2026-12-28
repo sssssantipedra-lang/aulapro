@@ -32,13 +32,12 @@ export default {
         p.context().on('page', n => { n.close().catch(() => {}); });
         await menu(p, 'Configuración', rapido);
         await clicar(p, p.locator('main').getByText('Clave de la IA', { exact: true }).first(), rapido);
-        await clicar(p, p.getByRole('link', { name: /Abrir AI Studio/ }), rapido);
-        // Se recomienda leer la información antes de aceptar: se abre el panel, se enseña y se cierra
-        await clicar(p, p.locator('.modal-overlay.open').getByRole('button', { name: 'Leer la información' }), rapido);
-        await esperar(p, 3200);
+        // Un solo recuadro desde el 28-12-2026: se lee la información, se marca la casilla y se abre AI Studio
+        await clicar(p, p.locator('main').getByRole('button', { name: 'Leer la información' }), rapido);
+        await esperar(p, 3000);
         await clicar(p, p.locator('.modal-overlay.open').getByRole('button', { name: 'Cerrar' }).last(), rapido);
-        await clicar(p, p.locator('.modal-overlay.open').getByRole('checkbox'), rapido);
-        await clicar(p, p.locator('.modal-overlay.open').getByRole('button', { name: 'Continuar' }), rapido);
+        await clicar(p, p.locator('main').getByRole('checkbox'), rapido);
+        await clicar(p, p.locator('main').getByRole('link', { name: /Abrir AI Studio/ }), rapido);
       } },
     // Lo que se ve de Google AI Studio es una grabación real (clips/aistudio.mp4), puesta encima en el montaje
     { texto: 'En Google AI Studio, lee y marca la casilla que te pide Google, y pulsa «Continuar». Después, abre «Get API key», crea una clave de API y cópiala con este icono.', clip: 'aistudio.mp4',

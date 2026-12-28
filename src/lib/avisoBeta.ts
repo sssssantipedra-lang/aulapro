@@ -5,7 +5,7 @@
  *
  * Se guarda en este dispositivo qué versión del aviso se confirmó. Si el aviso cambia de forma importante, se sube
  * `VERSION_AVISO_BETA` y se vuelve a pedir. No viaja al servidor (AulaPro no guarda nada de quien usa la beta). Solo lo ve quien
- * tiene la licencia de acceso anticipado (`components/AvisoAccesoAnticipado.tsx`, `App.tsx`): fundadores y quien paga, no.
+ * no lo aceptó ya en la casilla de la entrada (`lib/aceptacion.ts`, 28-12-2026) y tiene la licencia de acceso anticipado (`components/AvisoAccesoAnticipado.tsx`, `App.tsx`): fundadores y quien paga, no.
  */
 export const VERSION_AVISO_BETA = '2026-12-16';
 // Historia: '2026-11-05' (gratis hasta el 1-1-2027); '2026-12-16' (decisión del dueño: gratis hasta el 1-9-2027, y quien ya lo había

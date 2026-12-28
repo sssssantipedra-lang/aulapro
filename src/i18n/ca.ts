@@ -19,6 +19,7 @@ import { CA as TANDA_NAVEGACION_CA } from './tanda/navegacion';
 import { CA as TANDA_TRIMESTRES_CA } from './tanda/trimestres';
 import { CA as TANDA_CURSO_CA } from './tanda/curso';
 import { CA as TANDA_TIEMPO_CA } from './tanda/tiempo';
+import { CA as TANDA_SIMPLIFICAR_CA } from './tanda/simplificar';
 import { CA as TANDA_DARLACLASE_CA } from './tanda/darLaClase';
 import { CA as TANDA_INFORMEREGLAS_CA } from './tanda/informeReglas';
 import { CA as TANDA_RUBRICASMODELO_CA } from './tanda/rubricasModelo';
@@ -2056,6 +2057,7 @@ export const CA: Record<string, string> = {
   ...TANDA_TRIMESTRES_CA,
   ...TANDA_CURSO_CA,
   ...TANDA_TIEMPO_CA,
+  ...TANDA_SIMPLIFICAR_CA,
   ...TANDA_DARLACLASE_CA,
   ...TANDA_INFORMEREGLAS_CA,
   ...TANDA_RUBRICASMODELO_CA,

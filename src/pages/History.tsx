@@ -21,6 +21,9 @@ interface Props {
   onDeleteEval?: (id: string) => void;
   /** Corregir una evaluación: se abre la ventana del instrumento con lo marcado y, al guardar, se actualiza esa (20-11-2026). */
   onUpdateEval?: (ev: Evaluation) => void;
+  /** Autoevaluaciones guardadas (de las antiguas apps): si hay alguna, un botón lleva a ellas (`lib/actividadesMoviles.ts`). */
+  autoevaluaciones?: number;
+  onVerAutoevaluaciones?: () => void;
 }
 
 function formatDate(iso: string): string {
@@ -133,7 +136,7 @@ function ExpandedRow({ evaluation, rubric, diana, onDelete, onCorregir }: {
   );
 }
 
-export function History({ evaluations, classes, students, rubrics, dianas, onOpenEval, onDeleteEval, onUpdateEval }: Props) {
+export function History({ evaluations, classes, students, rubrics, dianas, onOpenEval, onDeleteEval, onUpdateEval, autoevaluaciones = 0, onVerAutoevaluaciones }: Props) {
   const { t, locale } = useI18n();
   const [filterClassId, setFilterClassId] = useState('');
   const [filterStudentId, setFilterStudentId] = useState('');
@@ -223,6 +226,9 @@ export function History({ evaluations, classes, students, rubrics, dianas, onOpe
             {evaluations.length !== filtered.length ? ` ${t('de {n} totales', { n: evaluations.length })}` : ` ${t('en total')}`}
           </p>
         </div>
+        {autoevaluaciones > 0 && onVerAutoevaluaciones && (
+          <button type="button" className="btn-ghost" onClick={onVerAutoevaluaciones}>{t('Autoevaluaciones')} ({autoevaluaciones})</button>
+        )}
         <button
           className="btn-accent"
           onClick={() => onOpenEval('', '', filterClassId)}

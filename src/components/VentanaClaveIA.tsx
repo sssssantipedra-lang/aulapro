@@ -10,7 +10,7 @@ import { PasosClaveIA } from './PasosClaveIA';
 /**
  * La clave de la IA sin salir de la pantalla (20-11-2026). «Configurar la IA» llevaba a Configuración: el docente
  * perdía de vista lo que estaba escribiendo y tenía que volver a mano. Ahora cualquier aviso de que falta la clave
- * llama a `abrirClaveIA()` (`lib/claveIA.ts`) y los tres pasos salen aquí, encima de la pantalla o de la ventana
+ * llama a `abrirClaveIA()` (`lib/claveIA.ts`) y los pasos salen aquí, encima de la pantalla o de la ventana
  * en la que esté. Con la clave guardada y aceptada por Google se cierra sola; la pantalla de debajo se vuelve a
  * pintar (`useHayClaveIA`) y su botón de generar se activa con el formulario tal como estaba.
  *
@@ -58,7 +58,7 @@ function Ventana() {
           <button className="ico-btn" onClick={cerrarClaveIA} aria-label={t('Cerrar')} title={t('Cerrar')}><X size={17} /></button>
         </div>
         <p className="ak-intro">
-          {t('La IA funciona con una clave gratuita de Google, que se guarda solo en este dispositivo. Son tres pasos y lo que tenías a medias te espera aquí debajo, tal como lo has dejado.')}
+          {t('Son dos pasos y unos minutos. Lo que tenías a medias te espera debajo, tal como lo has dejado.')}
         </p>
         <PasosClaveIA onLista={cerrarClaveIA} />
         <div className="vci-pie">

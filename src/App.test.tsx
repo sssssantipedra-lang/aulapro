@@ -144,9 +144,10 @@ describe('AulaPro', () => {
     }
 
     const apartados: [string, string[]][] = [
-      ['Evaluar', ['Rúbricas', 'Dianas', 'Diana competencial', 'Autoevaluaciones', 'Historial', 'Resumen']],
+      ['Evaluar', ['Rúbricas', 'Dianas', 'Diana competencial', 'Historial', 'Resumen']],
       ['Documentos', ['Informes', 'Actas', 'Resumen']],
-      ['En clase', ['Anotar actitud', 'Distribución de aula', 'Actividades con móviles', 'Resumen']],
+      ['En clase', ['Anotar actitud', 'Distribución de aula', 'Resumen']],
+      ['Centro y equipo', ['Reuniones', 'Formaciones', 'Trabajo compartido']],
     ];
     for (const [apartado, pestañas] of apartados) {
       await menu(apartado);
@@ -156,11 +157,12 @@ describe('AulaPro', () => {
       }
     }
 
-    // Todo a la vista, sin grupos plegados (11-10-2026)
-    for (const nombre of ['Reuniones', 'Formaciones', 'Trabajo compartido', 'Registro de cambios', 'Configuración']) {
-      await menu(nombre);
-      await h1(nombre);
-    }
+    // El registro de cambios se abre desde Configuración (28-12-2026), y de él se vuelve
+    await menu('Configuración');
+    await user.click(await screen.findByRole('button', { name: /^Registro de cambios/ }));
+    await screen.findByRole('heading', { level: 1, name: 'Registro de cambios' }, { timeout: 10_000 });
+    await user.click(screen.getAllByRole('button', { name: /^Configuración$/ }).at(-1)!);
+    await screen.findByRole('heading', { level: 1, name: /^Configuración/ });
     window.removeEventListener('error', onError);
     expect(errores).toEqual([]);
   }, 30_000);

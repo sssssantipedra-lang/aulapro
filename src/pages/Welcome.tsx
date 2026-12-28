@@ -217,35 +217,33 @@ export function Welcome({ onOpenProfile, onCreateProfile, onExploreDemo }: Props
             id="welcome-tipo" tipo={tipo} especialidades={especialidades} tutor={tutor}
             onChange={v => { setTipo(v.tipo); setEspecialidades(v.especialidades); setTutor(v.tutor); if (error) setError(''); }}
           />
-          {/* La especialidad de PT y AL y la de EF se escriben solas */}
-          {tipo !== 'aula' ? (
+          <div className="fgroup">
+            <label className="flabel" htmlFor="welcome-f5">{t('Comunidad autónoma *')}</label>
+            <CommunitySelect id="welcome-f5" value={community} onChange={c => { setCommunity(c); if (error) setError(''); }} />
+          </div>
+          <ProvinciaSelect id="welcome-provincia" comunidad={community} value={provincia} onChange={setProvincia} />
+
+          {/* Lo que se puede dejar para después (28-12-2026): está también en Configuración › Perfil */}
+          <details className="wl-mas">
+            <summary>{t('Añadir centro y más datos (opcional)')}</summary>
             <div className="fgroup">
               <label className="flabel" htmlFor="welcome-f2">{t('Centro educativo')}</label>
               <input id="welcome-f2" className="finput" value={school} placeholder={tipo === 'apoyo' ? 'CEIP Ejemplo' : 'IES Ejemplo'} onChange={e => setSchool(e.target.value)} />
             </div>
-          ) : (
             <div className="frow fgroup">
+              {/* La especialidad de PT y AL y la de EF se escriben solas */}
+              {tipo === 'aula' && (
+                <div>
+                  <label className="flabel" htmlFor="welcome-f3">{t('Especialidad')}</label>
+                  <input id="welcome-f3" className="finput" value={subject} placeholder="Matemáticas" onChange={e => setSubject(e.target.value)} />
+                </div>
+              )}
               <div>
-                <label className="flabel" htmlFor="welcome-f2">{t('Centro educativo')}</label>
-                <input id="welcome-f2" className="finput" value={school} placeholder="IES Ejemplo" onChange={e => setSchool(e.target.value)} />
-              </div>
-              <div>
-                <label className="flabel" htmlFor="welcome-f3">{t('Especialidad')}</label>
-                <input id="welcome-f3" className="finput" value={subject} placeholder="Matemáticas" onChange={e => setSubject(e.target.value)} />
+                <label className="flabel" htmlFor="welcome-f4">{t('Curso escolar')}</label>
+                <input id="welcome-f4" className="finput" value={course} placeholder="2025-2026" onChange={e => setCourse(e.target.value)} />
               </div>
             </div>
-          )}
-          <div className="frow fgroup">
-            <div>
-              <label className="flabel" htmlFor="welcome-f4">{t('Curso escolar')}</label>
-              <input id="welcome-f4" className="finput" value={course} placeholder="2025-2026" onChange={e => setCourse(e.target.value)} />
-            </div>
-            <div>
-              <label className="flabel" htmlFor="welcome-f5">{t('Comunidad autónoma *')}</label>
-              <CommunitySelect id="welcome-f5" value={community} onChange={c => { setCommunity(c); if (error) setError(''); }} />
-            </div>
-          </div>
-          <ProvinciaSelect id="welcome-provincia" comunidad={community} value={provincia} onChange={setProvincia} />
+          </details>
 
           {legacy && profiles.length === 0 && (
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', borderRadius: 10, background: 'var(--surface)', cursor: 'pointer', marginBottom: 16 }}>
